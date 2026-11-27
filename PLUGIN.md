@@ -25,32 +25,15 @@ One `marketplace.json` at the root level lists the plugin:
 
 **Plugin: auth0** — a single unified `auth0` skill.
 
-The plugin ships exactly one skill, `auth0`, built as a **router + reference
-pool**:
+The plugin ships exactly one skill, `auth0`. `SKILL.md` holds only pointers,
+gates, checks, and gotchas: it finds the project's Auth0 SDK, points the agent
+at the SDK's own guidance and the Auth0 docs, and gates tenant changes. Its
+`references/` explain how to read the docs and SDK sources, cover ACUL, tenant
+audit and the CLI, and keep older copies of SDK and feature guidance as a
+fallback.
 
-- `SKILL.md` is a router. It detects intent → framework → tooling and then
-  loads the 2–3 matching reference files. Routing is file-based and
-  deterministic (it reads `package.json`, `composer.json`, `go.mod`,
-  `*.csproj`, `pubspec.yaml`, etc.), not a model guess.
-- `references/` is a pool of on-demand Markdown docs. Every reference is a
-  directory `<stem>/` with an `index.md` — either the whole reference
-  (index-only) or, once a reference grows large, a hub `index.md` +
-  document-section leaves (leaf group):
-  - `feature-*/` — a capability spanning frameworks (MFA, Organizations,
-    custom domains, ACUL, branding, migration, DPoP).
-  - `framework-*/` — one SDK/framework integration (React, Next.js, Vue,
-    Nuxt, Angular, Express, Flask, FastAPI, Spring Boot, Go, Swift, Android,
-    Flutter, Laravel, PHP, ASP.NET Core, React Native, Expo, Ionic, .NET MAUI,
-    WinForms, WPF, and more).
-  - `tooling-*/` — CLI / MCP / Terraform.
-  - `pattern-*/` — cross-cutting guidance (security, token handling,
-    multi-tenant, rate limiting, common errors).
-
-One skill means one `description` competing for activation. Navigation is a
-depth-3 tree: an index-only `index.md` or a leaf-group leaf links to nothing, and
-the only second hop is a leaf-group's hub `index.md` dispatching to a leaf in its
-own directory. See [`docs/architecture.md`](./docs/architecture.md) for the full
-rationale, routing flow, and the CI-enforced reachability invariant.
+One skill means one `description` competing for activation. See
+[`docs/architecture.md`](./docs/architecture.md) for the full rationale.
 
 ---
 
@@ -80,14 +63,12 @@ auth0/agent-skills/
 │       ├── README.md
 │       └── skills/
 │           └── auth0/                 # The single unified skill
-│               ├── SKILL.md           # Router (intent → framework → tooling)
-│               ├── references/        # feature-*/, framework-*/, tooling-*/,
-│               │                      #   pattern-*/ — every <stem>/ has index.md
-│               │                      #   (index-only or hub + leaves)
+│               ├── SKILL.md           # Pointers, gates, checks, gotchas
+│               ├── references/        # docs and SDK lookup, ACUL, audit, CLI, fallback copies
 │               ├── assets/            # Templates (e.g. ACUL screens)
-│               └── scripts/           # validate-skill.sh, reachability check
+│               └── scripts/           # validate-skill.sh
 ├── docs/
-│   ├── architecture.md               # Why one skill + routing details
+│   ├── architecture.md               # Why one skill + how it works
 │   └── openai-plugin.md              # OpenAI/Codex packaging + submission
 ├── .gitignore
 ├── CODE_OF_CONDUCT.md
@@ -243,7 +224,7 @@ gemini extensions install ./plugins/auth0
 
 User installs "Auth0 Agent Skills" from the marketplace -> gets the plugin with
 the single `auth0` skill. When the user asks to add or fix authentication, the
-router detects their framework and loads the matching reference files — there is
+skill finds their Auth0 SDK and reads its guidance and the Auth0 docs — there is
 no per-framework skill to pick.
 
 ---
