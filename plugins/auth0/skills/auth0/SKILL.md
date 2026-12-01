@@ -331,6 +331,7 @@ If framework detected: Read references/framework-{framework}/index.md
 ### feature:organizations
 ```
 Read: references/feature-organizations/index.md
+Then Read the detected SDK's leaf from the hub table and enforce org_id as it shows.
 Read: references/tooling-{tooling}/index.md
 If framework detected: Read references/framework-{framework}/index.md
 If multi-tenant architecture / B2B SaaS design question: also Read references/pattern-multi-tenant/index.md
