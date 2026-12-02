@@ -1,0 +1,26 @@
+name: links
+on:
+  pull_request:
+    branches: [main, feat/skills-content-refactor]
+  push:
+    branches: [main, feat/skills-content-refactor]
+  schedule:
+    - cron: "0 6 * * 1" # links rot without a change, so recheck weekly
+
+concurrency:
+  group: links-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    - name: Checkout
+      uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+
+    - name: Check links
+      run: python3 -I scripts/check_links.py
