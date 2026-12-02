@@ -20,7 +20,7 @@ PLACEHOLDER = re.compile(
     r"[<>{}$*]|localhost|127\.0\.0\.1|example\.(com|org)|your[-_.]|YOUR_|"
     r"my-tenant|\.\.\.|tenant\.auth0\.com|\.us\.auth0\.com|%7B|"
     r"schemas\.microsoft\.com|openid\.net/specs|auth0\.com/(oauth|claims)/|"
-    r"leaves\.mintlify\.com|auth0\.com/docs/mcp|\.json$",
+    r"leaves\.mintlify\.com|auth0\.com/docs/mcp|acme\.com|external-api\.com|\.json$",
     re.I,
 )
 DEAD = {404, 410}
