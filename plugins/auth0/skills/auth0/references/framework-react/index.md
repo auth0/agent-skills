@@ -158,7 +158,7 @@ Run `auth0 docs search "react"` for the latest Auth0 docs on this topic.
 - [useAuth0 Hook API](https://auth0.github.io/auth0-react/interfaces/Auth0ContextInterface.html)
 - [Auth0 React API Reference](https://auth0.github.io/auth0-react/)
 - [Auth0 Universal Login](https://auth0.com/docs/universal-login)
-- [PKCE Flow](https://auth0.com/docs/get-started/authentication-and-authorization-flow/authorization-code-flow-with-proof-key-for-code-exchange-pkce)
+- [PKCE Flow](https://auth0.com/docs/get-started/authentication-and-authorization-flow/authorization-code-flow-with-pkce)
 
 ---
 
