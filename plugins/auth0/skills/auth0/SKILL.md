@@ -53,31 +53,29 @@ Skip this for a CLI-only or tenant-only task.
    `react-native-auth0`. Note the installed version. If the manifest doesn't
    list one, check the installed packages and the lockfile (e.g.
    `node_modules/@auth0/`), and tell the user the manifest is out of date.
-2. No SDK installed: find the framework's quickstart in the Auth0 docs. It names
-   the SDK to install; use the latest release from the package registry and
-   say so.
+2. No SDK installed: read the framework's quickstart as Markdown at
+   `https://auth0.com/docs/quickstart/<spa|webapp|backend|native>/<name>.md`,
+   e.g. `.../spa/react.md` (`backend` is for APIs). It names the SDK to
+   install; use the latest release from the package registry and say so.
 3. Ask instead of guessing when it is unclear whether the project is a web app
    or an API, when the request and the project disagree, or when nothing
    matches.
 
 ## 3. Read the sources
 
-Two references explain how to read each source. Read the one for the source
-you need, every time you need it:
+Read in this order, every time:
 
-- [`references/tooling-sdk-docs/index.md`](references/tooling-sdk-docs/index.md):
-  the installed SDK's own guidance, from the package or from the repo at the
-  release tag. Needed whenever you write code against an SDK.
-- [`references/tooling-auth0-docs/index.md`](references/tooling-auth0-docs/index.md):
-  the Auth0 docs, including the list of supported SDKs and frameworks, each
-  framework's quickstart, and feature pages.
+1. **The feature, if you don't know it:** its Auth0 docs page, or the
+   framework's quickstart for a new integration. How to find them:
+   [`references/tooling-auth0-docs/index.md`](references/tooling-auth0-docs/index.md).
+2. **The installed SDK's guidance:** its `skills/` and `docs/`, else its
+   `examples/`, from `node_modules` for JavaScript and TypeScript SDKs, and from
+   the package or the repo at the release tag for the rest. How:
+   [`references/tooling-sdk-docs/index.md`](references/tooling-sdk-docs/index.md).
 
-Read the SDK's guidance first, then the Auth0 docs: the framework's quickstart
-for a new integration, and the feature's page for anything else. The SDK's
-guidance matches its version, so it wins on code; the docs supply the Auth0
-dashboard and tenant steps the SDK doesn't cover. When a source
-gives nothing, each reference lists its fallbacks, ending with the copy
-bundled in `references/`. Don't fill the gap from memory.
+The SDK's guidance wins on code; the docs supply the dashboard and tenant
+steps. When a source gives nothing, each reference lists its fallbacks, ending
+with the copy bundled in `references/`. Don't fill the gap from memory.
 
 For these tasks, read the reference instead of the docs:
 

@@ -392,7 +392,7 @@ options.JwtBearerOptions = new JwtBearerOptions
 
 - [Auth0 ASP.NET Core Web API Quickstart](https://auth0.com/docs/quickstart/backend/aspnet-core-webapi)
 - [SDK GitHub Repository](https://github.com/auth0/aspnetcore-api)
-- [Microsoft JWT Bearer Documentation](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/jwtbearer)
+- [Microsoft JWT Bearer Documentation](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/configure-jwt-bearer-authentication)
 
 ---
 

@@ -164,4 +164,4 @@ A passkey login can still hit MFA if the tenant/connection requires a second fac
 Run `auth0 docs search "passkeys"` for the latest Auth0 docs on this topic.
 
 [Auth0 passkeys documentation](https://auth0.com/docs/authenticate/database-connections/passkeys)
-[WebAuthn / passkey grant](https://auth0.com/docs/get-started/applications/passkeys)
+[WebAuthn / passkey grant](https://auth0.com/docs/native-passkeys-for-mobile-applications)
