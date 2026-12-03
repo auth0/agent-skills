@@ -36,3 +36,11 @@ def test_slugs_ignore_emphasis_and_never_collide(tmp_path):
 
 def test_relative_destinations_without_extension_are_found():
     assert c.REL.findall("[a](missing) [b](dir/x.md#hello%20world) [c](</scripts/x.py>)") == ["missing", "dir/x.md#hello%20world", "/scripts/x.py"]
+
+
+def test_query_string_on_a_relative_link_is_not_part_of_the_path(tmp_path):
+    (tmp_path / "plugins" / "auth0").mkdir(parents=True)
+    (tmp_path / "plugins" / "auth0" / "a.md").write_text("[g](b.md?plain=1#top)\n")
+    (tmp_path / "plugins" / "auth0" / "b.md").write_text("# Top\n")
+    c.ROOT = tmp_path / "plugins" / "auth0"
+    assert c.main() == 0

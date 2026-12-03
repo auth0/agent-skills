@@ -106,6 +106,7 @@ def main():
                 if "://" in dest or dest.startswith("mailto:"):
                     continue
                 rel, _, frag = unquote(dest).partition("#")
+                rel = rel.partition("?")[0]
                 target = (repo / rel.lstrip("/") if rel.startswith("/") else md.parent / rel) if rel else md
                 if not target.exists():
                     errors.append(f"{where}: missing file {rel}")
