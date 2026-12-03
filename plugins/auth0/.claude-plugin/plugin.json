@@ -7,7 +7,7 @@
     "email": "support@auth0.com"
   },
   "mcpServers": {
-    "auth0": {
+    "auth0-management": {
       "type": "http",
       "url": "https://mcp.auth0.com/mcp/management"
     }
