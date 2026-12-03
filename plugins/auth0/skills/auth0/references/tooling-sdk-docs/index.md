@@ -26,12 +26,17 @@ files on disk:
 
 Android, Java, Kotlin Multiplatform and .NET packages don't carry these files.
 For those, and when the installed package lacks them, read the SDK's repo at
-the release tag (section 3). Take the installed version from
-`build.gradle(.kts)`, `gradle/libs.versions.toml` or `pom.xml`, or from the
-`PackageReference` in `*.csproj`.
+the release tag (section 3), unless "Skills not yet released" below lists
+the SDK. Take the installed version from `build.gradle(.kts)`,
+`gradle/libs.versions.toml` or `pom.xml`, or from the `PackageReference` in
+`*.csproj`.
 
 Nothing installed yet: use the latest release on the package registry and say
-so.
+so. For Maven that is `<release>` in
+`https://repo1.maven.org/maven2/<group as path>/<artifact>/maven-metadata.xml`
+(e.g. `com/auth0/android/auth0`); for npm, `npm view <package> version`; for
+PyPI, `info.version` in `https://pypi.org/pypi/<package>/json`. Don't take the
+last line of `git ls-remote`: tags aren't listed in version order.
 
 ## 2. Read them in this order
 
@@ -46,7 +51,8 @@ so.
 4. **For a major upgrade:** the migration guide, such as `V4_MIGRATION_GUIDE.md`.
 
 A skill's `library_version` can be older than the installed version. The
-installed version wins; say so.
+installed version wins; say so. Read the SDK's source only for an API that the
+skills, docs and examples don't cover.
 
 ## 3. Read the repo at the release tag
 
@@ -60,7 +66,9 @@ installed version wins; say so.
    git ls-remote --tags --refs https://github.com/auth0/Auth0.Android.git | grep -E '[/v-]4\.3\.1$'
    ```
 
-3. Read the files at that tag, in the order of section 2:
+3. Read the files at that tag, in the order of section 2. Fetch them with
+   `curl -sL`; a fetch tool that summarizes pages returns a paraphrase, not
+   the file:
 
    ```text
    https://raw.githubusercontent.com/<owner>/<repo>/<tag>/skills/SKILL.md
@@ -83,7 +91,13 @@ your report that the skills are pre-release.
 
 | SDK repo | Read `skills/` at | Remove the row when |
 |---|---|---|
-| `auth0/Auth0.Android` | `404dcf14310b966113ea881063c4375f9e69f996` ([#1143](https://github.com/auth0/Auth0.Android/pull/1143)) | a release contains `skills/` |
+| `auth0/Auth0.Android` | `7b9a7bdfd16189bf62c8ed7cf092ee05c2a1a264` ([#1143](https://github.com/auth0/Auth0.Android/pull/1143)) | a release contains `skills/` |
+
+Start with the hub, then the sub-skill it names:
+
+```bash
+curl -sL https://raw.githubusercontent.com/auth0/Auth0.Android/7b9a7bdfd16189bf62c8ed7cf092ee05c2a1a264/skills/SKILL.md
+```
 
 ## If it fails
 
