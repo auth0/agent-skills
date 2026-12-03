@@ -363,7 +363,6 @@ Run `auth0 docs search "react native"` for the latest Auth0 docs on this topic.
 
 ## References
 
-- [React Native Auth0 SDK Documentation](https://github.com/auth0/react-native-auth0)
 - [React Native Auth0 SDK GitHub](https://github.com/auth0/react-native-auth0)
 - [Auth0 React Native Quickstart](https://auth0.com/docs/quickstart/native/react-native)
 - [React Native Deep Linking](https://reactnative.dev/docs/linking)

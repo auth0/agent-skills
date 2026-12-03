@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Fail when a link in the skill's Markdown is broken.
 
-Relative links must point at a file that exists. External links must not
+Relative links must point at a file that exists, and a `#anchor` at a heading
+in it. Links in fenced code blocks are skipped. External links must not
 return 404 or 410. Other errors (401, 403, 429, 5xx, timeouts) are only
 warnings, because those are usually the host rate-limiting the runner.
 An Auth0 docs page passes if either its `.md` form or the page itself loads.
@@ -15,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "plugins" / "auth0"
 URL = re.compile(r"https?://[^\s)>\"'`,\]]+")
-REL = re.compile(r"\]\(((?!https?:|#|mailto:)[\w./-]+\.\w+(?:#[\w-]*)?)\)")
+REL = re.compile(r"\]\((?!https?:|mailto:)((?:[\w./-]+\.\w+)?)(?:#([\w-]+))?\)")
 PLACEHOLDER = re.compile(
     r"[<>{}$*]|localhost|127\.0\.0\.1|example\.(com|org)|your[-_.]|YOUR_|"
     r"my-tenant|\.\.\.|tenant\.auth0\.com|\.us\.auth0\.com|%7B|"
@@ -57,14 +58,40 @@ def status(url):
     return last
 
 
+def prose(md):
+    """(line number, line) for every line outside a fenced code block."""
+    fence = False
+    for n, line in enumerate(md.read_text(errors="replace").splitlines(), 1):
+        if line.lstrip().startswith(("```", "~~~")):
+            fence = not fence
+        elif not fence:
+            yield n, line
+
+
+def anchors(md):
+    """GitHub-style heading slugs, with -1, -2 for repeats."""
+    seen, out = {}, set()
+    for _, line in prose(md):
+        m = re.match(r"#{1,6}\s+(.*?)\s*#*$", line)
+        if m:
+            slug = re.sub(r"[^\w\- ]", "", m.group(1).lower().replace("`", "")).replace(" ", "-")
+            k = seen.get(slug, 0)
+            seen[slug] = k + 1
+            out.add(slug if k == 0 else f"{slug}-{k}")
+    return out
+
+
 def main():
     refs, errors = {}, []
     for md in sorted(ROOT.rglob("*.md")):
-        for n, line in enumerate(md.read_text(errors="replace").splitlines(), 1):
+        for n, line in prose(md):
             where = f"{md.relative_to(ROOT.parent.parent)}:{n}"
-            for rel in REL.findall(line):
-                if not (md.parent / rel.split("#")[0]).exists():
+            for rel, frag in REL.findall(line):
+                dest = md.parent / rel if rel else md
+                if not dest.exists():
                     errors.append(f"{where}: missing file {rel}")
+                elif frag and dest.suffix == ".md" and frag not in anchors(dest):
+                    errors.append(f"{where}: no heading #{frag} in {rel or md.name}")
             for url in find_urls(line):
                 refs.setdefault(url, where)
 
