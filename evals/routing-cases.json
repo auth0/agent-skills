@@ -194,6 +194,27 @@
       "expect_refs": ["feature-enterprise-connect/index.md", "tooling-cli/index.md", "framework-react/index.md"]
     },
     {
+      "id": "feature-personal-agent-protocol-standalone",
+      "intent": "feature:personal-agent-protocol",
+      "framework": null,
+      "tooling": "cli",
+      "expect_refs": ["feature-personal-agent-protocol/index.md", "tooling-cli/index.md"]
+    },
+    {
+      "id": "feature-personal-agent-protocol-nextjs-combo",
+      "intent": "feature:personal-agent-protocol",
+      "framework": "nextjs",
+      "tooling": "cli",
+      "expect_refs": ["feature-personal-agent-protocol/index.md", "tooling-cli/index.md", "framework-nextjs/index.md"]
+    },
+    {
+      "id": "feature-personal-agent-protocol-auth0-api-js-combo",
+      "intent": "feature:personal-agent-protocol",
+      "framework": "auth0-api-js",
+      "tooling": "cli",
+      "expect_refs": ["feature-personal-agent-protocol/index.md", "tooling-cli/index.md", "framework-auth0-api-js/index.md"]
+    },
+    {
       "id": "feature-dpop-spa-combo",
       "intent": "feature:dpop",
       "framework": "vue",
