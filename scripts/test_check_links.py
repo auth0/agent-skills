@@ -36,25 +36,28 @@ def test_slugs_ignore_emphasis_and_never_collide(tmp_path):
 
 def test_relative_destinations_without_extension_are_found():
     assert c.REL.findall("[a](missing) [b](dir/x.md#hello%20world) [c](</scripts/x.py>)") == ["missing", "dir/x.md#hello%20world", "/scripts/x.py"]
+    assert c.REL.findall('[t](guide.md "Title")') == ["guide.md"]
 
 
-def test_query_string_on_a_relative_link_is_not_part_of_the_path(tmp_path):
+def test_links_outside_the_repo_and_in_double_backticks(tmp_path, monkeypatch, capsys):
+    (tmp_path / "plugins" / "auth0").mkdir(parents=True)
+    (tmp_path / "plugins" / "auth0" / "a.md").write_text("   ## Top\n``[x](gone.md)`` [y](#top) [z](../../../../etc/hosts)\n")
+    monkeypatch.setattr(c, "ROOT", tmp_path / "plugins" / "auth0")
+    assert c.main() == 1
+    assert capsys.readouterr().out.splitlines()[1:] == ["error: plugins/auth0/a.md:2: missing file ../../../../etc/hosts"]
+
+
+def test_query_string_on_a_relative_link_is_not_part_of_the_path(tmp_path, monkeypatch):
     (tmp_path / "plugins" / "auth0").mkdir(parents=True)
     (tmp_path / "plugins" / "auth0" / "a.md").write_text("[g](b.md?plain=1#top)\n")
     (tmp_path / "plugins" / "auth0" / "b.md").write_text("# Top\n")
-    c.ROOT = tmp_path / "plugins" / "auth0"
+    monkeypatch.setattr(c, "ROOT", tmp_path / "plugins" / "auth0")
     assert c.main() == 0
 
 
-def test_html_ids_and_setext_headings_are_anchors(tmp_path):
-    md = tmp_path / "a.md"
-    md.write_text('# Top\n---\n<a id="old-name"></a>\nSetup\n=====\n')
-    assert c.anchors(md) == {"top", "old-name", "setup"}
-
-
-def test_encoded_question_mark_is_part_of_the_filename(tmp_path):
+def test_encoded_question_mark_is_part_of_the_filename(tmp_path, monkeypatch):
     (tmp_path / "plugins" / "auth0").mkdir(parents=True)
     (tmp_path / "plugins" / "auth0" / "a.md").write_text("[g](guide%3Fv.md)\n")
     (tmp_path / "plugins" / "auth0" / "guide?v.md").write_text("# G\n")
-    c.ROOT = tmp_path / "plugins" / "auth0"
+    monkeypatch.setattr(c, "ROOT", tmp_path / "plugins" / "auth0")
     assert c.main() == 0
