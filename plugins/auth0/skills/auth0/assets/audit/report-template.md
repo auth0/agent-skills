@@ -145,8 +145,8 @@ Include only the rows whose triggers are met. Rewrite the cell text to reference
 |---|---|
 | [B2B Best Practices](https://auth0.com/docs/manage-users/organizations) | [Auth0 Organizations](https://auth0.com/docs/manage-users/organizations) |
 | [Custom Domains](https://auth0.com/docs/customize/custom-domains) | [Enterprise Connections](https://auth0.com/docs/authenticate/identity-providers/enterprise-identity-providers) |
-| [Configure WebAuthn as MFA](https://auth0.com/docs/secure/multi-factor-authentication/multi-factor-authentication-factors/webauthn) | [Log Streaming](https://auth0.com/docs/customize/log-streams) |
-| [Token Vault (A4AA)](https://auth0.com/ai/docs/get-tokens-for-tools) | [CIBA (A4AA)](https://auth0.com/ai/docs/asynchronous-authorization) |
+| [Configure WebAuthn as MFA](https://auth0.com/docs/secure/multi-factor-authentication/fido-authentication-with-webauthn/configure-webauthn-security-keys-for-mfa) | [Log Streaming](https://auth0.com/docs/customize/log-streams) |
+| [Token Vault (A4AA)](https://auth0.com/docs/secure/call-apis-on-users-behalf/token-vault) | [CIBA (A4AA)](https://auth0.com/ai/docs/get-started/asynchronous-authorization) |
 | [Authorization Code + PKCE](https://auth0.com/docs/get-started/authentication-and-authorization-flow/authorization-code-flow-with-pkce) | |
 
 > Include only the rows whose corresponding Section 3 row is included.

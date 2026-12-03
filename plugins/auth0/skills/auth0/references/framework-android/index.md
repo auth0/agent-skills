@@ -189,8 +189,8 @@ Add authentication to Android applications using `com.auth0.android:auth0`.
 Run `auth0 docs search "auth0 android"` for the latest Auth0 docs on this topic.
 
 - [Auth0 Android SDK Documentation](https://auth0.com/docs/libraries/auth0-android)
-- [Auth0 Android GitHub Repository](https://github.com/auth0/auth0-android)
-- [Android SDK Javadoc](https://auth0.com/docs/references/android)
+- [Auth0 Android GitHub Repository](https://github.com/auth0/Auth0.Android)
+- [Android SDK Javadoc](https://javadoc.io/doc/com.auth0.android/auth0)
 - [Auth0 Android Quickstart](https://auth0.com/docs/quickstart/native/android)
 - [Sample App](https://github.com/auth0-samples/auth0-android-sample)
 
@@ -464,10 +464,10 @@ error.message: String?
 
 - [Auth0 Android SDK Documentation](https://auth0.com/docs/libraries/auth0-android)
 - [Auth0 Android Quickstart](https://auth0.com/docs/quickstart/native/android)
-- [Auth0 Android GitHub Repository](https://github.com/auth0/auth0-android)
-- [Android SDK Javadoc](https://auth0.com/docs/references/android)
+- [Auth0 Android GitHub Repository](https://github.com/auth0/Auth0.Android)
+- [Android SDK Javadoc](https://javadoc.io/doc/com.auth0.android/auth0)
 - [Sample App](https://github.com/auth0-samples/auth0-android-sample)
-- [Android Security Best Practices](https://developer.android.com/privacy-and-security)
+- [Android Security Best Practices](https://developer.android.com/privacy-and-security/security-tips)
 
 ---
 
@@ -1563,7 +1563,7 @@ users.updateMetadata(userId, metadata)
 // token. On the backend, obtain a machine-to-machine token via Client Credentials
 // and call the Management API with the minimum required scopes.
 // NEVER embed a Management API token in the app.
-// See: https://auth0.com/docs/manage-users/user-accounts/manage-user-metadata
+// See: https://auth0.com/docs/manage-users/user-accounts/metadata/manage-user-metadata
 ```
 
 This **requires backend work** — record it in the Step 10 summary.
