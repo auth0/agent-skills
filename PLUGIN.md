@@ -142,11 +142,11 @@ connected the server themselves, and otherwise falls back to the Auth0 CLI.
 - Plugin description
 - `mcpServers`: the hosted Auth0 MCP Server
   (`https://mcp.auth0.com/mcp/management`, streamable HTTP). Claude Code
-  registers it on install; the user signs in and picks a tenant on first use.
+  registers it on install. On first use the user runs `/mcp`, selects the
+  server, signs in, and picks a tenant; the tools are unavailable until then.
   It is declared inline here, not in a root `.mcp.json`, so other clients that
   auto-discover that file don't pick it up. See the
-  [Auth0 MCP Server docs](https://auth0.com/docs/get-started/auth0-mcp-server),
-  the [setup guide](https://auth0.com/docs/get-started/auth0-mcp-server/configure-auth0-mcp),
+  [Auth0 MCP Server docs](https://auth0.com/docs/get-started/auth0-mcp-server)
   and the
   [tools reference](https://auth0.com/docs/get-started/auth0-mcp-server/auth0-mcp-tools-reference).
 - Skills are auto-discovered from the `skills/` directory
