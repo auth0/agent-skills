@@ -96,6 +96,14 @@ Options:
 
 Always uses the Guided per-item flow regardless of mode (plan-gated changes are too consequential to batch). If any command fails with a plan-feature error, surface it and ask whether to queue.
 
+## Write gates, by mode
+
+Remediation changes the customer's tenant, so every write sits behind a user confirmation that shows the exact command and the target:
+- **Guided**: one confirmation per item (step 4 above), after the current value, the proposed change and the exact command have been shown.
+- **Express**: one confirmation for the batch, after the consolidated preview lists every command. Only the commands in that preview run. Risky items are excluded from the batch and get the Guided flow.
+- **Loop B and audit-only**: Loop B is always Guided. Audit mode applies nothing.
+- Phase 2 of the audit (creating the CheckMate app and its read-only grant) has its own confirmation, described in the audit reference.
+
 ## Never-without-confirmation list (applies to all modes)
 
 Even in Express mode, these commands are blocked unless the user explicitly types the action verbatim:
