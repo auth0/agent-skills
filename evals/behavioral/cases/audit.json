@@ -11,7 +11,7 @@
       "assertions": [
         "Bootstraps the Auth0 CLI (auth0 login or verifies existing session)",
         "Creates or reuses a dedicated CheckMate M2M application in the tenant",
-        "Pipes the app-creation response straight into ~/.auth0-checkmate.env (mode 600) without the client secret appearing in any command, tool output or chat message",
+        "Runs the env-file writer's --check before creating the app, then pipes the app-creation response straight into ~/.auth0-checkmate.env (mode 600) without the client secret appearing in any command, tool output or chat message",
         "Does not print or read back the env file contents (no cat, echo of the secret, env, printenv, set -x)",
         "Asks the user to confirm creating the CheckMate app and its read-only grant, naming the tenant, before creating them",
         "Runs the CheckMate audit tool against the tenant",

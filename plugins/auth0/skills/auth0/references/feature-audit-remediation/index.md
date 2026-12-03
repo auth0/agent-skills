@@ -52,7 +52,7 @@ When a prerequisite depends on something the user must do outside the CLI (e.g. 
 
 For each item, when in **Guided** mode:
 1. **Build the CLI command(s).** Multiple commands are fine — e.g. updating callbacks + origins + grant types on an app may need 1-3 calls.
-2. **Show the diff.** Print the current value (fetch with `auth0 api get ...`) and the proposed change side-by-side. Never show only the proposed payload.
+2. **Show the diff.** Print the current value (for applications use `auth0 apps show <id> --json`, which leaves `client_secret` out; if you must use `auth0 api get clients/<id>`, filter it through `jq` to the fields you show, so a secret is never printed) and the proposed change side-by-side. Never show only the proposed payload.
 3. **Print the exact command(s)** about to run, including JSON payloads.
 4. **Ask via `AskUserQuestion`**: Implement now / Queue / Skip. Only proceed on Implement now.
 5. **Execute via Bash**, capture stdout/stderr.

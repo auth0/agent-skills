@@ -79,7 +79,7 @@
   SELF-SERVICE: a bold "Recommended Plan: <plan> — <exact cost>" line (append the A4AA add-on
   suffix only when gated), a personalized rationale paragraph, then an "After Upgrading" list.
 
-  ENTERPRISE (no price): a bold "Enterprise plan (custom pricing). See https://auth0.com/pricing for current plan details." line, the enterprise rationale plus
+  ENTERPRISE (no price): a bold "Enterprise plan (custom pricing)" line followed by a [Auth0 pricing](https://auth0.com/pricing) link, the enterprise rationale plus
   a "Triggered by: <triggers>" note.
 
   ALREADY-ENTERPRISE (optimize; no upsell): a bold "You're on Enterprise — optimize what you
