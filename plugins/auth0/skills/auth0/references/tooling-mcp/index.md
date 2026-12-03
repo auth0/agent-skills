@@ -12,18 +12,8 @@ Docs: [Auth0 MCP Server](https://auth0.com/docs/get-started/auth0-mcp-server) ·
 ## Check if MCP is active
 
 Auth0 MCP tools are prefixed `auth0_` (e.g. `auth0_list_applications`). Check the available tools list.
-If no Auth0 tools are present, this session has no active MCP server. Before falling back to the CLI, tell the user
-they can connect the hosted Auth0 MCP Server and offer both paths:
-
-1. **Connect the MCP server.** Add `https://mcp.auth0.com/mcp/management` as a remote (streamable HTTP) MCP server in
-   their client. The Claude Code `auth0` plugin registers it automatically. They sign in, choose a tenant, and
-   consent on first use. Their client must support CIMD; if it doesn't, use the CLI.
-2. **No Auth0 account yet?** They need one before they can connect. Send them to https://auth0.com/signup first.
-   MCP is on by default for new accounts; existing tenants must enable it in the dashboard.
-3. **Prefer not to connect, or the client can't?** Use the Auth0 CLI for tenant configuration instead.
-
-Do not block on the connection. If the user declines or can't connect, continue with the CLI. Point them to the
-[Auth0 MCP Server docs](https://auth0.com/docs/get-started/auth0-mcp-server) for setup details and supported clients.
+If no Auth0 tools are present, suggest the user connect the hosted server (`https://mcp.auth0.com/mcp/management`;
+setup, sign-up and supported clients are in the docs above), then use the Auth0 CLI if they decline or their client can't.
 
 ---
 
