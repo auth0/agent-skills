@@ -5,5 +5,11 @@
   "author": {
     "name": "Auth0",
     "email": "support@auth0.com"
+  },
+  "mcpServers": {
+    "auth0": {
+      "type": "http",
+      "url": "https://mcp.auth0.com/mcp/management"
+    }
   }
 }

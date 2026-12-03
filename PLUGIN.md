@@ -126,7 +126,12 @@ the OpenAI plugin submission portal.
 **Purpose**: Portable [Agent Plugins](https://agent-plugins.org/) v1 manifest.
 
 Agent Plugins clients discover `auth0` from `skills/auth0/SKILL.md`. This
-package does not include `mcp.json` because it does not bundle an MCP server.
+manifest does not declare an MCP server and the package has no root `mcp.json`.
+The hosted Auth0 MCP Server is bundled only through the Claude-specific
+manifest below. The other clients (Codex, Cursor, Antigravity, Gemini CLI)
+don't bundle it yet, because their CIMD support is unconfirmed or unavailable.
+The skill still uses Auth0 MCP tools on those clients when the user has
+connected the server themselves, and otherwise falls back to the Auth0 CLI.
 
 ### plugins/auth0/.claude-plugin/plugin.json
 
@@ -135,6 +140,14 @@ package does not include `mcp.json` because it does not bundle an MCP server.
 **Contains**:
 - Plugin name, display name, and version
 - Plugin description
+- `mcpServers`: the hosted Auth0 MCP Server
+  (`https://mcp.auth0.com/mcp/management`, streamable HTTP). Claude Code
+  registers it on install; the user signs in and picks a tenant on first use.
+  It is declared inline here, not in a root `.mcp.json`, so other clients that
+  auto-discover that file don't pick it up. See the
+  [Auth0 MCP Server docs](https://auth0.com/docs/get-started/auth0-mcp-server)
+  and the
+  [tools reference](https://auth0.com/docs/get-started/auth0-mcp-server/auth0-mcp-tools-reference).
 - Skills are auto-discovered from the `skills/` directory
 
 ### plugins/auth0/.antigravity-plugin/plugin.json
