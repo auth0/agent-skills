@@ -11,12 +11,14 @@ import re
 import sys
 import urllib.error
 import urllib.request
+from urllib.parse import unquote
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "plugins" / "auth0"
 URL = re.compile(r"https?://[^\s)>\"'`,\]]+")
-REL = re.compile(r"\]\((?!https?:|mailto:)((?:[\w./-]+\.\w+)?)(?:#([\w-]+))?\)")
+REL = re.compile(r"\]\(<?([^()\s>]+)>?\)")
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 PLACEHOLDER = re.compile(
     r"[<>{}$*]|localhost|127\.0\.0\.1|example\.(com|org)|your[-_.]|YOUR_|"
     r"my-tenant|\.\.\.|tenant\.auth0\.com|\.us\.auth0\.com|%7B|"
@@ -60,37 +62,54 @@ def status(url):
 
 def prose(md):
     """(line number, line) for every line outside a fenced code block."""
-    fence = False
+    fence = ""
     for n, line in enumerate(md.read_text(errors="replace").splitlines(), 1):
-        if line.lstrip().startswith(("```", "~~~")):
-            fence = not fence
-        elif not fence:
+        m = FENCE.match(line)
+        if fence:
+            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence) and not line.strip().strip(fence[0]):
+                fence = ""
+        elif m:
+            fence = m.group(1)
+        else:
             yield n, line
 
 
+def slug(heading):
+    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", heading).replace("`", "").replace("*", "")
+    text = re.sub(r"(?<!\w)_+(?=\S)|(?<=\S)_+(?!\w)", "", text)
+    return re.sub(r"[^\w\- ]", "", text.lower()).replace(" ", "-")
+
+
 def anchors(md):
-    """GitHub-style heading slugs, with -1, -2 for repeats."""
-    seen, out = {}, set()
+    """GitHub-style heading slugs; a repeated heading gets -1, -2, ..."""
+    counts, out = {}, set()
     for _, line in prose(md):
         m = re.match(r"#{1,6}\s+(.*?)\s*#*$", line)
         if m:
-            slug = re.sub(r"[^\w\- ]", "", m.group(1).lower().replace("`", "")).replace(" ", "-")
-            k = seen.get(slug, 0)
-            seen[slug] = k + 1
-            out.add(slug if k == 0 else f"{slug}-{k}")
+            base = slug(m.group(1))
+            k, cand = counts.get(base, 0), base
+            while cand in out:
+                k += 1
+                cand = f"{base}-{k}"
+            counts[base] = k
+            out.add(cand)
     return out
 
 
 def main():
     refs, errors = {}, []
+    repo = ROOT.parent.parent
     for md in sorted(ROOT.rglob("*.md")):
         for n, line in prose(md):
-            where = f"{md.relative_to(ROOT.parent.parent)}:{n}"
-            for rel, frag in REL.findall(line):
-                dest = md.parent / rel if rel else md
-                if not dest.exists():
+            where = f"{md.relative_to(repo)}:{n}"
+            for dest in REL.findall(re.sub(r"`[^`]*`", "", line)):  # a link shown as code is an example
+                if "://" in dest or dest.startswith("mailto:"):
+                    continue
+                rel, _, frag = unquote(dest).partition("#")
+                target = (repo / rel.lstrip("/") if rel.startswith("/") else md.parent / rel) if rel else md
+                if not target.exists():
                     errors.append(f"{where}: missing file {rel}")
-                elif frag and dest.suffix == ".md" and frag not in anchors(dest):
+                elif frag and target.suffix == ".md" and frag.lower() not in anchors(target):
                     errors.append(f"{where}: no heading #{frag} in {rel or md.name}")
             for url in find_urls(line):
                 refs.setdefault(url, where)
