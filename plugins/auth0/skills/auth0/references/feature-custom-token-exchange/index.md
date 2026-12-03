@@ -59,7 +59,7 @@ No matching row below? CTE has no generic fallback — it is SDK-specific; do no
 | `auth0-server-python` | 1.0.0b8 | `Read: references/feature-custom-token-exchange/auth0-server-python.md` |
 | `auth0-api-python` (API / server-side) | 1.0.0b6 | `Read: references/feature-custom-token-exchange/auth0-api-python.md` |
 | `Auth0.swift` | 2.14.0 | `Read: references/feature-custom-token-exchange/auth0-swift.md` |
-| `Auth0.Android` | 3.3.0 | `Read: references/feature-custom-token-exchange/auth0-android.md` |
+| `Auth0.Android` | 3.3.0 | In the `auth0/Auth0.Android` repo at the installed tag (see `references/tooling-sdk-docs/index.md`): `examples/authentication-api/custom-token-exchange.md` |
 | `react-native-auth0` | 5.4.0 | `Read: references/feature-custom-token-exchange/react-native-auth0.md` |
 
 **Wire the change into the project's existing files.** Edit the app's real login/route/service and
@@ -204,7 +204,6 @@ subcommand. `auth0 api` reaches the Management API only — Authentication API c
 | Using the deprecated `exchangeToken` (spa-js / react) | Use `loginWithCustomTokenExchange` / `customTokenExchange`; `exchangeToken` is a deprecated alias |
 | Passing `connection` to `exchangeToken` (auth0-auth-js) | A `connection` flips that method to a Token Vault exchange, not CTE. Omit it for CTE |
 | Using `getTokenForConnection` for CTE (auth0-auth-js) | That is Token Vault, not CTE — a different feature |
-| Transposing the Android argument order | `Auth0.Android` is `customTokenExchange(subjectTokenType, subjectToken, ...)` — reversed vs the legacy `loginWithNativeSocialToken(token, tokenType)` |
 | auth0-react: calling the spa-js client directly | Call the method off the `useAuth0()` hook so React auth state updates; the direct client bypasses the context dispatch |
 | auth0-api-python: using the OBO wrapper for a profile exchange | `get_token_on_behalf_of` hardcodes IETF access-token types; use `get_token_by_exchange_profile` when the caller supplies `subject_token_type` |
 | Creating the profile before the Action | The profile's `--action-id` references the Action; create the Action first |

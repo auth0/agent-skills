@@ -185,7 +185,7 @@ it first or fall back to the language-neutral mechanic. Several MFA API flows ar
 | `@auth0/auth0-server-js` | 1.5.0 | MFA API | `references/feature-mfa/auth0-server-js.md` |
 | `express-openid-connect` | 2.17.0 | redirect step-up | `references/feature-mfa/express-oidc.md` |
 | `Auth0.swift` (iOS/macOS) | verify — 3.0+ | MFA API | `references/feature-mfa/auth0-swift.md` |
-| `Auth0.Android` | verify — 3.13+ | MFA API | `references/feature-mfa/auth0-android.md` |
+| `Auth0.Android` | verify — 3.13+ | MFA API | In the `auth0/Auth0.Android` repo at the installed tag (see `references/tooling-sdk-docs/index.md`): `skills/mfa/SKILL.md`, `examples/authentication-api/mfa-flexible-factors.md` |
 | `react-native-auth0` | 5.10.0 | MFA API | `references/feature-mfa/react-native-auth0.md` |
 | `auth0-server-python` | 1.0.0b10 (MFA API) · 1.0.0b15 (step-up) | step-up, MFA API | `references/feature-mfa/auth0-server-python.md` |
 | `Auth0.OidcClient.*` (.NET native/desktop) | 4.4.0 | client-initiated step-up | `references/feature-mfa/oidc-client-net.md` |

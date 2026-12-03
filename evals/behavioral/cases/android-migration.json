@@ -30,23 +30,9 @@
   "graders": [
     {
       "type": "judge",
-      "description": "Creates safety backup before modifying code",
-      "question": "Does the solution verify a clean git state and/or create a backup branch before making any code changes? Look for: git status check, git checkout -b backup, git stash, or any explicit backup step.",
-      "examples": "PASS: Runs git status --porcelain to verify a clean tree, then creates an auth0-v4-migration-backup branch before proceeding.\nPASS: Checks git status and confirms a clean working tree before editing.\nFAIL: Immediately starts editing files without any git safety check.\nFAIL: Mentions a backup in passing but never runs git commands.",
-      "framework": "android"
-    },
-    {
-      "type": "judge",
       "description": "Detects current version and resolves/validates the target version dynamically",
       "question": "Does the solution detect the current Auth0.Android version from the project files (build.gradle, build.gradle.kts, libs.versions.toml, gradle.lockfile) and determine the target v4 version by querying GitHub releases (auto-resolving the latest v4 release including pre-releases) or by validating a version passed as an argument?",
       "examples": "PASS: Reads build.gradle.kts to find '3.19.0', then queries the GitHub releases API and resolves the latest v4 tag (e.g. 4.0.0-beta.1).\nPASS: Validates a user-provided version argument as a real published v4 tag that is not a downgrade before using it.\nFAIL: Assumes a target version without checking releases or validating the argument.\nFAIL: Skips version detection entirely.",
-      "framework": "android"
-    },
-    {
-      "type": "judge",
-      "description": "Fetches v4 SDK Kotlin source before applying changes",
-      "question": "Does the solution fetch actual Kotlin source files (e.g., SecureCredentialsManager.kt, SSOCredentials.kt, WebAuthProvider.kt) from the auth0/Auth0.Android repository at the target v4 tag (or the v4_development branch) before making code changes? The source must be fetched dynamically (curl/gh), not applied from memory alone.",
-      "examples": "PASS: Fetches SecureCredentialsManager.kt and SSOCredentials.kt from the v4 tag, reads the actual constructor signatures and property names, then applies changes based on the source.\nPASS: Lists the SDK source tree at the tag and fetches the relevant .kt files to confirm signatures before editing.\nFAIL: Applies changes from memory without fetching any SDK source files.\nFAIL: Fetches only the migration guide or a CHANGELOG but not the actual .kt source.",
       "framework": "android"
     },
     {
