@@ -11,9 +11,10 @@ import re
 import sys
 import urllib.error
 import urllib.request
-from urllib.parse import unquote
 from concurrent.futures import ThreadPoolExecutor
+from functools import cache
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent / "plugins" / "auth0"
 URL = re.compile(r"https?://[^\s)>\"'`,\]]+")
@@ -29,12 +30,8 @@ PLACEHOLDER = re.compile(
 DEAD = {404, 410}
 
 
-def clean(url):
-    return url.rstrip(".:;!?")
-
-
 def find_urls(text):
-    return [clean(u) for u in URL.findall(text) if not PLACEHOLDER.search(u)]
+    return [u.rstrip(".:;!?") for u in URL.findall(text) if not PLACEHOLDER.search(u)]
 
 
 def targets(url):
@@ -64,11 +61,12 @@ def prose(md):
     """(line number, line) for every line outside a fenced code block."""
     fence = ""
     for n, line in enumerate(md.read_text(errors="replace").splitlines(), 1):
-        m = FENCE.match(line)
+        text = line.strip()
         if fence:
-            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence) and not line.strip().strip(fence[0]):
+            # closes only on the same character, at least as long, with nothing after it
+            if text.startswith(fence) and not text.strip(fence[0]):
                 fence = ""
-        elif m:
+        elif m := FENCE.match(line):
             fence = m.group(1)
         else:
             yield n, line
@@ -80,18 +78,21 @@ def slug(heading):
     return re.sub(r"[^\w\- ]", "", text.lower()).replace(" ", "-")
 
 
+@cache
 def anchors(md):
-    """GitHub-style heading slugs; a repeated heading gets -1, -2, ..."""
-    counts, out = {}, set()
+    """Link targets GitHub makes for a file: heading slugs (a repeat gets -1, -2, ...) and HTML ids."""
+    out, prev = set(), ""
     for _, line in prose(md):
+        out.update(re.findall(r"<a\s[^>]*?(?:id|name)=[\"']([^\"']+)", line))
         m = re.match(r"#{1,6}\s+(.*?)\s*#*$", line)
-        if m:
-            base = slug(m.group(1))
-            k, cand = counts.get(base, 0), base
+        underline = re.fullmatch(r"(=+|-+)\s*", line) and not prev.startswith("#")
+        title = m.group(1) if m else prev if underline else ""
+        prev = line.strip()
+        if title.strip():
+            base, k, cand = slug(title), 0, slug(title)
             while cand in out:
                 k += 1
                 cand = f"{base}-{k}"
-            counts[base] = k
             out.add(cand)
     return out
 
@@ -103,10 +104,10 @@ def main():
         for n, line in prose(md):
             where = f"{md.relative_to(repo)}:{n}"
             for dest in REL.findall(re.sub(r"`[^`]*`", "", line)):  # a link shown as code is an example
-                if "://" in dest or dest.startswith("mailto:"):
+                u = urlsplit(dest)
+                if u.scheme or u.netloc:
                     continue
-                rel, _, frag = unquote(dest).partition("#")
-                rel = rel.partition("?")[0]
+                rel, frag = unquote(u.path), unquote(u.fragment)
                 target = (repo / rel.lstrip("/") if rel.startswith("/") else md.parent / rel) if rel else md
                 if not target.exists():
                     errors.append(f"{where}: missing file {rel}")
@@ -119,7 +120,7 @@ def main():
         for t in targets(url):
             code = status(t)
             if code not in DEAD:
-                return url, code
+                break
         return url, code
 
     with ThreadPoolExecutor(16) as pool:

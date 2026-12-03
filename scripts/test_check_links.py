@@ -44,3 +44,17 @@ def test_query_string_on_a_relative_link_is_not_part_of_the_path(tmp_path):
     (tmp_path / "plugins" / "auth0" / "b.md").write_text("# Top\n")
     c.ROOT = tmp_path / "plugins" / "auth0"
     assert c.main() == 0
+
+
+def test_html_ids_and_setext_headings_are_anchors(tmp_path):
+    md = tmp_path / "a.md"
+    md.write_text('# Top\n---\n<a id="old-name"></a>\nSetup\n=====\n')
+    assert c.anchors(md) == {"top", "old-name", "setup"}
+
+
+def test_encoded_question_mark_is_part_of_the_filename(tmp_path):
+    (tmp_path / "plugins" / "auth0").mkdir(parents=True)
+    (tmp_path / "plugins" / "auth0" / "a.md").write_text("[g](guide%3Fv.md)\n")
+    (tmp_path / "plugins" / "auth0" / "guide?v.md").write_text("# G\n")
+    c.ROOT = tmp_path / "plugins" / "auth0"
+    assert c.main() == 0
