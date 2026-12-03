@@ -115,6 +115,10 @@ jobs:
         # locally). Invoked via `bash` so no chmod dependency is needed.
         bash plugins/auth0/skills/auth0/scripts/validate-skill.sh
 
+    - name: Version stamps match
+      if: startsWith(github.head_ref, 'release/')
+      run: python3 -I scripts/check_versions.py
+
     - name: Upload linter output
       if: always()
       uses: actions/upload-artifact@5d5d22a31266ced268874388b861e4b58bb5c2f3 # v4.4.0
