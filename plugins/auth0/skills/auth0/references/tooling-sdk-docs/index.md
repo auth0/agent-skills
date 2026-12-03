@@ -1,75 +1,82 @@
 # Auth0 SDK guidance
 
-How to read an Auth0 SDK's own guidance for the version the project uses. Read
-it before writing code against the SDK. It matches that version, so it wins
-when it disagrees with the Auth0 docs.
+How to find and read an Auth0 SDK's own guidance for the version the project
+uses. Read it before writing code against the SDK. It matches that version, so
+it wins on code when it disagrees with the Auth0 docs.
 
-## What to read
+If you don't know the feature yet, read its Auth0 docs page first
+([`references/tooling-auth0-docs/index.md`](../tooling-auth0-docs/index.md)),
+then come back here.
 
-In each SDK, read what exists, in this order:
+## 1. Find the SDK's files
 
-1. `AGENTS.md`: where the SDK keeps its skills, docs and migration guide. If
-   it points to integration guidance (a flow map, `examples/`), follow it. If
-   it points to contributor docs for the SDK's own repo, skip them.
-2. `skills/SKILL.md`, then the sub-skill for the task, such as
-   `skills/mfa/SKILL.md`. Run each skill's Verify section when you verify.
-3. `README.md`, then `EXAMPLES.md` (an index of `examples/*.md`; read the one
-   for the task) and `guides/*.md` when a skill points to one. Not every SDK
-   has each.
-4. For an upgrade: the migration guide, e.g. `V4_MIGRATION_GUIDE.md`.
+**JavaScript or TypeScript SDK:** read `node_modules/<package>/`. The installed
+version is in its `package.json`.
 
-If the SDK has none of the first two, its README and examples are the
-guidance. A skill's `library_version` can be older than the installed version;
-the installed version wins, and say so.
-
-## Where to read it
-
-Read from the installed package when it has the files. Otherwise read the
-repo at the tag for the installed version. If nothing is installed yet, use
-the latest release on the registry (e.g. `info.version` from
-`https://pypi.org/pypi/<package>/json`) and say so.
+**Any other SDK:** read the installed package if your ecosystem keeps its
+files on disk:
 
 | Ecosystem | Installed version | Installed files |
 |---|---|---|
-| npm | `node_modules/<package>/package.json` | `node_modules/<package>/` |
-| Composer (PHP) | `composer show <package>` | `vendor/<package>/` |
+| PyPI | `pip show <package>` | the `Location` it prints, under the module folder |
 | Go | `go list -m -f '{{.Version}} {{.Dir}}' <module>` | the `Dir` it prints |
 | Swift Package Manager | `Package.resolved` | `.build/checkouts/<repo>/`, or Xcode's `SourcePackages/checkouts/<repo>/` |
+| Composer (PHP) | `composer show <package>` | `vendor/<package>/` |
 | pub (Flutter) | `pubspec.lock` | the package's `rootUri` in `.dart_tool/package_config.json` |
-| PyPI | `pip show <package>` | the `Location` it prints, under the module folder |
-| NuGet | `PackageReference` in `*.csproj` | `~/.nuget/packages/<id in lowercase>/<version>/` |
-| Maven and Gradle (Android, Java, Kotlin Multiplatform) | `build.gradle(.kts)`, `gradle/libs.versions.toml` or `pom.xml` | none; AAR and JAR files can't carry them, so use the repo |
 
-## Read the repo at the release tag
+Android, Java, Kotlin Multiplatform and .NET packages don't carry these files.
+For those, and when the installed package lacks them, read the SDK's repo at
+the release tag (section 3). Take the installed version from
+`build.gradle(.kts)`, `gradle/libs.versions.toml` or `pom.xml`, or from the
+`PackageReference` in `*.csproj`.
 
-1. Find the repo. The package's own metadata often links it (`repository` in
-   `package.json`, `scm` in the POM, `project_urls` on PyPI). If it doesn't,
-   take it from the quickstart or the SDK list in the Auth0 docs; see
-   [`references/tooling-auth0-docs/index.md`](../tooling-auth0-docs/index.md).
-2. Find the tag for the installed version. Tag names differ between SDKs
-   (`4.3.1`, `v4.33.0`, `auth0-server-js-v1.17.0`), so list them and match the
-   version at the end rather than guess:
+Nothing installed yet: use the latest release on the package registry and say
+so.
+
+## 2. Read them in this order
+
+1. **`skills/` and `docs/` (or `guides/`).** Start at `skills/SKILL.md`, then
+   the sub-skill for the task, such as `skills/mfa/SKILL.md`. Run each skill's
+   Verify section when you verify. `AGENTS.md` says where these live when the
+   SDK uses other paths. Skip a `docs/` folder that is a generated API site
+   (HTML, DocC or docfx output).
+2. **If there are no skills or docs: `examples/`.** `EXAMPLES.md` indexes it;
+   read the file for the task.
+3. **`README.md`** for setup the others don't cover.
+4. **For a major upgrade:** the migration guide, such as `V4_MIGRATION_GUIDE.md`.
+
+A skill's `library_version` can be older than the installed version. The
+installed version wins; say so.
+
+## 3. Read the repo at the release tag
+
+1. Find the repo. The package metadata usually links it (`repository` in
+   `package.json`, `scm` in the POM, `project_urls` on PyPI). Otherwise take it
+   from the SDK list in the Auth0 docs.
+2. Find the tag. Tag names differ (`4.3.1`, `v4.33.0`,
+   `auth0-server-js-v1.17.0`), so list them and match the version at the end:
 
    ```bash
    git ls-remote --tags --refs https://github.com/auth0/Auth0.Android.git | grep -E '[/v-]4\.3\.1$'
    ```
 
-3. Read the files at that tag:
+3. Read the files at that tag, in the order of section 2:
 
    ```text
-   https://raw.githubusercontent.com/<owner>/<repo>/<tag>/AGENTS.md
+   https://raw.githubusercontent.com/<owner>/<repo>/<tag>/skills/SKILL.md
    ```
 
-   In a monorepo, pick the tag that names your package
-   (`auth0-server-js-v1.17.0`, not `auth0-auth-js-v1.17.0`); the files sit in
-   the package's folder, e.g. `packages/auth0-server-js/`.
+   A 404 on `skills/SKILL.md` means that release has no skills; go on to
+   `EXAMPLES.md` and `README.md` at the same tag. In a monorepo, pick the tag
+   that names your package; the files sit in the package's folder, such as
+   `packages/auth0-server-js/`.
 
 Never read `main`: it can document APIs the installed version doesn't have.
 
 ## If it fails
 
-If no tag matches the installed version, or the files can't be fetched, use
-the SDK's quickstart in the Auth0 docs, then the copy bundled with this skill,
-`references/framework-<name>/index.md`. List `references/` to find the name.
-The bundled copy can be older than the installed SDK, so say in your report
-that you used it.
+If no tag matches or nothing at the tag can be fetched, use the SDK's
+quickstart in the Auth0 docs, then the copy bundled with this skill if there
+is one, `references/framework-<name>/index.md` (list `references/` to find
+it). The bundled copy can be older than the SDK, so say in your report that
+you used it.
