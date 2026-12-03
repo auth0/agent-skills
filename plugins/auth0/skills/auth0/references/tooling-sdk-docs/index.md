@@ -66,12 +66,24 @@ installed version wins; say so.
    https://raw.githubusercontent.com/<owner>/<repo>/<tag>/skills/SKILL.md
    ```
 
-   A 404 on `skills/SKILL.md` means that release has no skills; go on to
-   `EXAMPLES.md` and `README.md` at the same tag. In a monorepo, pick the tag
-   that names your package; the files sit in the package's folder, such as
-   `packages/auth0-server-js/`.
+   For an SDK listed under "Skills not yet released" below, read `skills/`
+   at the commit given there. Otherwise a 404 on `skills/SKILL.md` means that
+   release has no skills; go on to `EXAMPLES.md` and `README.md` at the same
+   tag. In a monorepo, pick the tag that names your package; the files sit in
+   the package's folder, such as `packages/auth0-server-js/`.
 
 Never read `main`: it can document APIs the installed version doesn't have.
+
+## Skills not yet released
+
+These SDKs have skills under review that no release contains yet. Read their
+`skills/` from the commit below instead of the tag; read everything else
+(README, examples, the migration guide) at the installed tag as usual. Say in
+your report that the skills are pre-release.
+
+| SDK repo | Read `skills/` at | Remove the row when |
+|---|---|---|
+| `auth0/Auth0.Android` | `404dcf14310b966113ea881063c4375f9e69f996` ([#1143](https://github.com/auth0/Auth0.Android/pull/1143)) | a release contains `skills/` |
 
 ## If it fails
 
