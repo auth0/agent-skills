@@ -1,11 +1,11 @@
 # Behavioral evals — unified `auth0` skill
 
 Two layers of eval guard this skill. This directory is the **behavioral** layer;
-the **routing** layer lives in `../routing-cases.json` + `scripts/check_routing_evals.py`.
+the other is [`../activation/`](../activation/README.md).
 
 | Layer | Question | Runs in CI? | Needs a live model? |
 |---|---|---|---|
-| Routing (`../routing-cases.json`) | Does each intent/framework map to reference files that exist? | ✅ yes | no — deterministic |
+| Activation (`../activation/`) | Does the `description` make the agent load the skill on the right prompts? | ❌ manual | yes — `claude` CLI |
 | Behavioral (here) | Does the skill make the agent generate **correct SDK code**? | ❌ manual | yes — `claude` CLI |
 
 Behavioral evals drive a real agent and grade the code it writes, so they need
@@ -68,7 +68,7 @@ Edit the JSON under `cases/`. Shape:
     { "type": "not_contains_any", "values": ["Authlib", "python-jose"], "description": "no wrong lib" },
     { "type": "judge", "question": "Does the code ...?", "examples": "PASS: ...\nFAIL: ..." }
   ],
-  "scaffold": {                 // optional — seed files so Tier 1/2 detection fires
+  "scaffold": {                 // optional — seed files so Step 2 finds the SDK
     "package.json": "{ \"dependencies\": { \"@auth0/nextjs-auth0\": \"^4.0.0\" } }"
   }
 }

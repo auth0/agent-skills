@@ -6,28 +6,22 @@ Guidance for AI coding agents working in this repository.
 
 An **Agent Skill** that teaches coding assistants how to implement Auth0
 authentication that follows Auth0's documented SDK usage and passes this
-repo's routing and behavioral evals. It ships as a single Claude Code / Cursor / Copilot
+repo's behavioral evals. It ships as a single Claude Code / Cursor / Copilot
 plugin (`auth0`) containing **one** consolidated skill at
-`plugins/auth0/skills/auth0/`: a router `SKILL.md` over a pool of on-demand
-reference files, some of which are grouped into hub+leaf directories. The
+`plugins/auth0/skills/auth0/`: a `SKILL.md` that points to Auth0 docs and each SDK's own
+guidance, plus a few on-demand reference files. The
 deliverable is the skill itself.
 
 ## Repository layout
 
 ```
 plugins/auth0/skills/auth0/
-├── SKILL.md            # Required: the router (only file allowed in skill root)
-├── references/         # On-demand docs, each reachable from SKILL.md. Every
-│                       #   reference is a directory — framework-<name>/,
-│                       #   feature-<name>/, tooling-<name>/, pattern-<name>/
-│                       #   (kebab-case) — with an index.md that is either the
-│                       #   whole reference (index-only) or a hub + document-
-│                       #   section leaves (leaf group).
+├── SKILL.md            # Required: pointers, gates, checks, gotchas (only file allowed in skill root)
+├── references/         # Docs and SDK lookup, ACUL, audit, CLI, and fallback copies
 ├── scripts/            # Optional: executable helpers
 └── assets/             # Optional: static resources (templates, data)
 
 evals/                  # Repo-root eval harness (NOT inside the skill dir):
-├── routing-cases.json  #   deterministic routing cases (scripts/check_routing_evals.py)
 ├── activation/         #   activation evals — does the SKILL.md `description` fire on the
 │                       #   right prompts and stay quiet on the wrong ones? The only layer
 │                       #   that tests frontmatter; run it after any description edit.
@@ -39,13 +33,12 @@ evals/                  # Repo-root eval harness (NOT inside the skill dir):
 Key top-level docs:
 
 - [`CONTRIBUTING.md`](./CONTRIBUTING.md) — **authoritative** rules for adding or
-  editing Auth0 guidance: reference structure, router wiring, naming, and the
-  validation gate. Read this before changing the skill. Frontmatter requirements
+  editing Auth0 guidance: what goes in `SKILL.md` and the validation gate. Read this before changing the skill. Frontmatter requirements
   are below.
 - [`PLUGIN.md`](./PLUGIN.md) — plugin/marketplace architecture.
 - [`README.md`](./README.md) — user-facing install and skill catalog.
-- [`docs/architecture.md`](./docs/architecture.md) — why one skill, and how the
-  router resolves a request to reference files.
+- [`docs/architecture.md`](./docs/architecture.md) — why one skill, and how
+  it points an agent to the right sources.
 - [`docs/openai-plugin.md`](./docs/openai-plugin.md) — OpenAI/Codex plugin
   packaging, pre-submission testing, and public submission.
 
@@ -53,20 +46,9 @@ Key top-level docs:
 
 1. Read [`CONTRIBUTING.md`](./CONTRIBUTING.md). The conventions there are
    enforced and not optional.
-2. Match the patterns of the existing reference files rather than inventing new
-   structure. The naming convention (`framework-<name>`, `feature-<name>`,
-   `tooling-<name>`, `pattern-<name>`) and the router-in-`SKILL.md` layout
-   exist on purpose — keep them consistent. Navigation is a **depth-3 tree**:
-   every reference must be reachable from `SKILL.md`; an index-only `index.md`
-   or a group leaf must not link to any other `.md`; the only allowed second hop
-   is a leaf-group hub `index.md` dispatching to leaves in its own directory.
-   Enforced by `scripts/check_router_reachability.py`. See CONTRIBUTING.md →
-   "Adding a reference" before splitting a large one (>1000 lines) into a leaf
-   group.
-3. For the step-by-step authoring procedure (which router tables to edit, in
-   what order, and how to validate), use the `author-auth0-skill` skill in
-   Claude Code. It walks through adding a framework, feature, tooling, or
-   pattern reference so the change passes CI the first time.
+2. `SKILL.md` holds only pointers, gates, checks, and gotchas. Feature and SDK
+   knowledge belongs in Auth0 docs or the SDK's own repo, not here. See
+   CONTRIBUTING.md → "Adding a Capability to the Unified Skill".
 
 ## Required SKILL.md frontmatter
 
@@ -155,7 +137,7 @@ node run-activation-evals.mjs              # compares git:HEAD against your work
 node run-activation-evals.mjs --real --only <flagged-ids>   # confirm on the real activation path
 ```
 
-This is the only eval layer that reads frontmatter — `check_routing_evals.py`
-and `evals/behavioral/` both stay green no matter how badly a description is
+This is the only eval layer that reads frontmatter — `evals/behavioral/`
+stays green no matter how badly a description is
 broken. See [`evals/activation/README.md`](./evals/activation/README.md), and add
 cases there when you add a trigger the matrix doesn't cover.

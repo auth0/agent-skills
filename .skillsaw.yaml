@@ -93,13 +93,8 @@ rules:
     enabled: true
     severity: error
 
-  # This repo's single skill is a router: SKILL.md is a detection/dispatch table
-  # (frameworks, intents, tooling) locked down by scripts/check_routing_evals.py
-  # and check_router_reachability.py, so its token budget is intentionally large
-  # and can't be trimmed without dropping routes. Each intent adds a table row +
-  # a Step 4 loader block, so the body grows as intents are added. Warn limit is
-  # 5500 (still catches real bloat) with the 6000 error ceiling unchanged. The
-  # skill-description budget (200) is unchanged and enforced separately.
+  # Warn limit is 5500 with the 6000 error ceiling unchanged. The skill-description budget (200) is unchanged and enforced
+  # separately.
   context-budget:
     limits:
       skill:
@@ -118,30 +113,18 @@ rules:
       - "plugins/auth0/skills/auth0/references/feature-healthcheck.md"
 
   # validate-skill.sh is a CI-only structural gate (invoked from
-  # .github/workflows/skillsaw.yml), not agent-facing behavior the router should
+  # .github/workflows/skillsaw.yml), not agent-facing behavior SKILL.md should
   # point at — same class as the rule's built-in tests/ exemption. Exempt it so
   # it isn't flagged as an unreferenced/shadow file.
   #
   # agents/openai.yaml is Codex-facing interface config (display_name,
   # short_description, default_prompt) read directly by the Codex/ChatGPT
-  # runtime, not agent-facing content the SKILL.md router should link to —
+  # runtime, not agent-facing content SKILL.md should link to —
   # same class as validate-skill.sh above. Exempt it so it isn't flagged as
   # unreferenced.
-  #
-  # framework-*.md / tooling-*.md are routed from SKILL.md ONLY through the
-  # `references/framework-{framework}.md` and `references/tooling-{tooling}.md`
-  # placeholder templates in Step 4. This rule does literal substring matching
-  # and can't resolve `{framework}`/`{tooling}`, so it can't see these files as
-  # referenced. Their reachability IS enforced — deterministically and offline —
-  # by scripts/check_router_reachability.py, which expands the templates over the
-  # real slug universes and fails on any orphan or broken route. Exempt the two
-  # template-routed families here so the literal scan doesn't false-positive;
-  # feature-*.md and pattern-*.md are still subject to orphan detection.
   agentskill-unreferenced-files:
     exclude:
       - "scripts/validate-skill.sh"
-      - "references/framework-*.md"
-      - "references/tooling-*.md"
       - "agents/openai.yaml"
 
 # Custom rules for marketplace-specific validation

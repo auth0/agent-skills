@@ -1,11 +1,10 @@
 # Activation evals — the `auth0` skill `description`
 
-Three layers of eval guard this skill. This directory is the **activation**
-layer — it tests the one thing the other two can't see.
+Two layers of eval guard this skill. This directory is the **activation**
+layer — it tests the one thing the other can't see.
 
 | Layer | Question | Runs in CI? | Needs a live model? |
 |---|---|---|---|
-| Routing (`../routing-cases.json`) | Does each intent/framework map to reference files that exist? | ✅ yes | no — deterministic |
 | **Activation (here)** | **Does the `description` make the agent load the skill on the right prompts — and leave it alone on the wrong ones?** | ❌ manual | yes — `claude` CLI |
 | Behavioral (`../behavioral/`) | Does the loaded skill make the agent generate **correct SDK code**? | ❌ manual | yes — `claude` CLI |
 
@@ -13,13 +12,9 @@ layer — it tests the one thing the other two can't see.
 
 The `description` in `SKILL.md` frontmatter is the **only** signal an agent uses
 to decide whether to load this skill. If it's wrong, nothing else matters — the
-best router in the world never runs.
+best skill in the world never runs.
 
-Neither other layer touches it:
-
-- `scripts/check_routing_evals.py` parses the SKILL.md **body** (the Step 4
-  table). It never reads frontmatter.
-- `../behavioral/` loads the plugin explicitly via `--plugin-dir` and grades the
+`../behavioral/` doesn't touch it. It loads the plugin explicitly via `--plugin-dir` and grades the
   code produced **after** the skill is already in play.
 
 So a description edit could destroy discoverability with every other check

@@ -103,11 +103,11 @@ Or browse and install from the [ClawHub web UI](https://clawhub.ai) — search f
 
 When you ask your AI assistant something like "add Auth0 login to my app," the assistant:
 
-1. Loads the single `auth0` skill, whose **router** reads your project files (`package.json`, `requirements.txt`, `build.gradle`, etc.)
-2. Detects your framework and loads the matching reference files (e.g., the Next.js reference for a Next.js project)
-3. Follows the step-by-step instructions to install the right SDK, create auth routes, configure environment variables, and wire up login/logout
+1. Loads the single `auth0` skill, which reads your project files (`package.json`, `requirements.txt`, `build.gradle`, etc.) to find your Auth0 SDK or framework
+2. Reads that SDK's own guidance and the matching Auth0 docs
+3. Installs the right SDK, creates auth routes, configures environment variables, and wires up login/logout, asking before it changes your tenant
 
-You don't pick anything manually — framework detection handles it.
+You don't pick anything manually.
 
 ### Forcing the skill with `/auth0`
 
@@ -127,8 +127,8 @@ Naming the skill removes the selection step entirely, so it always activates.
 
 Earlier versions shipped one skill per SDK/framework (`auth0-react`,
 `auth0-nextjs`, `express-oauth2-jwt-bearer`, …). These are now **consolidated
-into the single `auth0` skill** above, which routes to the same guidance by
-detecting your framework.
+into the single `auth0` skill** above, which finds your framework and
+reads the same SDK guidance.
 
 - **Plugin / marketplace installs (Claude Code, Cursor):** nothing to do — your
   next update swaps in the consolidated skill automatically.
@@ -142,13 +142,13 @@ detecting your framework.
 ## Coverage
 
 A single `auth0` skill covers web, mobile, desktop, and API authentication
-across all of the frameworks below. You install one skill; its router detects
-your framework and loads the matching guidance — you don't choose a
+across all of the frameworks below. You install one skill; it finds your
+framework and reads the matching SDK guidance — you don't choose a
 per-framework skill.
 
 | Area | SDK | Frameworks |
 |-------|-----|------------|
-| **Quickstart Router** | — | Detects your framework and loads the right reference files |
+| **Quickstart** | — | Detects your framework and follows its SDK guidance and Auth0 docs |
 | **Migration** | — | Migrate from Firebase, Cognito, Supabase, Clerk, or custom auth |
 | **MFA** | — | TOTP, SMS, email, push, WebAuthn |
 | **Personal Agent Protocol (Poppy)** | Beta | Let users' personal AI agents discover your app, call its APIs and join a session with consent |
