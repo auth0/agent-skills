@@ -274,11 +274,11 @@ Register backend APIs (Resource Servers) to protect with Auth0 tokens. Alias:
 `auth0 resource-servers`.
 
 ```bash
-auth0 apis create --name "My API" --identifier "https://api.myapp.com" \
+auth0 apis create --name "My API" --identifier "https://api.example.com" \
   --scopes "read:data,write:data" --token-lifetime 3600 \
   --enforce-policies --token-dialect access_token_authz
 
-auth0 apis list --query '{"identifiers":["https://api.myapp.com"]}'
+auth0 apis list --query '{"identifiers":["https://api.example.com"]}'
 ```
 
 `--token-dialect` is one of `access_token`, `access_token_authz`,
@@ -591,9 +591,9 @@ non-interactive advanced rendering (ACUL), use `auth0 acul config ...`.
 ### Test — Verify Login Flows and Tokens
 
 ```bash
-auth0 test login <client-id> --audience "https://api.myapp.com" --scopes "openid profile email"
-auth0 test token --audience "https://api.myapp.com" --scopes "read:data"
-auth0 test token <client-id> --audience "https://api.myapp.com" --organization <org-id>   # M2M for an org
+auth0 test login <client-id> --audience "https://api.example.com" --scopes "openid profile email"
+auth0 test token --audience "https://api.example.com" --scopes "read:data"
+auth0 test token <client-id> --audience "https://api.example.com" --organization <org-id>   # M2M for an org
 ```
 
 In agent mode `test login` prints `{"login_url":"..."}` and waits for the browser
