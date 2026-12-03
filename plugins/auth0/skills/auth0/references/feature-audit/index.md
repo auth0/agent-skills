@@ -43,7 +43,7 @@ State cache lives at `~/.auth0-checkmate/state/setup.json` (create dir on first 
 }
 ```
 `mode` is `"express"`, `"guided"`, or `"audit"` (set in Phase 0.3, gates Phases 6-7).
-**Treat the state file as a cache, not source of truth.** Re-validate each field (Phase 1.1, Phase 2.1) before trusting it. Secrets (the M2M client_secret) live in `~/.auth0-checkmate.env` (mode 600) — never write secrets to the state file.
+**Treat the state file as a cache, not source of truth.** Re-validate each field (Phase 1.1, Phase 2.1) before trusting it. The M2M `client_secret` is written straight to `~/.auth0-checkmate.env` (mode 600) by the pipe in Phase 2.2 and is never read, printed, or written anywhere else, including the state file.
 
 ### 0.1 Pre-flight diagnostic (silent → one-line status table)
 
@@ -146,14 +146,51 @@ auth0 apps list --json | jq -r '.[] | select(.name|test("CheckMate";"i")) | {cli
 
 If a match exists, fetch its current client grant for the Management API audience and **diff scopes** against the required list (Phase 2.3). Missing scopes → `PATCH` the existing grant; **never delete + recreate** (rotates secret silently).
 
-### 2.2 Create if missing
+### 2.2 Create if missing, and write the env file in the same pipe
+
+**The client secret never reaches your context.** Do not read it, print it, or type it into a command or file. The creation response is piped straight into `~/.auth0-checkmate.env` (mode 600, written atomically) and nothing about the secret is printed. Run both blocks in the same shell session, bash or zsh (`jq` required; Git Bash counts as bash).
+
+First define the writer. It reads the application JSON on stdin, prints nothing on success, and leaves no file behind on failure. It refuses to overwrite an existing env file, and it fails closed if the response has no `client_secret`. `@sh` quotes the values so a stray quote or `$` cannot break out when the file is sourced:
+
 ```bash
-auth0 apps create --name "Auth0 CheckMate" --type m2m \
-  --description "CheckMate tenant audit (managed by this workflow)" \
-  --json
+write_checkmate_env() {
+  ( set -eu; umask 077
+    ENV_FILE="$HOME/.auth0-checkmate.env"
+    [ ! -e "$ENV_FILE" ] || { echo "$ENV_FILE already exists; not overwriting" >&2; exit 1; }
+    tmp="$(mktemp "$ENV_FILE.XXXXXX")"; trap 'rm -f "$tmp"' EXIT
+    jq -er --arg d "$TENANT_DOMAIN" '
+      if ((.client_secret|type)=="string" and (.client_secret|length)>0 and (.client_id|type)=="string")
+      then "# Auth0 CheckMate credentials, managed by this workflow. Treat as secret.",
+           "export AUTH0CHECKMATE_DOMAIN=\($d|@sh)",
+           "export AUTH0CHECKMATE_CLIENT_ID=\(.client_id|@sh)",
+           "export AUTH0CHECKMATE_CLIENT_SECRET=\(.client_secret|@sh)"
+      else error("create response has no client_secret") end' > "$tmp"
+    chmod 600 "$tmp"; mv "$tmp" "$ENV_FILE" )
+}
 ```
 
-The JSON response carries `client_id` and `client_secret`. **Never echo the secret outside the user's chat or write it to disk** other than `~/.auth0-checkmate.env` (Phase 2.4).
+Then create the app. `--reveal-secrets` is required for the response to carry the secret, and it is safe only because the output goes into the pipe. Never run this command without the pipe:
+
+```bash
+TENANT_DOMAIN="<tenant_domain from state/setup.json>"
+auth0 apps create --name "Auth0 CheckMate" --type m2m \
+  --description "CheckMate tenant audit (managed by this workflow)" \
+  --reveal-secrets --json | write_checkmate_env
+```
+
+On success there is no output. Then read back only the non-secret id for the state file (Phase 2.4).
+
+Hard rules for every step of this workflow:
+- Never run a command whose output can contain the env file contents or the secret variable. That includes `cat`, `less`, `head`, `tail`, `sed`, `awk` or `grep` on the env file other than the single-line `CLIENT_ID` read in 2.4; `echo`/`printf` of `$AUTH0CHECKMATE_CLIENT_SECRET`; `env`, `printenv`, `export -p`, `declare -p`, bare `set`; `set -x` or `bash -x`; `auth0 apps show --reveal-secrets`; and any `auth0 ... --json` or `--reveal-secrets` call on an application that is not piped into `write_checkmate_env`.
+- Never put the secret in chat, a command line, a file you write, or the state file.
+
+**App exists but the env file is missing.** Do not reveal the secret. Rotating it breaks every other holder of the current secret, so ask the user first. The `auth0 apps` commands have no rotate operation. With the user's confirmation naming the app and the tenant, rotate through the Management API with the same pipe:
+
+```bash
+auth0 api post "clients/<client_id>/rotate-secret" | write_checkmate_env
+```
+
+If the user prefers, hand them that one command to run in their own terminal after defining the function, and wait.
 
 > Free-plan tenants are limited to 1 free M2M app for the Management API. If create fails with a quota error, list existing M2M apps with Management API grants and ask the user which to reuse.
 
@@ -180,25 +217,13 @@ Some tenants reject `read:hooks` / `read:rules` (deprecated). On 400, retry with
 
 If the grant call returns 403, the login session is missing `create:client_grants` — go back to Phase 1.1 and re-login with that scope.
 
-### 2.4 Persist creds to a portable env file
+### 2.4 The env file
 
-Write a dedicated env file at `~/.auth0-checkmate.env` and lock its permissions. This works the same way on macOS, Linux, WSL, and Git Bash — no shell-rc surgery required. Fish users: see the Portability section below.
+Phase 2.2 already wrote `~/.auth0-checkmate.env` (mode 600, POSIX `export` syntax; the same on macOS, Linux, WSL and Git Bash, with no shell-rc changes). The workflow reloads it in Phase 4 via `source`. The user does not need to add anything to their shell rc, though they can: `echo 'source ~/.auth0-checkmate.env' >> ~/.zshrc` (or `~/.bashrc`).
 
-```bash
-ENV_FILE="$HOME/.auth0-checkmate.env"
-cat > "$ENV_FILE" <<'EOF'
-# Auth0 CheckMate credentials — managed by this workflow.
-# Treat as secret. Restrict permissions and exclude from dotfile repos / backups.
-export AUTH0CHECKMATE_DOMAIN="<tenant_domain>"
-export AUTH0CHECKMATE_CLIENT_ID="<client_id>"
-export AUTH0CHECKMATE_CLIENT_SECRET="<client_secret>"
-EOF
-chmod 600 "$ENV_FILE"
-```
-
-**Replace `<tenant_domain>`, `<client_id>`, and `<client_secret>` with the values from Phase 2 before writing this file.** The heredoc is single-quoted to prevent shell expansion — substitute inline, e.g. `sed -i "s/<tenant_domain>/$DOMAIN/" ~/.auth0-checkmate.env`, or open the file in an editor. The workflow reloads this file in Phase 4 via `source`. The user does NOT need to add anything to their shell rc — but they can, for convenience: `echo 'source ~/.auth0-checkmate.env' >> ~/.zshrc` (or `~/.bashrc`).
-
-Save `client_id` (NOT the secret) to the state file.
+- Existing file with looser permissions: `chmod 600 ~/.auth0-checkmate.env` and tell the user. Do not print the file.
+- Existing file for a different tenant than `state/setup.json.tenant_domain`: do not overwrite it. Ask the user how to proceed.
+- Save `client_id` (not the secret) to the state file. Read it with a command that prints only that line: `grep '^export AUTH0CHECKMATE_CLIENT_ID=' ~/.auth0-checkmate.env`.
 
 ### About the CheckMate CLI itself
 
