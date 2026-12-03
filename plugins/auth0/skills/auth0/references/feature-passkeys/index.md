@@ -143,7 +143,7 @@ A passkey login can still hit MFA if the tenant/connection requires a second fac
 | `@auth0/auth0-auth-js` | 1.7.0 | signup, login | `references/feature-passkeys/auth0-auth-js.md` |
 | `auth0-server-python` | 1.0.0b13 | signup, login | `references/feature-passkeys/auth0-server-python.md` |
 | `Auth0.swift` (iOS/macOS/visionOS) | 2.12.0 · 2.13.0 (enrollment) | signup, login, enrollment | `references/feature-passkeys/auth0-swift.md` |
-| `Auth0.Android` | 3.2.0 | signup, login | `references/feature-passkeys/auth0-android.md` |
+| `Auth0.Android` | 3.2.0 | signup, login, enrollment | In the `auth0/Auth0.Android` repo at the installed tag (see `references/tooling-sdk-docs/index.md`): `skills/passkeys/SKILL.md`, `examples/passkeys.md` |
 | `react-native-auth0` | 5.7.0 (native) · 5.11.0 (web) | signup, login, enrollment | `references/feature-passkeys/react-native-auth0.md` |
 
 ## Common mistakes

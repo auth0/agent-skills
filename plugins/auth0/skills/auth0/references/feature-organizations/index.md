@@ -74,7 +74,7 @@ workspace is not guaranteed to be a git repository, so `git diff`/`git status` m
 | `express-openid-connect` | 2.x/3.x | `Read: references/feature-organizations/express-oidc.md` |
 | `react-native-auth0` | 5.x | `Read: references/feature-organizations/react-native-auth0.md` |
 | `Auth0.swift` | 2.x/3.x | `Read: references/feature-organizations/auth0-swift.md` |
-| `Auth0.Android` | 2.x–4.x | `Read: references/feature-organizations/auth0-android.md` |
+| `Auth0.Android` | 2.x–4.x | In the `auth0/Auth0.Android` repo at the installed tag (see `references/tooling-sdk-docs/index.md`): `examples/organizations.md` |
 | `Auth0.OidcClient.*` (.NET WPF/WinForms/UWP/MAUI/AndroidX/iOS) | 3.2.0+ (Core) | `Read: references/feature-organizations/auth0-oidc-client-net.md` |
 | `@auth0/auth0-server-js` | 1.9.0 | `Read: references/feature-organizations/auth0-server-js.md` |
 | `@auth0/auth0-auth-js` | 1.10.0 | `Read: references/feature-organizations/auth0-auth-js.md` |
