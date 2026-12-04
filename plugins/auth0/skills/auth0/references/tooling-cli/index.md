@@ -3,6 +3,15 @@
 Use the Auth0 CLI when the project has no Terraform infrastructure and no active
 MCP session. This is the default tooling.
 
+If no Auth0 MCP tools (`auth0_*`) are active, first suggest the user connect the hosted
+[Auth0 MCP Server](https://auth0.com/docs/get-started/auth0-mcp-server), and use the CLI
+if they decline or their client can't.
+
+- **Claude Code:** the `auth0` plugin registers `auth0-management`. Run `/mcp`, select it, and sign in.
+- **Other clients:** add `https://mcp.auth0.com/mcp/management` as a remote HTTP MCP server. The client
+  must support CIMD. Do not send them to the local `npx @auth0/auth0-mcp-server init` install; that is the
+  self-hosted server, not this one.
+
 Install with: `brew install auth0`. This reference assumes a recent release
 (**v1.37.0 or newer**) with agent mode, the JSON error envelope, native resource
 commands, and the `--schema`/`--data`/`--query` structured-input flags; run
