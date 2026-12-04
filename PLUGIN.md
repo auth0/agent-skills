@@ -125,13 +125,18 @@ the OpenAI plugin submission portal.
 
 **Purpose**: Portable [Agent Plugins](https://agent-plugins.org/) v1 manifest.
 
-Agent Plugins clients discover `auth0` from `skills/auth0/SKILL.md`. This
-manifest does not declare an MCP server and the package has no root `mcp.json`.
-The hosted Auth0 MCP Server is bundled only through the Claude-specific
-manifest below. The other clients (Codex, Cursor, Antigravity, Gemini CLI)
-don't bundle it yet, because their CIMD support is unconfirmed or unavailable.
-The skill still uses Auth0 MCP tools on those clients when the user has
-connected the server themselves, and otherwise falls back to the Auth0 CLI.
+Agent Plugins clients discover `auth0` from `skills/auth0/SKILL.md`. The root
+`plugins/auth0/mcp.json` (Agent Plugins MCP schema) declares the hosted Auth0 MCP
+Server, `auth0-management`, as a `streamable-http` server at
+`https://mcp.auth0.com/mcp/management`. Codex reads it and registers its client
+with CIMD automatically. Because it is the portable file, any other Agent Plugins
+client that supports it will also pick it up. The hosted server needs a client
+that supports CIMD.
+
+Cursor, Antigravity and Gemini CLI don't bundle the server yet, because their CIMD
+support is unconfirmed or unavailable. The skill still uses Auth0 MCP tools on
+those clients when the user has connected the server themselves, and otherwise
+falls back to the Auth0 CLI.
 
 ### plugins/auth0/.claude-plugin/plugin.json
 
