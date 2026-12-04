@@ -85,6 +85,18 @@ mcp.streamable_http_app(
 
 **Fix:** The call raises on purpose, so a tool never quietly runs with too little access. Give the OBO client a grant on that service with exactly the scopes its tools ask for. A cached token is checked the same way every time it is reused.
 
+`DownscopedTokenError` is not a `ToolError`, so an uncaught one reaches the MCP client as a bare `Error executing tool <name>` with no reason. To show the user a clear message, catch it and raise a `ToolError`.
+
+```python
+from mcp.server.mcpserver.exceptions import ToolError
+from auth0_ai_mcp import DownscopedTokenError
+
+try:
+    token = await auth0.get_token_on_behalf_of(audience="https://orders.api/", scope="read:orders")
+except DownscopedTokenError as e:
+    raise ToolError("The orders service did not grant the access this tool needs.") from e
+```
+
 ---
 
 ## A call without `scope` never reuses a cached token in `non_strict` mode

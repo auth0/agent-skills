@@ -68,9 +68,9 @@ auth0 api post "clients/cimd/register" --data '{"external_client_id":"https://cl
 
 ---
 
-## Every tool call fails because the client is not authorized to access the API
+## The login never starts because the client is not authorized to access the API
 
-**Error:** `Client ... is not authorized to access resource server YOUR_MCP_AUDIENCE`. The login goes through but every tool call fails.
+**Error:** `invalid_request: Client ... is not authorized to access resource server YOUR_MCP_AUDIENCE`. Auth0 shows this on an error page, so the login never starts and the MCP client gets no token.
 
 **Fix:** Give the `tpc_` client a client grant on the MCP API that includes every tool scope. Third-party (`tpc_`) clients never get an API's allow-all access, so they always need their own grant. This grant is easy to forget.
 

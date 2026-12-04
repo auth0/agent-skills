@@ -33,7 +33,7 @@ Get the exact calls from the per-SDK reference. **`Read:` the file for the detec
 Log in to the Auth0 CLI with extra scopes first. A plain `auth0 login` cannot run every command below.
 
 ```bash
-auth0 login --scopes create:client_grants,create:organization_clients
+auth0 login --scopes create:client_grants,create:organization_clients,create:organization_members
 ```
 
 If a command still fails with `access token lacks scope: <scope>`, run `auth0 login --scopes <scope>` and try the command again.
@@ -136,4 +136,4 @@ With `organization_usage` set to `require` on the login client, every token carr
 | `This client is not a resource server and cannot exchange access tokens` | The OBO client is a Regular Web App | Create it with `app_type` set to `resource_server` |
 | `The API must have "Allow Skipping User Consent for Verifiable First-Party Clients" enabled` | Consent skipping is off on the downstream API | Set `skip_consent_for_verifiable_first_party_clients` to `true` on that API |
 | `400` with `parameter organization is not allowed for this client` | The OBO client has no `organization_usage` in org mode | Set `organization_usage` to `allow` on the OBO client |
-| `access token lacks scope: create:client_grants` | The CLI login is missing scopes | Run `auth0 login --scopes create:client_grants,create:organization_clients` and rerun |
+| `access token lacks scope: create:client_grants` | The CLI login is missing scopes | Run `auth0 login --scopes create:client_grants,create:organization_clients,create:organization_members` and rerun |

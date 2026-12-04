@@ -9,12 +9,14 @@ Framework-specific surface only. The cache key, the scope-matching modes and the
 To turn caching on, pass a concrete `AbstractTokenStore` implementation to `create_mcp_client` as `token_store`.
 
 ```python
+import os
+
 from auth0_ai_mcp import create_mcp_client
 
 # store is your AbstractTokenStore implementation.
 client = create_mcp_client(
     domain, audience,
-    client_id="...", client_secret="...",
+    client_id=os.environ["OBO_CLIENT_ID"], client_secret=os.environ["OBO_CLIENT_SECRET"],
     token_store=store,
     scope_matching="strict",
 )

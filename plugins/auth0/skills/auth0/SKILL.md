@@ -47,7 +47,7 @@ lookup key: in **Step 4** it appears verbatim as a section heading
 | Build fully custom login/signup screens with your own code or framework, beyond what theme settings allow. *Auth0: Advanced Customization for Universal Login (ACUL).* | **feature:acul** |
 | Change how the login page looks — logo, colors, fonts, background, overall theme. *Auth0: branding, Universal Login customization.* | **feature:branding** |
 | Bind tokens to the client so a stolen or leaked token can't be reused/replayed from another machine. *Auth0: DPoP (Demonstrating Proof-of-Possession), sender-constrained tokens.* | **feature:dpop** |
-| Trade an external or partner token (legacy system, MCP/agent, or another IdP) for Auth0 tokens with no interactive login. *Auth0: Custom Token Exchange (CTE), RFC 8693, subject_token.* | **feature:custom-token-exchange** |
+| Trade an external or partner token (legacy system, partner, or another IdP) for Auth0 tokens with no interactive login. Not for an MCP tool calling an API with the caller's own Auth0 token (see On-Behalf-Of below). *Auth0: Custom Token Exchange (CTE), RFC 8693, subject_token.* | **feature:custom-token-exchange** |
 | Call a third-party API (Google, GitHub, Slack) as the signed-in user. *Auth0: Token Vault, Connected Accounts.* | **feature:token-vault** |
 | Let a tool in an MCP server call another API as the signed-in user, with its own narrower token for that API. *Auth0: On-Behalf-Of (OBO) token exchange for MCP servers.* | **feature:mcp-on-behalf-of** |
 | Avoid a token exchange on every MCP tool call, write a token store for exchanged tokens, or choose between `strict` and `non_strict` scope matching. *Auth0: OBO token caching for MCP servers.* | **feature:mcp-token-caching** |
@@ -194,7 +194,7 @@ variant is resolved in "Variant disambiguation" below. As in Tier 1, check the
 | `react` (no meta-framework above) | `react` (SPA) — see note |
 | `express` in `package.json` | `express` (variant below) |
 | `fastify` in `package.json` | `fastify` (variant below) |
-| `mcp` in `requirements.txt`/`pyproject.toml` | `ai-mcp-python` |
+| `mcp` in `requirements.txt`/`pyproject.toml` with no `fastmcp`, and the project serves tools (not only an MCP client) | `ai-mcp-python` |
 | `flask` in `requirements.txt`/`pyproject.toml` | `flask` |
 | `fastapi` in `requirements.txt`/`pyproject.toml` | `fastapi-api` (variant below) |
 | `spring-boot` in `pom.xml`/`build.gradle` | `springboot-api` |

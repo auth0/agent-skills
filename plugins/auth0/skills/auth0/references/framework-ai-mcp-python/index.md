@@ -4,7 +4,7 @@ Secure an MCP server built on the official `mcp` SDK, or any ASGI app, with Auth
 
 ## Prerequisites
 
-- An MCP server built on the official `mcp` SDK, or any ASGI app (Python 3.10 or later)
+- An MCP server built on the official `mcp` SDK (version 2.2.0 or later, installed by the `mcp` extra below), or any ASGI app (Python 3.10 or later)
 - An Auth0 API for the MCP server itself, whose identifier is the server's audience
 - `client_id` and `client_secret` of an Auth0 client, needed for On-Behalf-Of, client credentials and Token Vault (token verification works without them)
 - If the tenant is not set up yet, see Step 2
@@ -36,7 +36,8 @@ The tenant needs the following. The exact CLI commands are in the "What you need
 
 - An API for the MCP server itself. Its identifier must match `AUTH0_AUDIENCE`.
 - The tool scopes added to that API, one per gated tool.
-- The MCP client (Claude Code in the example) registered on the tenant, with its own grant to the MCP API that includes every tool scope.
+- The MCP client (Claude Code in the example) registered on the tenant, with its own grant to the MCP API that includes every tool scope. Claude Code identifies itself with a Client ID Metadata Document (CIMD), so turn on Settings > Advanced > `Client ID Metadata Document Registration`, register `https://claude.ai/oauth/claude-code-client-metadata` with `auth0 api post "clients/cimd/register"`, and grant the returned `tpc_` client every tool scope on the MCP API. Without that grant the login never starts.
+- For the Claude Code login, the tenant's `resource_parameter_profile` set to `compatibility` (a tenant-wide setting, off by default) and the connection the user signs in with set to `is_domain_connection: true`.
 - For tools that call downstream APIs, an OBO client and one API per downstream service. See On-Behalf-Of for the setup.
 - For tools that use client credentials, a client grant against the target API (the example's analytics API shows this).
 
@@ -64,13 +65,15 @@ The full `.env.example` also has the downstream audiences and the token cache se
 ### 4. Build the client
 
 ```python
+import os
+
 from auth0_ai_mcp import create_mcp_client
 
 client = create_mcp_client(
     domain="your-tenant.auth0.com",
     audience="https://your-mcp-server/mcp",
-    client_id="YOUR_CLIENT_ID",        # needed for OBO, client credentials and Token Vault
-    client_secret="YOUR_CLIENT_SECRET",
+    client_id=os.environ["OBO_CLIENT_ID"],        # needed for OBO, client credentials and Token Vault
+    client_secret=os.environ["OBO_CLIENT_SECRET"],
 )
 ```
 
@@ -89,7 +92,9 @@ mcp = MCPServer(name="My Server")
 
 secured_app = Auth0AsgiMiddleware(
     mcp.streamable_http_app(
-        transport_security=TransportSecuritySettings(allowed_hosts=["your-mcp-server", "your-mcp-server:*"]),
+        transport_security=TransportSecuritySettings(
+            allowed_hosts=["your-mcp-server", "your-mcp-server:*", "localhost:*", "127.0.0.1:*"],
+        ),
     ),
     mcp_client=client,
     scopes_supported=["read:weather"],
@@ -98,7 +103,7 @@ secured_app = Auth0AsgiMiddleware(
 )
 ```
 
-The `mcp` SDK only accepts requests for `127.0.0.1`, `localhost` and `::1` by default, so list your public host in `allowed_hosts`, with and without a port, or every request gets a `421`.
+The `mcp` SDK only accepts requests for `127.0.0.1`, `localhost` and `::1` when no `transport_security` is passed. Passing one replaces those defaults, so list your public host in `allowed_hosts`, with and without a port, and keep the localhost entries if you still run the server locally, or requests get a `421`.
 
 `Auth0AsgiMiddleware` is plain ASGI middleware, so a FastAPI or Starlette app can be wrapped the same way.
 
@@ -158,7 +163,7 @@ If a call fails, see Common Errors.
 | Omitting `client_id` and `client_secret` while tools call `get_token_on_behalf_of` | Pass both to `create_mcp_client`. They are needed for On-Behalf-Of, client credentials and Token Vault |
 | A new scope never shows up in the token | Adding a scope to the MCP API does not add it to existing grants. Update the client's grant with the full scope list |
 | Using `scope_matching="non_strict"` with a plain token store | Use an `IndexedTokenStore`. A plain store, or no store at all, raises `ConfigurationError` at startup. See Token Caching |
-| Every request gets a `421 Invalid Host header` | Pass `TransportSecuritySettings(allowed_hosts=[...])` with your public host, with and without a port, to `streamable_http_app` |
+| Every request gets a `421 Invalid Host header` | Pass `TransportSecuritySettings(allowed_hosts=[...])` with your public host, with and without a port, to `streamable_http_app`. Add `localhost:*` and `127.0.0.1:*` too, because passing settings replaces the localhost defaults |
 | Adding the server to an MCP client without the `/mcp` path | The URL has to end in `/mcp`, otherwise the client fails with `MCP endpoint not found` |
 
 ## Related References

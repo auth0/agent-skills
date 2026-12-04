@@ -8,7 +8,7 @@ Cache the tokens that an On-Behalf-Of exchange gets from Auth0, so repeat calls 
 
 ### What caching does
 
-Every OBO exchange swaps the user's token for a service token at Auth0, which costs a network round trip. With a cache, the SDK keeps each token it gets and hands it back the next time a tool asks for the same user, service and scopes.
+Every OBO exchange swaps the user's token for a service token at Auth0, which costs a network round trip. With a cache, the SDK keeps each token it gets and hands it back the next time a tool asks for the same service and scopes with the same access token.
 
 ### Off by default
 
