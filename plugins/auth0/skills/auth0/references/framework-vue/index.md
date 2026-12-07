@@ -17,7 +17,7 @@ Add authentication to Vue.js 3 single-page applications using @auth0/auth0-vue.
 ## When NOT to Use
 
 - **Server-side rendered Vue apps** - See [Auth0 Nuxt.js guide](https://auth0.com/docs/quickstart/webapp/nuxt) for SSR patterns
-- **Vue 2 applications** - This SDK requires Vue 3+, use legacy @auth0/auth0-spa-js wrapper
+- **Vue 2 applications** - This SDK supports Vue 3 only; the SDK repo has a [Vue 2 tutorial](https://github.com/auth0/auth0-vue/blob/main/tutorial/vue2-login.md)
 - **Embedded login** - This SDK uses Auth0 Universal Login (redirect-based)
 - **Backend API authentication** - Use express-openid-connect or JWT validation instead
 
@@ -75,6 +75,8 @@ Create a login component:
 import { useAuth0 } from '@auth0/auth0-vue';
 
 const { loginWithRedirect, logout, isAuthenticated, user, isLoading } = useAuth0();
+
+const logoutAndReturn = () => logout({ logoutParams: { returnTo: window.location.origin } });
 </script>
 
 <template>
@@ -84,9 +86,7 @@ const { loginWithRedirect, logout, isAuthenticated, user, isLoading } = useAuth0
     <div v-else-if="isAuthenticated">
       <img :src="user?.picture" :alt="user?.name" />
       <span>Welcome, {{ user?.name }}</span>
-      <button @click="logout({ logoutParams: { returnTo: window.location.origin }})">
-        Logout
-      </button>
+      <button @click="logoutAndReturn">Logout</button>
     </div>
 
     <button v-else @click="loginWithRedirect()">
@@ -108,12 +108,17 @@ npm run dev
 
 | Mistake | Fix |
 |---------|-----|
-| Forgot to add redirect URI in Auth0 Dashboard | Add your application URL (e.g., `http://localhost:3000`, `https://app.example.com`) to Allowed Callback URLs in Auth0 Dashboard |
+| Auth0 application is not a Single Page Application | Create a **Single Page Application** (no client secret) |
+| Forgot to add URLs in Auth0 Dashboard | Add your application URL (e.g., `http://localhost:5173`, `https://app.example.com`) to **Allowed Callback URLs**, **Allowed Logout URLs** and **Allowed Web Origins** |
+| `redirect_uri` points at a protected route | It must be a public route, or the app loops between itself and Auth0 |
+| `app.use(createAuth0(...))` before `app.use(router)` | Register the router first, or the user is not sent back to the page they asked for |
+| Calling `handleRedirectCallback()` yourself | The plugin already handles the callback when it is installed; do not add your own |
 | Using wrong env var prefix | Vite requires `VITE_` prefix, Vue CLI uses `VUE_APP_` |
 | Not handling loading state | Always check `isLoading` before rendering auth-dependent UI |
 | Storing tokens in localStorage | Never manually store tokens - SDK handles secure storage automatically |
 | Missing createAuth0 plugin registration | Must call `app.use(createAuth0({...}))` before mounting app |
 | Accessing auth before plugin loads | Wrap auth-dependent code in `v-if="!isLoading"` |
+| Persisting tokens with `cacheLocation: 'localstorage'` to survive refreshes | Leave the default (`memory`); the SDK restores the session silently. See the SDK docs below before changing it |
 
 ## Related Capabilities
 
@@ -140,9 +145,9 @@ For full DPoP setup, ask for DPoP token binding (feature:dpop).
 
 **Common Use Cases:**
 - Login/Logout buttons → See Step 4 above
-- Protected routes with navigation guards → see the Protected Routes section below
-- API calls with tokens → see the Calling APIs section below
-- Error handling → see the Error Handling section below
+- Protected routes with navigation guards → see "Beyond the basics" below
+- API calls with tokens → see "Beyond the basics" below
+- Error handling → see "Beyond the basics" below
 
 ## References
 
@@ -154,643 +159,34 @@ Run `auth0 docs search "vue"` for the latest Auth0 docs on this topic.
 
 ---
 
-## Common Patterns
-
-### Protected Route (Vue Router)
-
-**Install Vue Router:**
-```bash
-npm install vue-router
-```
-
-**Configure router (`src/router/index.ts`):**
-```typescript
-import { createRouter, createWebHistory } from 'vue-router';
-import { createAuthGuard } from '@auth0/auth0-vue';
-import Home from '../views/Home.vue';
-import Profile from '../views/Profile.vue';
-
-const router = createRouter({
-  history: createWebHistory(),
-  routes: [
-    {
-      path: '/',
-      name: 'Home',
-      component: Home
-    },
-    {
-      path: '/profile',
-      name: 'Profile',
-      component: Profile,
-      beforeEnter: createAuthGuard()  // Protect this route
-    }
-  ]
-});
-
-export default router;
-```
-
-**Alternative: Use the exported `authGuard` directly:**
-```typescript
-import { createRouter, createWebHistory } from 'vue-router';
-import { authGuard } from '@auth0/auth0-vue';
-
-const router = createRouter({
-  history: createWebHistory(),
-  routes: [
-    {
-      path: '/profile',
-      component: () => import('../views/Profile.vue'),
-      beforeEnter: authGuard  // Use the pre-configured guard
-    }
-  ]
-});
-```
-
----
-
-### Get User Profile
-
-```vue
-<script setup lang="ts">
-import { useAuth0 } from '@auth0/auth0-vue';
-
-const { user, isAuthenticated } = useAuth0();
-</script>
-
-<template>
-  <div v-if="isAuthenticated">
-    <h1>Profile</h1>
-    <img :src="user?.picture" :alt="user?.name" />
-    <p>Name: {{ user?.name }}</p>
-    <p>Email: {{ user?.email }}</p>
-    <p>User ID: {{ user?.sub }}</p>
-  </div>
-  <div v-else>
-    <p>Please log in to view your profile</p>
-  </div>
-</template>
-```
-
----
-
-### Call Protected API
-
-```vue
-<script setup lang="ts">
-import { ref } from 'vue';
-import { useAuth0 } from '@auth0/auth0-vue';
-
-const { getAccessTokenSilently } = useAuth0();
-const data = ref(null);
-const error = ref(null);
-
-const callApi = async () => {
-  try {
-    const token = await getAccessTokenSilently({
-      authorizationParams: {
-        audience: 'https://your-api-identifier',
-      }
-    });
-
-    const response = await fetch('https://api.example.com/data', {
-      headers: {
-        Authorization: `Bearer ${token}`
-      }
-    });
-
-    data.value = await response.json();
-  } catch (err) {
-    error.value = err.message;
-  }
-};
-</script>
-
-<template>
-  <div>
-    <button @click="callApi">Call API</button>
-    <div v-if="error">Error: {{ error }}</div>
-    <pre v-if="data">{{ JSON.stringify(data, null, 2) }}</pre>
-  </div>
-</template>
-```
-
-**Note:** If calling APIs, add `audience` to your plugin configuration:
-
-```typescript
-app.use(
-  createAuth0({
-    domain: import.meta.env.VITE_AUTH0_DOMAIN,
-    clientId: import.meta.env.VITE_AUTH0_CLIENT_ID,
-    authorizationParams: {
-      redirect_uri: window.location.origin,
-      audience: 'https://your-api-identifier'  // Add this
-    }
-  })
-);
-```
-
----
-
-### Handle Loading and Error States
-
-```vue
-<script setup lang="ts">
-import { useAuth0 } from '@auth0/auth0-vue';
-
-const { isLoading, error, isAuthenticated, user } = useAuth0();
-</script>
-
-<template>
-  <div v-if="isLoading">
-    Loading authentication...
-  </div>
-
-  <div v-else-if="error">
-    Authentication error: {{ error.message }}
-  </div>
-
-  <div v-else>
-    <div v-if="isAuthenticated">
-      <h1>Welcome back, {{ user?.name }}!</h1>
-      <!-- Authenticated content -->
-    </div>
-    <div v-else>
-      <h1>Please log in</h1>
-      <button @click="loginWithRedirect()">Login</button>
-    </div>
-  </div>
-</template>
-```
-
----
-
-### Composition API with Reactive State
-
-```vue
-<script setup lang="ts">
-import { computed } from 'vue';
-import { useAuth0 } from '@auth0/auth0-vue';
-
-const auth0 = useAuth0();
-
-const userName = computed(() => auth0.user.value?.name || 'Guest');
-const isLoggedIn = computed(() => auth0.isAuthenticated.value);
-</script>
-
-<template>
-  <div>
-    <p>{{ userName }}</p>
-    <p v-if="isLoggedIn">You are logged in</p>
-  </div>
-</template>
-```
-
----
-
-## Configuration Options
-
-### Complete Plugin Configuration
-
-```typescript
-app.use(
-  createAuth0({
-    domain: 'your-tenant.auth0.com',
-    clientId: 'your-client-id',
-    authorizationParams: {
-      redirect_uri: window.location.origin,
-      audience: 'https://your-api-identifier',  // For API calls
-      scope: 'openid profile email',  // Default scopes
-    },
-    cacheLocation: 'localstorage',  // or 'memory' for stricter security
-    useRefreshTokens: true,  // Enable refresh tokens
-  })
-);
-```
-
----
-
-## Testing
-
-1. Start your dev server: `npm run dev`
-2. Click "Login" button
-3. Complete Auth0 Universal Login
-4. Verify redirect back to your app with user authenticated
-5. Navigate to protected routes
-6. Click "Logout" and verify user is logged out
-
----
-
-## Common Issues
-
-| Issue | Solution |
-|-------|----------|
-| "Invalid state" error | Clear browser storage. Ensure `redirect_uri` matches configured callback URL in Auth0 |
-| User stuck on loading | Check Auth0 application has correct callback URLs configured |
-| API calls fail with 401 | Ensure `audience` is configured in plugin and matches your API identifier |
-| Logout doesn't work | Include `returnTo` URL in logout options and configure in Auth0 "Allowed Logout URLs" |
-| Router guard loops | Ensure auth guard checks `isLoading` before redirecting |
-
----
-
-## Security Considerations
-
-- **Never expose client secret** - Vue is client-side, use only public client credentials
-- **Use PKCE** - Enabled by default with @auth0/auth0-vue
-- **Validate tokens on backend** - Never trust client-side token validation
-- **Use HTTPS in production** - Auth0 requires HTTPS for production redirect URLs
-- **Implement proper CORS** - Configure allowed origins in Auth0 application settings
-
----
-
-## Related Capabilities
-
-- Initial Auth0 account setup → set it up with the Auth0 CLI (`auth0 login`, then `auth0 apps create`)
-- Migrating from another auth provider → ask for migration (migrate)
-- Multi-factor authentication → ask for MFA (feature:mfa)
-- B2B multi-tenancy support → ask for Organizations (feature:organizations)
-- Passkey authentication → ask for MFA/passkeys (feature:mfa)
-
----
-
-## References
-
-- [Auth0 Vue SDK Documentation](https://auth0.github.io/auth0-vue/)
-- [Auth0 Vue SDK GitHub](https://github.com/auth0/auth0-vue)
-- [Auth0 Vue Quickstart](https://auth0.com/docs/quickstart/spa/vuejs)
-- [Vue Router Documentation](https://router.vuejs.org/)
-
----
-
-# Auth0 Vue Integration Patterns
-
-Practical implementation patterns and examples for common use cases.
-
----
-
-## Protected Routes
-
-### Navigation Guard
-
-Create a navigation guard to protect routes:
-
-```typescript
-// src/router/index.ts
-import { createRouter, createWebHistory } from 'vue-router';
-import { createAuthGuard } from '@auth0/auth0-vue';
-
-const router = createRouter({
-  history: createWebHistory(),
-  routes: [
-    {
-      path: '/',
-      component: () => import('../views/Home.vue')
-    },
-    {
-      path: '/profile',
-      component: () => import('../views/Profile.vue'),
-      beforeEnter: createAuthGuard(app)
-    }
-  ]
-});
-
-export default router;
-```
-
-### Alternative: Component-Level Guard
-
-```vue
-<script setup lang="ts">
-import { useAuth0 } from '@auth0/auth0-vue';
-import { watchEffect } from 'vue';
-import { useRouter } from 'vue-router';
-
-const { isAuthenticated, isLoading, loginWithRedirect } = useAuth0();
-const router = useRouter();
-
-watchEffect(() => {
-  if (!isLoading.value && !isAuthenticated.value) {
-    loginWithRedirect();
-  }
-});
-</script>
-
-<template>
-  <div v-if="isAuthenticated">
-    <!-- Protected content -->
-  </div>
-</template>
-```
-
----
-
-## User Profile
-
-### Display User Information
-
-```vue
-<script setup lang="ts">
-import { useAuth0 } from '@auth0/auth0-vue';
-
-const { user, isAuthenticated } = useAuth0();
-</script>
-
-<template>
-  <div v-if="isAuthenticated">
-    <img :src="user?.picture" :alt="user?.name" />
-    <h2>{{ user?.name }}</h2>
-    <p>{{ user?.email }}</p>
-    <pre>{{ JSON.stringify(user, null, 2) }}</pre>
-  </div>
-</template>
-```
-
----
-
-## Calling APIs
-
-### API Call with Access Token
-
-```vue
-<script setup lang="ts">
-import { ref } from 'vue';
-import { useAuth0 } from '@auth0/auth0-vue';
-
-const { getAccessTokenSilently } = useAuth0();
-const data = ref(null);
-const error = ref(null);
-const loading = ref(false);
-
-const callApi = async () => {
-  loading.value = true;
-  error.value = null;
-
-  try {
-    const token = await getAccessTokenSilently({
-      authorizationParams: {
-        audience: 'https://your-api-identifier'
-      }
-    });
-
-    const response = await fetch('https://api.example.com/data', {
-      headers: {
-        Authorization: `Bearer ${token}`
-      }
-    });
-
-    data.value = await response.json();
-  } catch (err) {
-    error.value = err.message;
-  } finally {
-    loading.value = false;
-  }
-};
-</script>
-
-<template>
-  <div>
-    <button @click="callApi" :disabled="loading">
-      {{ loading ? 'Loading...' : 'Call API' }}
-    </button>
-    <div v-if="error" class="error">{{ error }}</div>
-    <pre v-if="data">{{ JSON.stringify(data, null, 2) }}</pre>
-  </div>
-</template>
-```
-
-### Configure Plugin for API Calls
-
-When calling APIs, add `audience` to your plugin configuration:
-
-```typescript
-// src/main.ts
-app.use(
-  createAuth0({
-    domain: import.meta.env.VITE_AUTH0_DOMAIN,
-    clientId: import.meta.env.VITE_AUTH0_CLIENT_ID,
-    authorizationParams: {
-      redirect_uri: window.location.origin,
-      audience: 'https://your-api-identifier' // Add this
-    }
-  })
-);
-```
-
----
-
-## Error Handling
-
-### Handle Loading and Error States
-
-```vue
-<script setup lang="ts">
-import { useAuth0 } from '@auth0/auth0-vue';
-
-const { isLoading, error, isAuthenticated, user } = useAuth0();
-</script>
-
-<template>
-  <div v-if="isLoading">Loading authentication...</div>
-
-  <div v-else-if="error">
-    <h2>Authentication Error</h2>
-    <p>{{ error.message }}</p>
-  </div>
-
-  <div v-else-if="isAuthenticated">
-    <h1>Welcome back, {{ user?.name }}!</h1>
-    <!-- Authenticated app content -->
-  </div>
-
-  <div v-else>
-    <h1>Please log in</h1>
-    <LoginButton />
-  </div>
-</template>
-```
-
----
-
-## Composable Patterns
-
-### Custom Auth Composable
-
-Create a custom composable for common auth operations:
-
-```typescript
-// src/composables/useAuthHelper.ts
-import { computed } from 'vue';
-import { useAuth0 } from '@auth0/auth0-vue';
-
-export function useAuthHelper() {
-  const {
-    isAuthenticated,
-    user,
-    loginWithRedirect,
-    logout,
-    getAccessTokenSilently
-  } = useAuth0();
-
-  const userName = computed(() => user.value?.name || 'Guest');
-  const userEmail = computed(() => user.value?.email || '');
-
-  const login = () => {
-    loginWithRedirect();
-  };
-
-  const logoutUser = () => {
-    logout({ logoutParams: { returnTo: window.location.origin } });
-  };
-
-  const callProtectedApi = async (url: string) => {
-    const token = await getAccessTokenSilently();
-    return fetch(url, {
-      headers: { Authorization: `Bearer ${token}` }
-    });
-  };
-
-  return {
-    isAuthenticated,
-    userName,
-    userEmail,
-    login,
-    logoutUser,
-    callProtectedApi
-  };
-}
-```
-
-**Usage:**
-```vue
-<script setup lang="ts">
-import { useAuthHelper } from '@/composables/useAuthHelper';
-
-const { isAuthenticated, userName, login, logoutUser } = useAuthHelper();
-</script>
-
-<template>
-  <div>
-    <span v-if="isAuthenticated">Welcome, {{ userName }}</span>
-    <button v-if="isAuthenticated" @click="logoutUser">Logout</button>
-    <button v-else @click="login">Login</button>
-  </div>
-</template>
-```
-
----
-
-## Common Issues
-
-| Issue | Solution |
-|-------|----------|
-| "Invalid state" error | Clear browser storage and try again. Ensure `redirect_uri` matches configured callback URL |
-| User stuck on loading | Check Auth0 application settings have correct callback URLs configured |
-| API calls fail with 401 | Ensure `audience` is configured in plugin and matches your API identifier |
-| Logout doesn't work | Include `returnTo` URL in logout options and configure in Auth0 "Allowed Logout URLs" |
-| CORS errors | Add your application URL to "Allowed Web Origins" in Auth0 application settings |
-| Composables not reactive | Ensure you're accessing `.value` on refs returned from `useAuth0()` |
-
----
-
-## Security Considerations
-
-### Client-Side Security
-
-- **Never expose client secret** - Vue runs client-side, use only public client credentials
-- **Use PKCE** - Enabled by default with @auth0/auth0-vue
-- **Validate tokens on backend** - Never trust client-side token validation
-- **Use HTTPS in production** - Auth0 requires HTTPS for production redirect URLs
-- **Implement proper CORS** - Configure allowed origins in Auth0 application settings
-
-### Token Storage
-
-The SDK stores tokens in memory by default (cleared on page refresh). To persist sessions:
-
-```typescript
-app.use(
-  createAuth0({
-    domain: import.meta.env.VITE_AUTH0_DOMAIN,
-    clientId: import.meta.env.VITE_AUTH0_CLIENT_ID,
-    cacheLocation: 'localstorage', // or 'memory' for stricter security
-    useRefreshTokens: true
-  })
-);
-```
-
----
-
-## Advanced Patterns
-
-### Custom Login with Options
-
-```typescript
-import { useAuth0 } from '@auth0/auth0-vue';
-
-const { loginWithRedirect } = useAuth0();
-
-// Login with specific connection
-await loginWithRedirect({
-  authorizationParams: {
-    connection: 'google-oauth2'
-  }
-});
-
-// Login with signup screen
-await loginWithRedirect({
-  authorizationParams: {
-    screen_hint: 'signup'
-  }
-});
-```
-
-### Handle Redirect Callback
-
-```vue
-<script setup lang="ts">
-import { onMounted } from 'vue';
-import { useAuth0 } from '@auth0/auth0-vue';
-import { useRouter } from 'vue-router';
-
-const { handleRedirectCallback } = useAuth0();
-const router = useRouter();
-
-onMounted(async () => {
-  if (window.location.search.includes('code=')) {
-    await handleRedirectCallback();
-    router.push('/');
-  }
-});
-</script>
-```
-
----
-
-## Testing
-
-### Manual Testing Checklist
-
-1. **Login Flow**
-   - Start dev server: `npm run dev`
-   - Click "Login" button
-   - Complete Auth0 Universal Login
-   - Verify redirect back to app with user authenticated
-
-2. **Logout Flow**
-   - Click "Logout" button
-   - Verify user is logged out
-   - Verify redirect to correct page
-
-3. **Protected Routes**
-   - Navigate to protected route while logged out
-   - Verify redirect to Auth0 login
-   - After login, verify redirect back to protected route
-
-4. **API Calls**
-   - Call protected API endpoint
-   - Verify access token is included
-   - Verify API responds correctly
-
----
+## Beyond the basics: read the SDK's own docs
+
+Protected routes and the navigation guard, where users land after login, API
+calls with access tokens, token errors and caching, using the SDK outside a
+component, organizations, MFA, passkeys and DPoP are documented and versioned in
+the SDK repository, not here.
+
+> **TEMPORARY — until `INTEGRATION.md` is merged to `auth0-vue` `main` and
+> released.** The SDK docs are not on `main` and no published version ships them
+> yet, so they live on the `docs/integration-guide` branch. Do not look for them
+> in `node_modules`. When this note is removed, read
+> `node_modules/@auth0/auth0-vue/INTEGRATION.md` first and fall back to the
+> `main` URL.
+
+1. Check that `@auth0/auth0-vue` is installed (`package.json`). If it is not,
+   install it first.
+2. Read
+   `https://github.com/auth0/auth0-vue/blob/docs/integration-guide/INTEGRATION.md`
+   (the `docs/integration-guide` branch, not `main`). It is the entry point: it
+   lists the mistakes that cost the most time, a troubleshooting table, and
+   which document to open for which task.
+3. Open the documents it lists on the same branch; its relative links resolve
+   from the repository root, for example
+   `https://github.com/auth0/auth0-vue/blob/docs/integration-guide/guides/protecting-routes.md`.
+   Follow its index instead of guessing file names.
+
+Do this before writing route-guard, token or API-call code, rather than
+reconstructing it from memory.
 
 ---
 
