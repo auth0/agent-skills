@@ -159,16 +159,23 @@ stateful session stores and back-channel logout, organization login, calling an
 API with the user's access token, caching and the SSR user — is documented and
 versioned in the SDK repository, not here.
 
+> **TEMPORARY — until `INTEGRATION.md` is merged to `auth0-nuxt` `main` and
+> released.** The SDK docs are not on `main` and no published version ships them
+> yet, so they live on the `docs/integration-guide` branch. When this note is
+> removed, read `node_modules/@auth0/auth0-nuxt/INTEGRATION.md` first and fall
+> back to the `main` URL.
+
 1. Check that `@auth0/auth0-nuxt` is installed (`package.json`). If it is not,
    install it first.
-2. Read `node_modules/@auth0/auth0-nuxt/INTEGRATION.md`. It is the entry point:
-   it lists the mistakes that cost the most time, a troubleshooting table, and
-   which guide to open for which task. Follow its guide index instead of
+2. Read
+   `https://github.com/auth0/auth0-nuxt/blob/docs/integration-guide/packages/auth0-nuxt/INTEGRATION.md`
+   (the `docs/integration-guide` branch, not `main`). It is the entry point: it
+   lists the mistakes that cost the most time, a troubleshooting table, and
+   which guide to open for which task.
+3. Open the guides it lists on the same branch, under
+   `https://github.com/auth0/auth0-nuxt/blob/docs/integration-guide/packages/auth0-nuxt/`
+   (for example `guides/session-stores.md`). Follow its index instead of
    guessing file names.
-3. If that file does not exist (an older SDK version, or the package is not
-   installed yet), read
-   `https://github.com/auth0/auth0-nuxt/blob/main/packages/auth0-nuxt/INTEGRATION.md`
-   instead. That is the latest version and can differ from the one installed.
 
 Do this before writing session-store, role-check or organization-login code,
 rather than reconstructing it from memory.
