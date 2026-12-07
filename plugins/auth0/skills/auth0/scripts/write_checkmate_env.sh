@@ -4,7 +4,7 @@
 #   write_checkmate_env.sh --check <tenant_domain>   # preconditions only; touches nothing, calls no API
 #   <command that prints application JSON> | write_checkmate_env.sh <tenant_domain>
 # Prints nothing on success. Never prints the client secret. Leaves no file behind on failure.
-# Refuses to overwrite an existing env file. Values are shell-quoted so the file is safe to `source`.
+# Refuses to overwrite an existing env file (atomic, even against a concurrent writer). Strips CR so native Windows jq.exe output stays LF. Values are shell-quoted so the file is safe to `source`.
 
 set -euo pipefail
 
@@ -37,8 +37,9 @@ jq -er --arg d "$1" '
        "export AUTH0CHECKMATE_DOMAIN=\($d|@sh)",
        "export AUTH0CHECKMATE_CLIENT_ID=\(.client_id|@sh)",
        "export AUTH0CHECKMATE_CLIENT_SECRET=\(.client_secret|@sh)"
-  else error("response has no client_secret (was --reveal-secrets passed?)") end' > "$tmp" \
+  else error("response has no client_secret (was --reveal-secrets passed?)") end' | tr -d '\r' > "$tmp" \
   || { echo "env file not written" >&2; exit 1; }
 
 chmod 600 "$tmp"
-mv "$tmp" "$ENV_FILE"
+# ln fails if the target exists, so a concurrent writer's file is never replaced; the trap removes $tmp.
+ln "$tmp" "$ENV_FILE" 2>/dev/null || { echo "$ENV_FILE already exists; not overwriting" >&2; exit 1; }
