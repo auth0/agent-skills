@@ -81,7 +81,6 @@
   .plan-block.enterprise { border-color: var(--orange); background: var(--orange-soft); }
   .plan-banner { font-weight: 700; margin: 0 0 8pt 0; }
   .plan-banner em { color: var(--orange); font-style: normal; }
-  .sales-brief { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 9pt; white-space: pre-wrap; background: #FFF; border: 1pt solid var(--line); border-radius: 6pt; padding: 10pt 12pt; margin: 8pt 0; }
   .actions { list-style: none; counter-reset: action; padding: 0; margin: 6pt 0 16pt 0; }
   .actions li { counter-increment: action; display: flex; align-items: flex-start; margin: 6pt 0; }
   .actions li::before { content: counter(action); color: var(--ink-soft); font-weight: 600; width: 22pt; flex: 0 0 22pt; text-align: left; }
@@ -199,10 +198,9 @@
   A4AA add-on suffix only when gated), a personalized rationale paragraph, an "After Upgrading"
   heading, and an actions list.
 
-  ENTERPRISE (no price; include Talk-to-Sales): a .plan-block.enterprise with an
-  "Enterprise — contact sales" banner, the enterprise rationale plus a "Triggered by: <triggers>"
-  note, the Talk-to-Sales brief, and a "Contact Auth0 sales" link to https://auth0.com/contact-us
-  (plus the custom AE link if one is set).
+  ENTERPRISE (no price): a .plan-block.enterprise with an
+  "Enterprise plan (custom pricing)" banner followed by an <a href="https://auth0.com/pricing">Auth0 pricing</a> link, the enterprise rationale plus a "Triggered by: <triggers>"
+  note.
 
   ALREADY-ENTERPRISE (optimize/govern; no upsell): a .plan-block with a
   "You're on Enterprise — optimize what you already own" banner and an optimization actions list.
