@@ -304,6 +304,14 @@
       "expect_refs": ["pattern-common-errors/index.md", "pattern-mcp-common-errors/index.md", "framework-ai-mcp-js/index.md"]
     },
     {
+      "id": "integrate-ai-fastmcp-js-from-package-json",
+      "intent": "integrate",
+      "framework": "ai-fastmcp-js",
+      "detected_from": ["@auth0/ai-mcp", "fastmcp"],
+      "tooling": "cli",
+      "expect_refs": ["framework-ai-fastmcp-js/index.md", "tooling-cli/index.md"]
+    },
+    {
       "id": "integrate-ai-fastmcp-js",
       "intent": "integrate",
       "framework": "ai-fastmcp-js",
