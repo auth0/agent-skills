@@ -96,7 +96,6 @@ Update your application code to use Auth0 SDKs.
 **Frontend:**
 - React Migration
 - Next.js Migration
-- Vue.js Migration
 - Angular Migration
 - React Native Migration
 
@@ -193,7 +192,6 @@ Before/after examples for all major frameworks:
 - React Patterns
 - Next.js Patterns
 - Express Patterns
-- Vue.js Patterns
 - Angular Patterns
 - React Native Patterns
 - API JWT Validation
@@ -488,83 +486,6 @@ app.get('/api/data', checkJwt, (req, res) => {
   // req.auth contains verified token claims
   res.json({ data: 'protected' });
 });
-```
-
----
-
-## Vue.js Migration
-
-### Authentication
-
-**Before (typical pattern):**
-```vue
-<script setup>
-import { onMounted, ref } from 'vue';
-
-const user = ref(null);
-
-onMounted(async () => {
-  user.value = await getCurrentUser();
-});
-
-const login = async () => {
-  await signIn();
-};
-
-const logout = async () => {
-  await signOut();
-};
-</script>
-```
-
-**After (Auth0):**
-```vue
-<script setup>
-import { useAuth0 } from '@auth0/auth0-vue';
-
-const { user, isAuthenticated, isLoading, loginWithRedirect, logout } = useAuth0();
-</script>
-
-<template>
-  <div v-if="isLoading">Loading...</div>
-  <div v-else-if="isAuthenticated">
-    <p>Welcome {{ user.name }}</p>
-    <button @click="logout({ logoutParams: { returnTo: window.location.origin }})">
-      Logout
-    </button>
-  </div>
-  <button v-else @click="loginWithRedirect()">Login</button>
-</template>
-```
-
----
-
-### Vue Router Guards
-
-**Before (typical pattern):**
-```typescript
-// Old provider pattern
-router.beforeEach(async (to, from, next) => {
-  const user = await getCurrentUser();
-
-  if (to.meta.requiresAuth && !user) {
-    next('/login');
-  } else {
-    next();
-  }
-});
-```
-
-**After (Auth0):**
-```typescript
-import { createAuthGuard } from '@auth0/auth0-vue';
-
-router.beforeEach(createAuthGuard((to) => {
-  if (to.meta.requiresAuth) {
-    return true; // Requires authentication
-  }
-  return false; // Public route
-}));
 ```
 
 ---
