@@ -1,5 +1,11 @@
 # Change Log
 
+## [v2.9.2](https://github.com/auth0/agent-skills/tree/v2.9.2) (2026-11-30)
+[Full Changelog](https://github.com/auth0/agent-skills/compare/v2.9.1...v2.9.2)
+
+**Fixed**
+- fix(auth0): show token refresh, typed errors and version lookup in spa-js, expo and android examples [\#267](https://github.com/auth0/agent-skills/pull/267) ([TwelveNights](https://github.com/TwelveNights))
+
 ## [v2.9.1](https://github.com/auth0/agent-skills/tree/v2.9.1) (2026-11-27)
 [Full Changelog](https://github.com/auth0/agent-skills/compare/v2.9.0...v2.9.1)
 

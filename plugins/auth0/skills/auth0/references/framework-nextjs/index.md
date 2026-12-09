@@ -253,7 +253,7 @@ Visit `http://localhost:3000` and test the login flow.
 
 Run `auth0 docs search "nextjs"` for the latest Auth0 docs on this topic.
 
-- [Auth0 Next.js SDK Documentation](https://auth0.com/docs/libraries/nextjs)
+- [Auth0 Next.js SDK Documentation](https://auth0.github.io/nextjs-auth0/)
 - [Auth0 Next.js Quickstart](https://auth0.com/docs/quickstart/webapp/nextjs)
 - [SDK GitHub Repository](https://github.com/auth0/nextjs-auth0)
 
@@ -402,7 +402,6 @@ export const auth0 = new Auth0Client({
 
 ## References
 
-- [Auth0 Next.js SDK Documentation](https://auth0.com/docs/libraries/nextjs-auth0)
 - [Auth0 Next.js SDK GitHub](https://github.com/auth0/nextjs-auth0)
 - [Auth0 Next.js Quickstart](https://auth0.com/docs/quickstart/webapp/nextjs)
 - [Next.js Middleware Documentation](https://nextjs.org/docs/app/building-your-application/routing/middleware)

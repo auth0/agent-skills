@@ -1,6 +1,6 @@
 # Auth0 tenant health check (all plans) — full workflow
 
-Use this reference when a customer or developer wants a complete, plan-aware health check of their own Auth0 tenant across ALL plans (Free, Essentials, Professional, Enterprise) — security & configuration hygiene PLUS use-case capability/plan fit in one pass. It runs one universal assessment, produces TWO scores (Security & Config Hygiene + Capability Fit), reframes recommendations for the tenant's current plan, recommends a specific self-service plan with cost OR an "Enterprise — contact sales" path with a prefilled sales brief when enterprise-only needs are detected, and can optionally apply approved fixes via the Auth0 CLI with per-command confirmation. It emits an in-chat summary and, on request, a markdown + styled PDF report.
+Use this reference when a customer or developer wants a complete, plan-aware health check of their own Auth0 tenant across ALL plans (Free, Essentials, Professional, Enterprise) — security & configuration hygiene PLUS use-case capability/plan fit in one pass. It runs one universal assessment, produces TWO scores (Security & Config Hygiene + Capability Fit), reframes recommendations for the tenant's current plan, recommends a specific self-service plan with cost OR an "Enterprise plan (custom pricing)" path when enterprise-only needs are detected, and can optionally apply approved fixes via the Auth0 CLI with per-command confirmation. It emits an in-chat summary and, on request, a markdown + styled PDF report.
 
 You produce a **plan-agnostic** Auth0 tenant health check for any segment — Free, self-service paid (Essentials / Professional), or Enterprise. It fuses **CheckMate-style security/config hygiene** with **use-case capability fit**, gives **two scores**, makes **tier-adaptive** recommendations, and can **optionally apply approved fixes** via the Auth0 CLI.
 
@@ -10,7 +10,7 @@ For the feature→plan matrix (Free/Essentials/Professional/Enterprise, B2C + B2
 
 **Source-of-truth rules (non-negotiable):** feature availability, MAU limits, and the feature→plan matrix come from the co-loaded pricing reference; **prices come from `https://auth0.com/pricing.md`**, per that reference's quoting procedure — follow it rather than any figure appearing below. `tenant_domain` always comes from the Auth0 CLI, never from the company context. **Never quote or estimate a price for Enterprise.**
 
-**Company context is internal working context, not customer-facing output.** The customer is self-auditing their own tenant, so don't dump raw company research back at them. Surface only: (a) the derived **use-case classification**, (b) the customer's **product names** woven into the findings and recommendation, and (c) the **provenance / confidence note**. Don't echo back firmographics the customer already knows about themselves (company size, funding, and the like) — they add nothing and erode trust. The **use-case-based plan recommendation** (Phase 4) IS the customer's result — show it in full. Exception: the **Talk-to-Sales brief** may include company facts — it is addressed to sales, not shown as the customer's result.
+**Company context is internal working context, not customer-facing output.** The customer is self-auditing their own tenant, so don't dump raw company research back at them. Surface only: (a) the derived **use-case classification**, (b) the customer's **product names** woven into the findings and recommendation, and (c) the **provenance / confidence note**. Don't echo back firmographics the customer already knows about themselves (company size, funding, and the like) — they add nothing and erode trust. The **use-case-based plan recommendation** (Phase 4) IS the customer's result — show it in full.
 
 ---
 
@@ -20,7 +20,7 @@ For the feature→plan matrix (Free/Essentials/Professional/Enterprise, B2C + B2
 
 State dir: `~/.auth0-checkmate/state/` (shared with the co-loaded audit workflow so the enrichment cache is reused). Files: `operator.json`, `setup.json` (cache; re-validate each run), `enrichment_<domain>_<ts>.json`, `queue.json`, `history.jsonl`.
 
-1. **Reviewer:** read `state/operator.json`. If missing, ask name + optional team/org. Blank org → the report subtitle is omitted (the common self-audit case). An optional `ae_link` may be stored for the Talk-to-Sales block.
+1. **Reviewer:** read `state/operator.json`. If missing, ask name + optional team/org. Blank org → the report subtitle is omitted (the common self-audit case).
 2. **Tenant facts + findings (CheckMate-style scan):** if the user already has a CheckMate JSON report, use it; otherwise run the co-loaded audit workflow reference's phases to produce one (it bootstraps the CLI + M2M app and runs the audit; the user only completes the Auth0 device login). Parse findings from the report's **flat array of finding objects** — each has `severity`, `status`, `title`, `severity_message`; `severity` is one of the scanner's 5 values (`Info` | `Low` | `Moderate` | `High` | `GenAI`). Some scanner versions wrap the array as `data.report.summary[]`; accept either (see Phase 3A's normalization step).
 3. **Company context (company/use-case):** if provided, use it; otherwise it comes from running the co-loaded audit workflow — its company-context phase gathers lightweight public company context (business model, use case, products, login portals, third-party integrations) from the company domain. If that phase hasn't run, gather the same context inline or ask the user. Record **provenance** (live research vs. training-knowledge fallback) and a **confidence** note.
 4. **Normalize the fact set** (from whichever source supplied each): `custom_domains_present`, `log_streams_present`, `mfa_configured`, `organizations_configured`, `enterprise_connections_count`, `applications_count`, `current_plan` (fallback "Free"), `current_mau`, `monthly_growth_rate`, `tenant_domain` (always from the Auth0 CLI), plus the severity buckets from the scan. Record the **source** of each (scan vs. user-supplied) for confidence reporting.
@@ -277,7 +277,7 @@ For the underlying per-plan feature tables (Branding, Security & Compliance, Org
 - If `business_model` is null/unknown: ask directly ("Is your use case B2B, B2C, or Mixed?"); fallback to inferring from domain name + company description at confidence 0.3–0.5.
 - If `current_mau` is null or 0: ask the user; fallback to 100 as a placeholder estimate with the note "Forecast assumes 100 MAU as baseline. Update with actual data for accuracy."
 - If `monthly_growth_rate` is null or 0: ask the user; fallback to 15% (conservative SaaS estimate) with the note "Forecast assumes 15% monthly growth (typical for SaaS). Adjust based on your actual growth."
-- If `current_plan` isn't detected from the tenant: ask the user, default to "Free" if unsure. If `current_plan == "Enterprise"`: skip standard plan-recommendation logic and recommend contacting the Auth0 account team for a custom assessment.
+- If `current_plan` isn't detected from the tenant: ask the user, default to "Free" if unsure. If `current_plan == "Enterprise"`: skip standard plan-recommendation logic and go to the optimize/governance branch (custom plan; no price).
 
 **MAU forecast validation.** If `current_mau > 500,000`: warn "Unusually high MAU. Confirm accuracy," proceed but flag for verification. If `monthly_growth_rate > 100%`: warn about hypergrowth and a very short runway, proceed but emphasize urgency. If `monthly_growth_rate < 0%`: status "Declining user base," focus recommendations on use-case fit rather than growth-driven urgency. Verify each calculation (`month_1_mau ≈ current_mau × (1+growth_rate)`, `month_6_mau` should exceed `current_mau` under positive growth, `months_until_limit` a positive integer) — on failure (NaN, negative months) return a null forecast and prompt the user to re-enter MAU + growth rate.
 
@@ -291,13 +291,13 @@ For the underlying per-plan feature tables (Branding, Security & Compliance, Org
 
 **A4AA Fit Score** = sum of: +0.30 if `ai_use_case IN {"AI-Native", "AI-Differentiated"}`; +0.15 if `ai_integrations.length >= 3`; +0.15 if autonomous actions detected (sending emails, charging customers, etc.); +0.10 if an approval workflow (CIBA) is required; +0.05 if custom claims are needed; +0.10 if `m2m_apps_count > 0`. Max ≈ 1.00. Validation: `a4aa_fit_score >= 0.40` → recommend A4AA as CRITICAL; `0.20–0.39` → HIGH priority; `< 0.20` → optional/not recommended. **`ai_use_case` is the enum from Phase 2 (`AI-Native` | `AI-Differentiated` | `AI-Enhanced` | `AI-Adjacent` | `none`), never a boolean — compare against the string set, never `== true`.** The Native/Differentiated split isn't scored as two tiers because no downstream field distinguishes them (the enrichment call decides it subjectively); a flat +0.30 for either is deliberate. If account-enrichment later emits an explicit `ai_is_core_product` field, a two-tier bonus can be reintroduced off that real field.
 
-**Pricing data consistency.** Fetch `https://auth0.com/pricing.md` once, then take every figure from that single response: the B2C base table, the B2B base table, A4AA add-on pricing, M2M token add-on pricing, Enterprise SSO connection add-on pricing, and Enterprise MFA add-on pricing. Do not mix figures across fetches or interpolate between MAU tiers. If the fetch fails, or a tier reads "Contact us": surface "Contact Auth0 sales for custom quote" and never calculate or estimate an unlisted price. Total Monthly Cost = Base Price + sum(add-ons); if an add-on price is null or "Contact us," output "Base Price + [Add-on name] (contact sales)" rather than assuming a number. If A4AA is recommended: Cost = Base Price + (Base Price × 0.50, rounded up) — cross-check against the A4AA table in the fetched page rather than trusting the arithmetic alone. If M2M tokens exceed the included allowance on Professional: read the add-on cost from the fetched M2M table.
+**Pricing data consistency.** Fetch `https://auth0.com/pricing.md` once, then take every figure from that single response: the B2C base table, the B2B base table, A4AA add-on pricing, M2M token add-on pricing, Enterprise SSO connection add-on pricing, and Enterprise MFA add-on pricing. Do not mix figures across fetches or interpolate between MAU tiers. If the fetch fails, or a tier reads "Contact us": surface "Custom pricing. See https://auth0.com/pricing for current plan details." and never calculate or estimate an unlisted price. Total Monthly Cost = Base Price + sum(add-ons); if an add-on price is null or "Contact us," output "Base Price + [Add-on name] (custom pricing)" rather than assuming a number. If A4AA is recommended: Cost = Base Price + (Base Price × 0.50, rounded up) — cross-check against the A4AA table in the fetched page rather than trusting the arithmetic alone. If M2M tokens exceed the included allowance on Professional: read the add-on cost from the fetched M2M table.
 
 **Output validation — the 4-layer structure.** Before generating output, verify all four layers are present:
 - **Layer 1 — What I Did:** 1–2 sentence technical summary; references current plan + use case + key findings.
 - **Layer 2 — What This Means For Your App:** business-focused, non-technical language; names specific company products (not generic terms); explains business impact; references the MAU forecast if applicable.
 - **Layer 3 — Technical Details:** current plan name + MAU limit; MAU forecast (current + growth rate + months until limit); recommended plan name + MAU limit; feature unlocks (5–8, justified); cost context (feature-focused only, no business assumptions).
-- **Layer 4 — What's Next:** clear action items or copy-paste prompts; references specific plan features; if Enterprise, the "Contact sales" path; if already on a plan, the upgrade path or confirmation of fit.
+- **Layer 4 — What's Next:** clear action items or copy-paste prompts; references specific plan features; if Enterprise, the "Enterprise plan (custom pricing)" line; if already on a plan, the upgrade path or confirmation of fit.
 
 Language consistency: use plan names and feature names exactly as they appear in the pricing reference; use the customer's actual product names (never "your app"/"platform" generically); factual language only — no assumptions like "costs about one deal," no unexplained jargon, no off-brand terminology.
 
@@ -311,8 +311,8 @@ Language consistency: use plan names and feature names exactly as they appear in
 2. **Enterprise-need detection FIRST** — run the decision logic below. It can short-circuit plan matching.
 3. **Plan matching** keyed on current plan (decision tree below):
    - **Self-service (no Enterprise need):** recommend a specific plan + **exact cost** from the fetched pricing page. Suggest the **A4AA add-on only when `a4aa_fit_score ≥ 0.4` AND there are concrete agent integrations** (`ai_integrations.length > 0` / autonomous-action workflows in the company context) — a high fit score alone, with no integrations, is NOT enough. The `a4aa_fit_score` here is this workflow's own metric, computed from use-case + integration signals (data-integrity rules above), not an external score.
-   - **Enterprise need = TRUE:** recommend **"Enterprise — contact sales"** with **NO price**, and emit the Talk-to-Sales block (below).
-   - **Enterprise need = SOFT:** recommend the best self-service plan + cost, AND add a "you may also qualify for Enterprise" note + offer the Talk-to-Sales block.
+   - **Enterprise need = TRUE:** recommend **"Enterprise plan (custom pricing)"** with **NO price**.
+   - **Enterprise need = SOFT:** recommend the best self-service plan + cost, AND add a "you may also qualify for Enterprise" note + a pointer to https://auth0.com/pricing.
    - **Already on Enterprise:** no upsell — optimization / governance / feature-adoption of what they already own.
 
 #### MAU forecast calculator
@@ -323,7 +323,7 @@ Language consistency: use plan names and feature names exactly as they appear in
 - Free: 25,000 MAU (identical for B2C and B2B)
 - B2C Essentials: up to 50,000 MAU · B2C Professional: up to 30,000 MAU (40k+ not available)
 - B2B Essentials: up to 20,000 MAU (30k+ = Contact us) · B2B Professional: up to ~20,000 MAU (beyond = Contact us)
-- Enterprise: Custom (contact sales)
+- Enterprise: Custom pricing (see https://auth0.com/pricing)
 
 **Formula:** `MAU_at_month_N = current_mau × (1 + growth_rate) ^ N`, where `growth_rate` is the monthly growth **as a decimal**, derived once from the collected percentage: `growth_rate = monthly_growth_rate / 100` (15 → 0.15). Keep the two units distinct — the decimal is only for this arithmetic; `monthly_growth_rate` stays the percentage that the urgency bands, the `monthly_growth_rate > 20%` plan-matching thresholds, and every human-facing `%/mo` output read. Never feed the percentage into `(1 + growth_rate)`: passing 15 forecasts 16× monthly growth instead of 1.15×.
 
@@ -336,14 +336,14 @@ Example: current MAU 500, monthly growth 15% → Month 1 ≈575, Month 6 ≈1,15
 **Urgency bands:** <3 months CRITICAL (recommend immediate upgrade + this-month action items); 3–6 months HIGH (recommend upgrade planning now + implementation timeline); 6–12 months MODERATE (time to plan; recommend upgrade before approaching the limit); >12 months LOW (ample runway; focus on use-case fit over timing).
 
 **Edge cases:**
-- Current MAU already exceeds the plan limit → status "OVERAGES DETECTED," message naming the current MAU vs. plan limit, action: "Contact Auth0 sales immediately to upgrade or clarify billing."
+- Current MAU already exceeds the plan limit → status "OVERAGES DETECTED," message naming the current MAU vs. plan limit, action: "Review plan options at https://auth0.com/pricing and clarify billing."
 - Current MAU is 0 or unavailable → prompt the user; if left blank, default to 100 with a note that the forecast assumes 100 MAU.
 - Growth rate ≤ 0% → status "FLAT OR DECLINING," no MAU-driven upgrade urgency; consider upgrading based on use-case fit (B2B, compliance, AI agents) instead.
-- Current plan is Enterprise → status "CUSTOM PLAN," no hard MAU limit, forecast doesn't apply; direct to the Auth0 account team for scaling guidance.
+- Current plan is Enterprise → status "CUSTOM PLAN," no hard MAU limit, forecast doesn't apply; skip the MAU forecast and give configuration guidance only.
 
 #### Enterprise-need detection
 
-Decides whether to route a tenant to **"Enterprise — contact sales"** instead of a self-service plan. Runs before plan matching and can short-circuit it. There is no explicit "enterprise need" field in enrichment output — it must be synthesized from enrichment fields + the Phase 3B feature-gap matrix + explicit user asks. The authoritative list of Enterprise-only / "Contact us" capabilities comes from the feature-unlock matrix above + the co-loaded pricing reference — keep this section in sync with those, never contradict them.
+Decides whether to route a tenant to **"Enterprise plan (custom pricing)"** instead of a self-service plan. Runs before plan matching and can short-circuit it. There is no explicit "enterprise need" field in enrichment output — it must be synthesized from enrichment fields + the Phase 3B feature-gap matrix + explicit user asks. The authoritative list of Enterprise-only / "Contact us" capabilities comes from the feature-unlock matrix above + the co-loaded pricing reference — keep this section in sync with those, never contradict them.
 
 **Class A — Explicit** (any one → Enterprise, HIGH confidence). If the user explicitly asks for an Enterprise-only feature, OR a REQUIRED/MISSING feature in the Phase 3B gap matrix is Enterprise-only — from the set: HIPAA/BAA, Bot Detection, Credential Guard, Adaptive MFA, FAPI-certified Security Profile, Tenant Access Control Lists (ACLs), Continuous Session Protection, private deployment, custom rate limits, 99.99% SLA, Home Realm Discovery (B2C), or MAU beyond the published self-service ceiling for the tenant's track — THEN `enterprise_need = TRUE`, `trigger = "explicit feature: <name>"`, `confidence = HIGH`. Class A short-circuits immediately — no need to evaluate Class B.
 
@@ -356,13 +356,13 @@ Decides whether to route a tenant to **"Enterprise — contact sales"** instead 
 - S6 enterprise_connections needed or in use ≥ 6 (beyond B2B Professional's 5 included) [SSO volume]
 - S7 MAU forecast crosses the tenant's track published ceiling within 12 months [capacity]
 
-`points = S1+S2+S3+S4+S5+S6+S7`. `points >= 2` → `enterprise_need = TRUE`, confidence MEDIUM..HIGH (rises with points), trigger = matched signals. `points == 1` → `enterprise_need = SOFT` → recommend the best self-service plan + a "you may also qualify for Enterprise" note + offer the Talk-to-Sales block. `points == 0` AND Class A not hit → `enterprise_need = FALSE` → self-service plan matching.
+`points = S1+S2+S3+S4+S5+S6+S7`. `points >= 2` → `enterprise_need = TRUE`, confidence MEDIUM..HIGH (rises with points), trigger = matched signals. `points == 1` → `enterprise_need = SOFT` → recommend the best self-service plan + a "you may also qualify for Enterprise" note + a pointer to https://auth0.com/pricing. `points == 0` AND Class A not hit → `enterprise_need = FALSE` → self-service plan matching.
 
 **Overrides & guardrails:**
 - Already on Enterprise → skip detection entirely, go to the optimize/governance branch (no upsell).
-- **Never quote or estimate a price** when `enterprise_need = TRUE` — output "Enterprise — contact sales" only.
+- **Never quote or estimate a price** when `enterprise_need = TRUE` — output "Enterprise plan (custom pricing)" only.
 - Confidence gating: if enrichment came from a training-knowledge fallback, or enrichment `confidence_score < 0.5`, **downgrade an inferred (Class B) Enterprise call from TRUE to SOFT** and say so in the output. Class A (explicit ask / hard feature requirement) is NOT downgraded.
-- When `enterprise_need` is TRUE or SOFT, populate the Talk-to-Sales block with the matched triggers as the "why now."
+- When `enterprise_need` is TRUE or SOFT, list the matched triggers as the rationale, except S2 and S3: those are internal scoring inputs. Never show S2/S3 or the firmographic values behind them (headcount, valuation, public status) in the "Triggered by" note, the chat summary or the report.
 
 Output object:
 
@@ -393,13 +393,13 @@ Maps current plan + use case + gaps → a recommended plan. Runs AFTER the Enter
 
 **Current Plan: B2C ESSENTIALS**
 - `fit_score > 80` AND `current_mau < 80% of track_ceiling` AND no critical gaps → **stay** on B2C Essentials ("Well-fitted for current use case"; monitor MAU growth).
-- `current_mau ≥ 80% of track_ceiling` OR (`monthly_growth_rate > 20%` AND months-until-limit < 6) → **stay on B2C Essentials for now; surface a SOFT Enterprise path** (Talk-to-Sales) to plan ahead before hitting the ~50k Essentials ceiling. **Do NOT route to B2C Professional for MAU headroom** — its self-service ceiling (~30k) is *lower* than Essentials' (~50k), so a Professional move shrinks capacity rather than adding it. Reuse the existing SOFT Enterprise-need pattern: offer the Talk-to-Sales block, don't hard-route unless the forecast already crosses ~50k within the growth window. Verify both ceilings against the pricing reference before quoting.
+- `current_mau ≥ 80% of track_ceiling` OR (`monthly_growth_rate > 20%` AND months-until-limit < 6) → **stay on B2C Essentials for now; surface a SOFT Enterprise path** (https://auth0.com/pricing) to plan ahead before hitting the ~50k Essentials ceiling. **Do NOT route to B2C Professional for MAU headroom** — its self-service ceiling (~30k) is *lower* than Essentials' (~50k), so a Professional move shrinks capacity rather than adding it. Reuse the existing SOFT Enterprise-need pattern: note the Enterprise path, don't hard-route unless the forecast already crosses ~50k within the growth window. Verify both ceilings against the pricing reference before quoting.
 - Critical gap in Custom DB Connections / Enhanced Password Protection / 5k+ M2M tokens/month → upgrade to **B2C Professional** (these require Professional). Unlocks: Enhanced Password Protection, Breached Password Detection, Custom Database Connections, Security Center.
 - AI use case, integrations present, `a4aa_fit_score ≥ 0.4` → recommend **B2C Essentials + A4AA add-on** (Token Vault sufficient on an Essentials base). Unlocks: Token Vault, M2M token pool. If autonomous actions are detected, upgrade this to **B2C Professional + A4AA** instead (CIBA requires a Professional base). Unlocks: CIBA, Token Vault, Enhanced MFA.
 
 **Current Plan: B2C PROFESSIONAL**
 - `fit_score > 90` AND `current_mau < 80% of track_ceiling` → **stay** ("Optimal configuration for use case"; monitor, no upgrade required).
-- `current_mau ≥ 80% of track_ceiling` OR (`monthly_growth_rate > 20%` AND months-until-limit < 3) → recommend **contacting Enterprise sales** ("You've outgrown standard plans"; approaching the Professional MAU ceiling per the pricing reference, custom contract needed).
+- `current_mau ≥ 80% of track_ceiling` OR (`monthly_growth_rate > 20%` AND months-until-limit < 3) → recommend the **Enterprise plan (custom pricing; see https://auth0.com/pricing)** ("You've outgrown standard plans"; approaching the Professional MAU ceiling per the pricing reference, custom contract needed).
 - AI use case, integrations present, `a4aa_fit_score ≥ 0.4` → recommend **B2C Professional + A4AA add-on** (unlock Token Vault unlimited, CIBA all forms, Enhanced M2M token pool).
 
 **Current Plan: B2B ESSENTIALS**
@@ -410,12 +410,12 @@ Maps current plan + use case + gaps → a recommended plan. Runs AFTER the Enter
 
 **Current Plan: B2B PROFESSIONAL**
 - `fit_score > 90` AND `current_mau < 80% of track_ceiling` → **stay** ("Optimal configuration for use case"; monitor, no upgrade required).
-- `current_mau ≥ 80% of track_ceiling` OR (`monthly_growth_rate > 20%` AND months-until-limit < 3) → recommend **contacting Enterprise sales** ("You've outgrown standard plans"; custom contract needed).
+- `current_mau ≥ 80% of track_ceiling` OR (`monthly_growth_rate > 20%` AND months-until-limit < 3) → recommend the **Enterprise plan (custom pricing; see https://auth0.com/pricing)** ("You've outgrown standard plans"; custom contract needed).
 - AI use case, integrations present, `a4aa_fit_score ≥ 0.4` → recommend **B2B Professional + A4AA add-on** (unlock Token Vault unlimited, CIBA all forms, Enhanced M2M token pool).
 
 **Current Plan: ENTERPRISE.** **No upsell.** The customer already owns the top tier — recommendations focus on **optimization, governance, and adopting features they already own**: enforce/raise MFA assurance, enable Continuous Session Protection, Adaptive MFA, Bot Detection / Credential Guard (if licensed), tighten Tenant ACLs, route Prioritized Security Log Streams to their SIEM, adopt the FAPI profile where relevant, and govern Organizations/RBAC at scale. Frame each as "you already have this — here's how to get value from it," never as a purchase. Only the A4AA add-on may be *suggested* (a genuine add, not a tier change).
 - `fit_score > 90` AND `custom_sla_active` → **stay** ("Optimized for scale and compliance"; continue with the Auth0 support team, no action needed).
-- AI use case, integrations present, `a4aa_fit_score ≥ 0.4` → recommend **adding A4AA to the existing Enterprise contract** ("Contact your Auth0 account team to add A4AA to your contract").
+- AI use case, integrations present, `a4aa_fit_score ≥ 0.4` → recommend **adding A4AA to the existing Enterprise contract** (A4AA is an add-on to Enterprise contracts; see [Auth0 pricing](https://auth0.com/pricing)).
 
 **A4AA detection logic (used above):** IF `ai_use_case IN {"AI-Native", "AI-Differentiated"}` AND `ai_integrations.length > 0` AND `ai_integrations` contain (Gmail, Slack, Salesforce, Stripe, HubSpot, GitHub, Jira, etc.) AND `a4aa_fit_score ≥ 0.4` → A4AA is relevant. (An `AI-Enhanced` tenant does not qualify for a CRITICAL A4AA recommendation — AI isn't its differentiator.) Tier requirement: autonomous actions detected (sending emails, charging customers, modifying records, publishing) → requires `<track>` Professional + A4AA (Token Vault, CIBA async approval, Enhanced M2M token pool); read-only/passive agent flows → `<track>` Essentials + A4AA is sufficient (Token Vault basic, M2M token pool). A4AA applies on either track — the AI feature rows are identical for B2C and B2B, so a B2C tenant with agent integrations gets A4AA on its own track rather than being moved to B2B. A4AA pricing: adds 50% to base price, rounded up to the dollar — take the base and the A4AA figure for the customer's plan and MAU tier from the fetched pricing page, never from this example.
 
@@ -433,40 +433,13 @@ Output shape:
 }
 ```
 
-#### Talk-to-Sales block
-
-Emitted only when Enterprise-need detection above returns `TRUE` or `SOFT`. Appears in **both** the in-chat summary and the report (Part B enterprise/soft variant). Goal: make the sales reach-out one copy-paste — this workflow already knows everything sales would ask, so it pre-fills the brief. It **cannot** submit a form or create a CRM lead on the user's behalf — it provides a ready-to-send brief + a contact link.
-
-Template:
-
-```text
-**Talk to Sales — prefilled brief**
-
-- Company:             {{customer_name}} ({{company_domain}})
-- Use case:            {{detected_use_case}} — {{product_summary_short}}
-- Current Auth0 plan:  {{current_plan}}
-- MAU + growth:        {{current_mau}} MAU, {{monthly_growth_rate}}%/mo ({{mau_forecast_note}})
-- Enterprise features needed: {{enterprise_features_list}}
-- Top capability gaps: {{top_gaps_list}}
-- Why now (triggers):  {{enterprise_triggers_list}}
-
-Contact Auth0 sales: https://auth0.com/contact-us
-{{custom_ae_link_slot}}
-```
-
-Token sources: `{{customer_name}}`/`{{company_domain}}` from enrichment/Phase 0; `{{detected_use_case}}`/`{{product_summary_short}}` from Phase 2 + enrichment; `{{current_plan}}` from Phase 0 normalized facts; `{{current_mau}}`/`{{monthly_growth_rate}}`/`{{mau_forecast_note}}` from the Phase 4 MAU forecast; `{{enterprise_features_list}}` from the Enterprise-need output's `enterprise_features_needed`; `{{top_gaps_list}}` from the Phase 3B CRITICAL/HIGH gaps; `{{enterprise_triggers_list}}` from the Enterprise-need output's `triggers`; `{{custom_ae_link_slot}}` from `state/operator.json.ae_link` if set — **omit the line entirely if unset**.
-
-Variants: **TRUE** leads with "Auth0 Enterprise is the right fit — here's a brief to start the conversation." No price anywhere. **SOFT** leads with "You may also qualify for Enterprise; here's a brief if you'd like to explore it," shown *in addition* to the recommended self-service plan + cost.
-
-Rules: **never include a price or estimate** for Enterprise. Keep the brief factual and short — it's for a human to send, not marketing copy. If enrichment confidence is low, add: "Some company details are estimated — correct them before sending."
-
 ### Phase 5 — Output (chat always; md/PDF on request)
 
 **Always — in-chat layered summary:**
 1. **What I checked** — tenant, current plan, data provenance.
 2. **Two headline scores** — `Hygiene NN/100 — <band>` and `Capability Fit NN/100 — <band>` (each with confidence). Hygiene shows "Not scored" if there was no scan.
 3. **Top 3–5 findings** across both tracks, each with a one-line **"why this matters for `<Company>`"** in the customer's product terms.
-4. **Recommendation line** — self-service plan + cost, or "Enterprise — contact sales," or Enterprise optimization. **Render the next step as a clickable markdown link in chat, never a bare URL:** self-service upgrade → `[Upgrade in the Auth0 Dashboard](https://manage.auth0.com/dashboard/<region>/<tenant>/billing)` (build the URL from the pinned tenant; fall back to `[Auth0 Dashboard](https://manage.auth0.com/)` if region/tenant aren't known); Enterprise / sales → `[Contact Auth0 sales](https://auth0.com/contact-us)` (or the custom AE link from `state/operator.json.ae_link` if set). Documentation references should likewise be `[label](url)` links.
+4. **Recommendation line** — self-service plan + cost, or "Enterprise plan (custom pricing)," or Enterprise optimization. **Render the next step as a clickable markdown link in chat, never a bare URL:** self-service upgrade → `[Upgrade in the Auth0 Dashboard](https://manage.auth0.com/dashboard/<region>/<tenant>/billing)` (build the URL from the pinned tenant; fall back to `[Auth0 Dashboard](https://manage.auth0.com/)` if region/tenant aren't known); Enterprise → `[Auth0 pricing](https://auth0.com/pricing)`. Documentation references should likewise be `[label](url)` links.
 5. **Confidence / provenance note.**
 
 **On request ("generate the report" / "PDF"):** produce three files with one timestamped basename in `~/Documents/` (fallback `~/auth0-healthcheck-reports/`):
@@ -504,7 +477,7 @@ Enter only on explicit opt-in. Use the co-loaded remediation reference for comma
 **MFA-lockout safety rule (health-check-specific — inline here because it's easy to get wrong):** enabling an MFA factor is not the same as enforcing MFA, and you must not enforce until a factor can actually deliver. Before enforcing MFA: verify at least one enabled factor can deliver (SMS provider configured / email domain verified / WebAuthn available). Recommend a phishing-resistant factor (WebAuthn) as the safe default. Keep "enable factor" and "enforce policy" as distinct, clearly-labeled steps — never collapse them into one command. For every other command shape, the fix-dependency ordering, and the full never-without-confirmation list, use the co-loaded remediation reference.
 
 - **Loop A** — "Immediate Actions — Available Today" items.
-- **Gate** — ask whether they've upgraded. Not yet → queue `pending_upgrade` + give the clickable billing link `[Upgrade in the Auth0 Dashboard](https://manage.auth0.com/dashboard/<region>/<tenant>/billing)`. **If the recommendation was "Enterprise — contact sales," there is no self-service gate** → surface the Talk-to-Sales block and queue plan-gated items as `pending_enterprise`.
+- **Gate** — ask whether they've upgraded. Not yet → queue `pending_upgrade` + give the clickable billing link `[Upgrade in the Auth0 Dashboard](https://manage.auth0.com/dashboard/<region>/<tenant>/billing)`. **If the recommendation was "Enterprise plan (custom pricing)," there is no self-service gate** → queue plan-gated items as `pending_enterprise`.
 - **Loop B** — "After Upgrading" items (only once upgraded).
 
 Close out: update state, append to `history.jsonl`, print applied/queued/skipped counts, suggest re-running the health check to confirm fixes.
