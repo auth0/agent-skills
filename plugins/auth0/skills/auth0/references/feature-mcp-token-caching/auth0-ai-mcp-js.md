@@ -39,7 +39,7 @@ Because the subject is in the key, one caller's token is never served to another
 ### Expiry and revocation window
 
 - A stored token counts as a hit only until 30 seconds before its own expiry. A token issued with 30 seconds or less left is not stored.
-- **Revocation window:** a cached token stays usable until that time whatever happens meanwhile: the session ends, the inbound token is revoked, the user disconnects the connection in Token Vault, or (for client credentials) a client grant changes or the client secret is rotated, because the secret is not part of the key. A shorter token lifetime shortens the window. If a downstream provider needs a faster cut-off, do not set a `tokenStore`.
+- **Revocation window:** a cached token stays usable until that time whatever happens meanwhile: the session ends, the inbound token is revoked, or the user disconnects the connection in Token Vault. A shorter token lifetime shortens the window. If a downstream provider needs a faster cut-off, do not set a `tokenStore`.
 - Store failures never fail a tool call: a read that throws is a miss, and a write that throws is ignored, so the fresh token is still returned. An outage costs extra exchanges.
 - The package never deletes entries. Your store must expire them using each value's `expiresAt` (epoch seconds).
 

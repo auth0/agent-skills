@@ -51,7 +51,7 @@ The core client (`@auth0/auth0-api-js` 1.8.0 or later) caches three kinds, each 
 - **Client credentials** have no caller: the key is the tenant, the requesting client, the audience and the requested scopes, matched exactly.
 - **Scope comparison** uses the scopes the tenant granted, not the ones requested.
 - **Expiry:** a stored token is a hit until 30 seconds before its own expiry, and a token issued with 30 seconds or less left is not stored.
-- **Revocation window:** a cached token stays usable until then, even if the session ends, the inbound token is revoked, the user disconnects the connection, a client grant changes or the client secret is rotated. If a provider needs a faster cut-off, do not set a `tokenStore`.
+- **Revocation window:** a cached token stays usable until then, even if the session ends, the inbound token is revoked, or the user disconnects the connection. If a provider needs a faster cut-off, do not set a `tokenStore`.
 - A store that throws never fails a tool: a failed read is a miss and a failed write is ignored. The store must expire entries itself, using each value's `expiresAt`.
 
 ---

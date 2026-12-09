@@ -64,7 +64,7 @@ SDK-specific errors only. Tenant setup errors are in the hub.
 
 **Error:** A tool that exchanges tokens fails with `UnauthenticatedError`, or with a console warning `[auth0-ai-mcp]` about an expired or about-to-expire token.
 
-**Fix:** With a `tokenStore` set, a caller token with less than five seconds left is refused for exchange (the gate accepts it until expiry). A token the tenant issues that is already expired or expires within five seconds is also refused. Retry with a fresh token, and raise the token lifetime of the downstream API in the tenant if the second case recurs.
+**Fix:** With a `tokenStore` set, a caller token with less than 30 seconds left is refused for exchange (the gate accepts it until expiry). A token the tenant issues that is already expired or expires within 30 seconds is also refused (older core builds before `@auth0/auth0-api-js` 1.8.0 use 5 seconds). Retry with a fresh token, and raise the token lifetime of the downstream API in the tenant if the second case recurs.
 
 ---
 

@@ -55,8 +55,8 @@ try {
 - `scope` is optional for the package, but Auth0 grants no scope to an exchange that sends none, so always pass the scopes the downstream API needs. A downstream API that checks scopes refuses the token and the package does not complain.
 - Never put `openid` or `offline_access` in `scope`: Auth0 refuses the whole request with `invalid_scope`.
 - Concurrent identical exchanges from one client share one request to Auth0. Each outbound request is aborted after `requestTimeoutMs` (default 10000).
-- A token that is expired or expires within five seconds is rejected with the generic error, so a tool never gets a dead token. With a `tokenStore` set, a caller's token in its last five seconds fails the exchange as `UnauthenticatedError`.
-- Client credentials (`getClientCredentialsToken`) and Token Vault (`getTokenForConnection({ connection })`) work the same way and are never cached by the package.
+- A token that is expired or expires within 30 seconds is rejected with the generic error, so a tool never gets a dead token. With a `tokenStore` set, a caller's token in its last 30 seconds fails the exchange as `UnauthenticatedError`. This margin needs `@auth0/auth0-api-js` 1.8.0 or later; older core builds use 5 seconds.
+- Client credentials (`getClientCredentialsToken`) and Token Vault (`getTokenForConnection({ connection })`) work the same way. The core client caches their results only when a `tokenStore` is set; see Caching below.
 
 ### Caching
 
