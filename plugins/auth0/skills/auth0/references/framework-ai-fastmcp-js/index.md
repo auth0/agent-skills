@@ -21,8 +21,10 @@ Secure a Node.js MCP server built on FastMCP with Auth0 using `@auth0/ai-fastmcp
 ### 1. Install
 
 ```bash
-npm install @auth0/ai-fastmcp@beta @auth0/ai-mcp@beta fastmcp zod
+npm install @auth0/ai-fastmcp @auth0/ai-mcp fastmcp zod
 ```
+
+This is the install line of the package README. `@auth0/ai-fastmcp` declares `@auth0/ai-mcp` as a peer at `*`, which does not match a prerelease version, so if only prereleases are published for the packages, install exact versions (for example `@auth0/ai-mcp@1.0.0-beta.1`) and check the dist-tags with `npm view @auth0/ai-fastmcp dist-tags`.
 
 `@auth0/ai-mcp` and `fastmcp` are peer dependencies, so install them next to the adapter and keep a single copy of `fastmcp` (check with `npm ls fastmcp`).
 
@@ -160,13 +162,13 @@ import type { Auth0Session } from "@auth0/ai-fastmcp";
 import { getCallerPrincipal, getCallerMcpClientOrThrow } from "@auth0/ai-mcp";
 ```
 
-**Options of `createFastMcpAuth`:** `client`, `domain`, `audience`, `clientId`, `clientSecret`, `tokenStore`, `scopeMatching`, `organizationPolicy`, `organizationId`, `requestTimeoutMs`, `requireClientId`, `resource`, `endpoint`, `authorizationServers`, `requiredScopes`, `realm`, `metadata` (`scopesSupported`, `resourceName`, `resourceDocumentation`), `sessionBinding`, `onError`.
+**Options of `createFastMcpAuth`:** `client`, `domain`, `audience`, `clientId`, `clientSecret`, `tokenStore`, `scopeMatching`, `organizationPolicy`, `organizationId`, `requestTimeoutMs`, `requireClientId`, `dpop` (any mode but `required`, which throws), `telemetry`, `apiClient`, `resource`, `endpoint`, `authorizationServers`, `requiredScopes`, `realm`, `metadata` (`scopesSupported`, `resourceName`, `resourceDocumentation`), `sessionBinding`, `onError`.
 
 **Methods on `session.mcpClient`:**
 - `getPrincipal()` - the verified caller, same as `session.principal`
 - `getTokenOnBehalfOf({ audience, scope })` - exchanges the caller's token for a narrower downstream token
 - `getClientCredentialsToken({ audience, scope })` - a token for the server itself, with no caller
-- `getTokenForConnection({ connection })` - a token for a third-party service through Token Vault
+- `getTokenForConnection({ connection, loginHint? })` - a token for a third-party service through Token Vault; `loginHint` picks among several linked accounts
 
 **Environment variables:**
 - `AUTH0_DOMAIN` - tenant domain, no `https://`, no trailing slash

@@ -39,7 +39,7 @@ Scope-matching modes (`strict` and `non_strict`) apply to OBO tokens only.
 
 ## Scope-matching modes
 
-The `scope_matching` option decides when a saved token is good enough to hand back.
+The `scope_matching` option (Python) or `scopeMatching` option (Node.js) decides when a saved token is good enough to hand back.
 
 | | `strict` (default) | `non_strict` |
 |---|---|---|

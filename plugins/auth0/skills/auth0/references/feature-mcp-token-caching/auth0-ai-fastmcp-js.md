@@ -95,6 +95,6 @@ export const auth = createFastMcpAuth({
 });
 ```
 
-The wrapper encrypts every value before it reaches the inner store. The secret must be at least 32 characters (use 32 random bytes from a secret manager), every instance sharing the storage needs the same one, and there is no rotation: a changed secret makes old entries misses. A stored token is a credential for your downstream API until it expires, so treat the store like any place that holds credentials. The store guide of `@auth0/ai-mcp` covers the Redis shape (write the value and its expiry in one command) and the index rules.
+The wrapper encrypts every value before it reaches the inner store. The secret must be at least 32 characters (use 32 random bytes from a secret manager), every instance sharing the storage needs the same one, and there is no rotation: a changed secret makes old entries misses. A stored token is a credential for your downstream API until it expires, so treat the store like any place that holds credentials. For a Redis store, write each value and its expiry in one command (`SET` with `EXAT`, Redis 6.2 or later), and write an index member and the index expiry in one transaction. The full sketch is in [Writing a store](https://github.com/auth0/auth0-ai-js/blob/main/packages/ai-mcp/docs/TokenCaching.md#writing-a-store).
 
 The cache and the session binding of stateful servers are separate: the binding only remembers which subject owns a `mcp-session-id` and never holds a token.
