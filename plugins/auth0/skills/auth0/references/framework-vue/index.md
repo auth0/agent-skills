@@ -843,10 +843,11 @@ if ! command -v auth0 &> /dev/null; then
     brew install auth0
   elif [[ "$OSTYPE" == "linux-gnu"* ]]; then
     # Download and review the install script before executing
-    curl -sSfL https://raw.githubusercontent.com/auth0/auth0-cli/main/install.sh -o /tmp/auth0-install.sh
-    echo "⚠️  Review the install script at /tmp/auth0-install.sh before running"
-    sh /tmp/auth0-install.sh -b /usr/local/bin
-    rm /tmp/auth0-install.sh
+    AUTH0_INSTALL_SCRIPT="$(mktemp)"
+    curl -sSfL https://raw.githubusercontent.com/auth0/auth0-cli/main/install.sh -o "$AUTH0_INSTALL_SCRIPT"
+    echo "⚠️  Review the install script at $AUTH0_INSTALL_SCRIPT before running"
+    sh "$AUTH0_INSTALL_SCRIPT" -b /usr/local/bin
+    rm "$AUTH0_INSTALL_SCRIPT"
   fi
 fi
 
@@ -1001,10 +1002,11 @@ brew install auth0
 
 **Linux (review script before executing):**
 ```bash
-curl -sSfL https://raw.githubusercontent.com/auth0/auth0-cli/main/install.sh -o /tmp/auth0-install.sh
-# Review the script before running: cat /tmp/auth0-install.sh
-sh /tmp/auth0-install.sh
-rm /tmp/auth0-install.sh
+AUTH0_INSTALL_SCRIPT="$(mktemp)"
+curl -sSfL https://raw.githubusercontent.com/auth0/auth0-cli/main/install.sh -o "$AUTH0_INSTALL_SCRIPT"
+# Review the script before running: cat "$AUTH0_INSTALL_SCRIPT"
+sh "$AUTH0_INSTALL_SCRIPT"
+rm "$AUTH0_INSTALL_SCRIPT"
 ```
 
 **Windows:**
