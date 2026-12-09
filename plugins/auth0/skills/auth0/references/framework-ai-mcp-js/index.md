@@ -49,7 +49,7 @@ AUTH0_CLIENT_ID=
 AUTH0_CLIENT_SECRET=
 ```
 
-`createNodeMcpHandler`, `createMcpSdkHandler` and `createMcpHandler` read these four variables when you pass no client or inline options. `createMcpClient` itself reads nothing from the environment: to build a client from it, use `createMcpClient(resolveMcpClientOptions({ ... }))`. A missing domain or audience throws `InvalidConfigurationError` at startup.
+`createNodeMcpHandler`, `createMcpSdkHandler` and `createMcpHandler` read these four variables when you do not pass `client`. `createMcpClient` itself reads nothing from the environment: to build a client from it, use `createMcpClient(resolveMcpClientOptions({ ... }))`. A missing domain or audience throws `InvalidConfigurationError` at startup.
 
 ### 4. Serve MCP with token verification
 
@@ -81,7 +81,7 @@ Before any tool runs, the handler does the following.
 
 - It reads the `Authorization` header (Bearer, or DPoP with a `DPoP` proof header) and verifies the token against your tenant: signature, issuer, audience, expiry, and the organization policy.
 - A missing credential gets a `401` with a `Bearer` challenge that has no `error` value and names `resource_metadata` (plus `scope` when `requiredScopes` is set). A token that fails verification gets a `401` with `error="invalid_token"`. A malformed header gets a `400`. A token missing a `requiredScopes` scope gets a `403` with `error="insufficient_scope"`. None of these reach a tool.
-- DPoP fails closed: a bad or missing proof is a `401` with `error="invalid_dpop_proof"` or `use_dpop_nonce`, and `dpop: { mode: 'disabled' }` is Bearer only. Do not use `disabled` to "make DPoP errors go away".
+- DPoP fails closed: a proof that fails verification is a `401` with `invalid_dpop_proof` or `use_dpop_nonce`. A DPoP scheme with no proof header is a `400` `invalid_request`. `dpop: { mode: 'disabled' }` is Bearer only. Do not use `disabled` to "make DPoP errors go away".
 - On success it builds a `Principal` (`sub`, `scopes`, `clientId`, `orgId`, `permissions`, `expiresAt`) and binds it with a request-scoped client to the request, so tool code reads the caller without taking an auth argument.
 - It serves the RFC 9728 metadata at `/.well-known/oauth-protected-resource/mcp` (the well-known path followed by the path of the resource). `resource` defaults to the audience and, if you set it, must equal it. The audience must therefore be the public URL of the server and an absolute `http` or `https` URL, such as `https://mcp.example.com/mcp`. A value like `urn:acme:mcp` throws.
 

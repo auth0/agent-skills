@@ -16,7 +16,7 @@ SDK-specific errors only. Tenant setup errors are in the hub.
 
 **Error:** The response is a `401` with a `WWW-Authenticate` header.
 
-**Fix:** This is the expected response. A missing credential gets a bare `Bearer resource_metadata="..."` challenge, and a token that fails verification gets `error="invalid_token"`. Both carry `scope="..."` when `requiredScopes` is set. The request stops before any tool. The body is generic and never says why, so check the token: `aud` must equal `AUTH0_AUDIENCE` exactly, `iss` must be `https://<domain>/`, and `exp` must be in the future. To see the exact reason, run `client.verifyAccessToken({ accessToken })` in a script with the same settings. A tenant that cannot be reached for discovery or keys also answers `401` and does not call `onError`, so a burst of `401`s for valid tokens means check connectivity.
+**Fix:** This is the expected response. A missing credential gets a `Bearer resource_metadata="..."` challenge with no `error`, and `scope="..."` is added when `requiredScopes` is set. A token that fails verification gets `error="invalid_token"` and no `scope`; `scope` appears on the `403` `insufficient_scope` challenge. The request stops before any tool. The body is generic and never says why, so check the token: `aud` must equal `AUTH0_AUDIENCE` exactly, `iss` must be `https://<domain>/`, and `exp` must be in the future. To see the exact reason, run `client.verifyAccessToken({ accessToken })` in a script with the same settings. A tenant that cannot be reached for discovery or keys also answers `401` and does not call `onError`, so a burst of `401`s for valid tokens means check connectivity.
 
 ---
 
@@ -68,11 +68,11 @@ SDK-specific errors only. Tenant setup errors are in the hub.
 
 ---
 
-## A Token Vault call fails with `invalid_grant`
+## A Token Vault call fails because no account is linked
 
-**Error:** `getTokenForConnection` fails.
+**Error:** `getTokenForConnection` fails with the generic `The token operation failed.` error. The class, `code` and `statusCode` of the tenant's answer are kept on the error, and the tenant logs have the reason.
 
-**Fix:** The user has not linked an account for that connection yet, so there is nothing in the vault to exchange. Link the account first with the Connected Accounts flow, see [Token Vault](https://github.com/auth0/auth0-ai-js/blob/main/packages/ai-mcp/docs/TokenVault.md).
+**Fix:** The usual cause is that the user has not linked an account for that connection yet (or none matches the `loginHint`), so there is nothing in the vault to exchange. A connection name that is wrong or not enabled for the client is a different failure. Link the account first with the Connected Accounts flow, see [Token Vault](https://github.com/auth0/auth0-ai-js/blob/main/packages/ai-mcp/docs/TokenVault.md).
 
 ---
 
@@ -80,7 +80,7 @@ SDK-specific errors only. Tenant setup errors are in the hub.
 
 **Error:** `401` with `error="invalid_dpop_proof"` or `use_dpop_nonce` on the `DPoP` challenge.
 
-**Fix:** DPoP fails closed. The proof did not verify against the token, the method, the URL or the time window (`iatOffset`, default 300 s), or the server requires a nonce the client must send back. The proof is checked against `request.url`, so behind a proxy that rewrites the URL pass the handler a `Request` with the public URL. Do not set `dpop: { mode: 'disabled' }` to hide the error: that ignores DPoP and lets a DPoP-bound token pass as plain Bearer.
+**Fix:** DPoP fails closed. The proof did not verify against the token, the method, the URL or the time window (`iatOffset`, default 300 s), or the server requires a nonce the client must send back. The proof is checked against `request.url`, so behind a proxy that rewrites the URL, fix the rewrite or the configured `resource` origin: `createNodeMcpHandler` builds the URL from that origin plus `req.originalUrl ?? req.url`, and you cannot pass it a `Request`. To supply your own `Request`, use `createMcpSdkHandler`. Do not set `dpop: { mode: 'disabled' }` to hide the error: that ignores DPoP and lets a DPoP-bound token pass as plain Bearer.
 
 ---
 
