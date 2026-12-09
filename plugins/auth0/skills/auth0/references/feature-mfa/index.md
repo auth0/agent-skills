@@ -177,7 +177,7 @@ it first or fall back to the language-neutral mechanic. Several MFA API flows ar
 | SDK | Min version | Flow(s) | Reference (Read this file) |
 |---|---|---|---|
 | `@auth0/auth0-react` | 2.14.0 (MFA API) · 2.15.0 (popup step-up) | popup step-up, MFA API | `references/feature-mfa/auth0-react.md` |
-| `@auth0/auth0-vue` | 2.6.0 | popup step-up, MFA API | `references/feature-mfa/auth0-vue.md` |
+| `@auth0/auth0-vue` | 2.6.0 | popup step-up, MFA API | No file here: the SDK documents both flows. Follow "Beyond the basics" in the Vue framework reference, then its `EXAMPLES.md` sections "Step-Up Authentication" and "Multi-Factor Authentication (MFA)" |
 | `@auth0/auth0-angular` | 2.9.0 | popup step-up, MFA API | `references/feature-mfa/auth0-angular.md` |
 | `@auth0/auth0-spa-js` | 2.16.0 | popup step-up | `references/feature-mfa/auth0-spa-js.md` |
 | `@auth0/nextjs-auth0` | 4.15.0 (MFA + APIs) · verify — 4.19+ (popup step-up) | step-up, MFA API, popup | `references/feature-mfa/nextjs-auth0.md` |

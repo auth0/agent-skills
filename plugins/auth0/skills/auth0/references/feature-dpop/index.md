@@ -107,120 +107,15 @@ VITE_AUTH0_AUDIENCE=https://your-api-identifier
 
 ### Vue.js
 
-Uses `@auth0/auth0-vue`.
+`@auth0/auth0-vue` documents DPoP itself, so there is no Vue code here. Follow
+"Beyond the basics" in the Vue framework reference to reach the SDK's
+`INTEGRATION.md`, then its `EXAMPLES.md` section "Device-bound tokens with
+DPoP". What to carry over from the common pattern above:
 
-#### 1. Enable DPoP in plugin config
-
-```typescript
-// src/main.ts
-import { createApp } from 'vue';
-import { createAuth0 } from '@auth0/auth0-vue';
-import App from './App.vue';
-
-const app = createApp(App);
-
-app.use(
-  createAuth0({
-    domain: import.meta.env.VITE_AUTH0_DOMAIN,
-    clientId: import.meta.env.VITE_AUTH0_CLIENT_ID,
-    authorizationParams: {
-      redirect_uri: window.location.origin,
-      audience: import.meta.env.VITE_AUTH0_AUDIENCE
-    },
-    useDpop: true
-  })
-);
-
-app.mount('#app');
-```
-
-#### 2. Make DPoP-protected API calls
-
-```vue
-<script setup lang="ts">
-import { ref } from 'vue';
-import { useAuth0, UseDpopNonceError } from '@auth0/auth0-vue';
-
-const { createFetcher } = useAuth0();
-const data = ref(null);
-const error = ref<string | null>(null);
-
-// Create a DPoP-aware fetcher bound to your API base URL
-const apiFetch = createFetcher({
-  baseUrl: 'https://your-api.example.com'
-});
-
-const fetchData = async () => {
-  error.value = null;
-  try {
-    const response = await apiFetch('/data');
-    data.value = await response.json();
-  } catch (err) {
-    if (err instanceof UseDpopNonceError) {
-      // Server rotated its nonce — retry once
-      const response = await apiFetch('/data');
-      data.value = await response.json();
-    } else {
-      error.value = (err as Error).message;
-    }
-  }
-};
-</script>
-
-<template>
-  <div>
-    <button @click="fetchData">Fetch Data</button>
-    <div v-if="error" class="error">{{ error }}</div>
-    <pre v-if="data">{{ JSON.stringify(data, null, 2) }}</pre>
-  </div>
-</template>
-```
-
-#### 3. POST / PUT / DELETE requests
-
-```typescript
-// Pass standard fetch options as the second argument
-const response = await apiFetch('/items', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ name: 'example' })
-});
-```
-
-#### 4. Multiple APIs with separate fetchers
-
-```typescript
-const { createFetcher } = useAuth0();
-
-const ordersApi = createFetcher({ baseUrl: 'https://orders.example.com' });
-const inventoryApi = createFetcher({ baseUrl: 'https://inventory.example.com' });
-```
-
-#### 5. Manual DPoP management (advanced)
-
-```typescript
-import { useAuth0 } from '@auth0/auth0-vue';
-
-const { generateDpopProof, getDpopNonce, setDpopNonce } = useAuth0();
-
-// Generate a proof manually (e.g. for a custom fetch wrapper)
-const proof = await generateDpopProof({
-  url: 'https://your-api.example.com/data',
-  method: 'GET',
-  nonce: getDpopNonce()
-});
-
-const response = await fetch('https://your-api.example.com/data', {
-  headers: {
-    Authorization: `DPoP ${accessToken}`,
-    DPoP: proof
-  }
-});
-
-// Store a server-issued nonce for subsequent requests
-const newNonce = response.headers.get('DPoP-Nonce');
-if (newNonce) setDpopNonce(newNonce);
-```
+- `useDpop: true` goes in the `createAuth0` options next to `authorizationParams.audience`.
+- Use `createFetcher()` for API calls; do not build the `DPoP` header by hand.
+- `getDpopNonce()` and `generateDpopProof()` are async and need the access token
+  as an input. Copy the SDK's example, not a sketch from memory.
 
 ---
 
