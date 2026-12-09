@@ -175,7 +175,7 @@ ng serve
 
 Run `auth0 docs search "angular"` for the latest Auth0 docs on this topic.
 
-- [Auth0 Angular SDK Documentation](https://auth0.com/docs/libraries/auth0-angular)
+- [Auth0 Angular SDK Documentation](https://auth0.github.io/auth0-angular/)
 - [Auth0 Angular Quickstart](https://auth0.com/docs/quickstart/spa/angular)
 - [SDK GitHub Repository](https://github.com/auth0/auth0-angular)
 
@@ -498,7 +498,7 @@ After the redirect callback, `handleRedirectCallback` will be called with the de
 
 ## References
 
-- [Auth0 Angular SDK Documentation](https://auth0.com/docs/libraries/auth0-angular)
+- [Auth0 Angular SDK Documentation](https://auth0.github.io/auth0-angular/)
 - [Auth0 Angular SDK GitHub](https://github.com/auth0/auth0-angular)
 - [Auth0 Angular Quickstart](https://auth0.com/docs/quickstart/spa/angular)
 - [Angular Router Documentation](https://angular.io/guide/router)
@@ -799,10 +799,11 @@ if ! command -v auth0 &> /dev/null; then
     brew install auth0
   elif [[ "$OSTYPE" == "linux-gnu"* ]]; then
     # Download and review the install script before executing
-    curl -sSfL https://raw.githubusercontent.com/auth0/auth0-cli/main/install.sh -o /tmp/auth0-install.sh
-    echo "⚠️  Review the install script at /tmp/auth0-install.sh before running"
-    sh /tmp/auth0-install.sh -b /usr/local/bin
-    rm /tmp/auth0-install.sh
+    AUTH0_INSTALL_SCRIPT="$(mktemp)"
+    curl -sSfL https://raw.githubusercontent.com/auth0/auth0-cli/main/install.sh -o "$AUTH0_INSTALL_SCRIPT"
+    echo "⚠️  Review the install script at $AUTH0_INSTALL_SCRIPT before running"
+    sh "$AUTH0_INSTALL_SCRIPT" -b /usr/local/bin
+    rm "$AUTH0_INSTALL_SCRIPT"
   fi
 fi
 

@@ -939,11 +939,11 @@ const login = () => window.location.href = '/api/auth/login';
 ## References
 
 - [Auth0 React SDK](https://auth0.com/docs/libraries/auth0-react)
-- [Auth0 Next.js SDK](https://auth0.com/docs/libraries/nextjs)
-- [Auth0 Vue SDK](https://auth0.com/docs/libraries/auth0-vue)
-- [Auth0 Angular SDK](https://auth0.com/docs/libraries/auth0-angular)
-- [Auth0 React Native SDK](https://auth0.com/docs/libraries/react-native-auth0)
-- [Express OpenID Connect](https://auth0.com/docs/libraries/express-openid-connect)
+- [Auth0 Next.js SDK](https://auth0.com/docs/quickstart/webapp/nextjs)
+- [Auth0 Vue SDK](https://auth0.com/docs/quickstart/spa/vuejs)
+- [Auth0 Angular SDK](https://auth0.com/docs/quickstart/spa/angular)
+- [Auth0 React Native SDK](https://auth0.com/docs/quickstart/native/react-native)
+- [Express OpenID Connect](https://auth0.com/docs/quickstart/webapp/express)
 
 ---
 
