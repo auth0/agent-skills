@@ -40,7 +40,7 @@ Whatever escapes the wrapped function is replaced by a fixed text, so the client
 | Text | `_meta.error` | Cause |
 |---|---|---|
 | `The token exchange did not grant the requested scopes.` | `insufficient_scope` | Auth0 granted fewer scopes than the tool asked for (`DownscopedTokenError`) |
-| `Authentication is required.` | `invalid_token` | No session, or an `UnauthenticatedError` (for example the caller's token is in its last five seconds with a token store set) |
+| `Authentication is required.` | `invalid_token` | No session, or an `UnauthenticatedError` (for example the caller's token is in its last 30 seconds with a token store set) |
 | `The token operation failed.` | `server_error` | An `AuthError` from `@auth0/ai-mcp` escaped |
 | `Tool execution failed.` | `server_error` | Anything else: wrong client secret, a tenant that refused the exchange, no client credentials, a timeout |
 
@@ -50,7 +50,7 @@ All are `isError: true` with HTTP 200. The raw error goes to the `onError` of `w
 
 - `scope` is optional for the package, but Auth0 grants no scope to an exchange that sends none, so pass the scopes the downstream API needs.
 - Never put `openid` or `offline_access` in `scope`: Auth0 refuses the request with `invalid_scope`.
-- `getClientCredentialsToken({ audience, scope? })` and `getTokenForConnection({ connection })` live on the same client and are never cached by the package.
+- `getClientCredentialsToken({ audience, scope? })` and `getTokenForConnection({ connection })` live on the same client. They are cached only when a `tokenStore` is set (see Caching below).
 - Each outbound request to the tenant is aborted after `requestTimeoutMs` (default 10000, an option of `createFastMcpAuth`).
 
 ### Caching
