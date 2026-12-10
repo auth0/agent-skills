@@ -3,14 +3,21 @@
 Use the Auth0 CLI when the project has no Terraform infrastructure and no active
 MCP session. This is the default tooling.
 
-If no Auth0 MCP tools (`auth0_*`) are active, first suggest the user connect the hosted
-[Auth0 MCP Server](https://auth0.com/docs/get-started/auth0-mcp-server), and use the CLI
-if they decline or their client can't.
+## CLI or MCP: decide in this order
 
-- **Claude Code:** the `auth0` plugin registers `auth0-management`. Run `/mcp`, select it, and sign in.
-- **Other clients:** add `https://mcp.auth0.com/mcp/management` as a remote HTTP MCP server. The client
-  must support CIMD. Do not send them to the local `npx @auth0/auth0-mcp-server init` install; that is the
-  self-hosted server, not this one.
+Stop at the first rule that matches.
+
+1. **`auth0_*` tools are in your tool list.** Load `tooling-mcp/index.md` and use them. This page does not apply.
+2. **The task needs something the MCP server does not expose** (MFA, Universal Login branding, Organizations, custom domains, ACUL; full list in `tooling-mcp/index.md`). Use the CLI. Do not suggest MCP.
+3. **No `auth0_*` tools, and the user has not already declined MCP.** Do the task with the CLI now. Add one sentence at the end of your reply, or alongside your first CLI step, saying the hosted [Auth0 MCP Server](https://auth0.com/docs/get-started/auth0-mcp-server) is an option and how to connect it (below). **Never pause, ask a question, or wait for an answer before continuing.** Many runs are one-shot and nobody can reply.
+4. **The user declined MCP, or asked for the CLI.** Use the CLI and do not mention MCP again.
+
+How the user connects the hosted server (only include what matches their client):
+
+- **Claude Code, plugin install:** the `auth0` plugin registers `auth0-management`. Run `/mcp`, select it, and sign in.
+- **Claude Code, skill-only install:** run
+  `claude mcp add --transport http auth0-management https://mcp.auth0.com/mcp/management`, then `/mcp`, select it, and sign in.
+- **Other clients:** add `https://mcp.auth0.com/mcp/management` as a remote HTTP MCP server. The client must support CIMD. Do not send them to the local `npx @auth0/auth0-mcp-server init` install; that is the self-hosted server, not this one.
 
 Install with: `brew install auth0`. This reference assumes a recent release
 (**v1.37.0 or newer**) with agent mode, the JSON error envelope, native resource

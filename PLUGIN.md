@@ -76,6 +76,7 @@ auth0/agent-skills/
 │       │   └── plugin.json       # Codex plugin config
 │       ├── .antigravity-plugin/
 │       │   └── plugin.json       # Antigravity plugin config
+│       ├── mcp.json              # Hosted Auth0 MCP Server (Agent Plugins MCP schema; read by Codex)
 │       ├── gemini-extension.json # Gemini CLI extension manifest
 │       ├── README.md
 │       └── skills/
