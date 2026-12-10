@@ -35,7 +35,7 @@ The tenant needs the following. The exact CLI commands are in the "Set up your t
 - An API for the MCP server itself. Its identifier must equal `AUTH0_AUDIENCE`. For a local run, one command creates it:
 
   ```bash
-  auth0 apis create --name "Orders MCP" --identifier "http://localhost:3000/mcp" --signing-alg RS256 --scopes "read:orders"
+  auth0 apis create --name "Orders MCP" --identifier "http://localhost:3000/mcp" --signing-alg RS256 --scopes "read:orders,write:orders,refund:orders"
   ```
 
 - The tool scopes added to that API, one per gated tool.
@@ -46,14 +46,14 @@ The tenant needs the following. The exact CLI commands are in the "Set up your t
 
 ```bash
 # Tenant domain, no https://, no trailing slash
-AUTH0_DOMAIN=your-tenant.us.auth0.com
+export AUTH0_DOMAIN=your-tenant.us.auth0.com
 
 # The MCP server's own API identifier, which is also its public URL
-AUTH0_AUDIENCE=http://localhost:3000/mcp
+export AUTH0_AUDIENCE=http://localhost:3000/mcp
 
 # Only for tools that exchange tokens: a Custom API client tied to AUTH0_AUDIENCE
-AUTH0_CLIENT_ID=
-AUTH0_CLIENT_SECRET=
+export AUTH0_CLIENT_ID=
+export AUTH0_CLIENT_SECRET=
 ```
 
 `createFastMcpAuth()` with no argument reads these four variables. A missing domain or audience throws `InvalidConfigurationError` when you call it. To keep the settings in code pass `domain`, `audience`, `clientId` and `clientSecret`; what you leave out is still read from the environment. To share a client with other code pass `client` from `createMcpClient`. Passing `client` together with an inline client option throws.
@@ -65,7 +65,7 @@ import { FastMCP } from "fastmcp";
 import { z } from "zod";
 import { createFastMcpAuth, withAuth0Execute } from "@auth0/ai-fastmcp";
 
-const auth = createFastMcpAuth({ metadata: { scopesSupported: ["read:orders"] } });
+const auth = createFastMcpAuth({ metadata: { scopesSupported: ["read:orders", "write:orders", "refund:orders"] } });
 const server = new FastMCP({ name: "orders", version: "1.0.0", ...auth });
 
 server.addTool({

@@ -24,7 +24,7 @@ SDK-specific errors only. Tenant setup errors are in the hub.
 
 **Error:** `400` with `error="invalid_request"`.
 
-**Fix:** The `Authorization` or `DPoP` header is malformed (for example `Bearer a b`), or a token or proof is longer than 8192 characters. Print the header you send. Keep the tokens for your MCP API small if they carry many permissions.
+**Fix:** The `Authorization` or `DPoP` header is malformed (for example `Bearer a b`), or a token or proof is longer than 8192 characters. Do not print the header: even a malformed one can carry a live token. Log only the scheme, the number of space-separated fields and the length of each field. Keep the tokens for your MCP API small if they carry many permissions.
 
 ---
 
@@ -96,7 +96,7 @@ SDK-specific errors only. Tenant setup errors are in the hub.
 
 **Error:** MCP clients cannot find the authorization server, or the `resource_metadata` URL returns `404`.
 
-**Fix:** The metadata is served at `/.well-known/oauth-protected-resource` followed by the path of the resource (`/.well-known/oauth-protected-resource/mcp`). On Express, route both `/mcp` and that path to the handler, and mount the handler before body-parsing middleware. Every path other than the metadata paths goes through authentication, so mount it only on the MCP path and the metadata path.
+**Fix:** The metadata is served at `/.well-known/oauth-protected-resource` followed by the path of the resource (`/.well-known/oauth-protected-resource/mcp`). On Express, route the path of the resource (the audience path, `/mcp` only when the audience ends in `/mcp`) and that metadata path to the handler, and mount the handler before body-parsing middleware. Every path other than the metadata paths goes through authentication, so mount it only on the MCP path and the metadata path.
 
 ---
 
