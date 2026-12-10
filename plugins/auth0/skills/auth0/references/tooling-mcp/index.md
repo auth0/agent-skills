@@ -4,6 +4,9 @@ Use the Auth0 MCP server when it is active in the current agent session (i.e., A
 
 The hosted Auth0 MCP server exposes a subset of Management API operations as agent tools. No CLI install required.
 
+Docs: [Auth0 MCP Server](https://auth0.com/docs/get-started/auth0-mcp-server) ·
+[Tools reference](https://auth0.com/docs/get-started/auth0-mcp-server/auth0-mcp-tools-reference)
+
 ---
 
 ## Check if MCP is active

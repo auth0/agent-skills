@@ -76,6 +76,7 @@ auth0/agent-skills/
 │       │   └── plugin.json       # Codex plugin config
 │       ├── .antigravity-plugin/
 │       │   └── plugin.json       # Antigravity plugin config
+│       ├── mcp.json              # Hosted Auth0 MCP Server (Agent Plugins MCP schema; read by Codex)
 │       ├── gemini-extension.json # Gemini CLI extension manifest
 │       ├── README.md
 │       └── skills/
@@ -125,8 +126,18 @@ the OpenAI plugin submission portal.
 
 **Purpose**: Portable [Agent Plugins](https://agent-plugins.org/) v1 manifest.
 
-Agent Plugins clients discover `auth0` from `skills/auth0/SKILL.md`. This
-package does not include `mcp.json` because it does not bundle an MCP server.
+Agent Plugins clients discover `auth0` from `skills/auth0/SKILL.md`. The root
+`plugins/auth0/mcp.json` (Agent Plugins MCP schema) declares the hosted Auth0 MCP
+Server, `auth0-management`, as a `streamable-http` server at
+`https://mcp.auth0.com/mcp/management`. Codex reads it and registers its client
+with CIMD automatically. Because it is the portable file, any other Agent Plugins
+client that supports it will also pick it up. The hosted server needs a client
+that supports CIMD.
+
+Cursor, Antigravity and Gemini CLI don't bundle the server yet, because their CIMD
+support is unconfirmed or unavailable. The skill still uses Auth0 MCP tools on
+those clients when the user has connected the server themselves, and otherwise
+falls back to the Auth0 CLI.
 
 ### plugins/auth0/.claude-plugin/plugin.json
 
@@ -135,6 +146,15 @@ package does not include `mcp.json` because it does not bundle an MCP server.
 **Contains**:
 - Plugin name, display name, and version
 - Plugin description
+- `mcpServers`: the hosted Auth0 MCP Server
+  (`https://mcp.auth0.com/mcp/management`, streamable HTTP). Claude Code
+  registers it on install. On first use the user runs `/mcp`, selects the
+  server, signs in, and picks a tenant; the tools are unavailable until then.
+  It is declared inline here, not in a root `.mcp.json`, so other clients that
+  auto-discover that file don't pick it up. See the
+  [Auth0 MCP Server docs](https://auth0.com/docs/get-started/auth0-mcp-server)
+  and the
+  [tools reference](https://auth0.com/docs/get-started/auth0-mcp-server/auth0-mcp-tools-reference).
 - Skills are auto-discovered from the `skills/` directory
 
 ### plugins/auth0/.antigravity-plugin/plugin.json
