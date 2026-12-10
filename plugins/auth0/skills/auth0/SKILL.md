@@ -295,9 +295,9 @@ Read the project file tree and the request — a project-context decision, not a
 | Project has... | Load |
 |---|---|
 | `terraform/` directory OR any `*.tf` files | `tooling-terraform/index.md` |
-| Auth0 MCP server active in this agent session | `tooling-mcp/index.md` |
+| Auth0 MCP server active in this agent session (`auth0_*` tools present), the user did not ask for the CLI, and the task is not MFA, Universal Login branding, Organizations, custom domains, or ACUL (the MCP server does not cover those) | `tooling-mcp/index.md` |
 | A request for the Auth0 Vercel Marketplace/native integration, or to connect Auth0 to a Vercel project | `tooling-vercel/index.md` |
-| Anything else (default) | `tooling-cli/index.md` |
+| User explicitly asked for the CLI, or anything else (default) | `tooling-cli/index.md` |
 
 ---
 

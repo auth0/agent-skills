@@ -3,14 +3,18 @@
 Use the Auth0 CLI when the project has no Terraform infrastructure and no active
 MCP session. This is the default tooling.
 
-## CLI or MCP: decide in this order
+## Suggesting the hosted MCP server
 
-Stop at the first rule that matches.
+The router (`SKILL.md`, Step 3) already chose the CLI, so work with the CLI. Only the MCP *suggestion* is
+optional, and it must never block the task.
 
-1. **`auth0_*` tools are in your tool list.** Load `tooling-mcp/index.md` and use them. This page does not apply.
-2. **The task needs something the MCP server does not expose** (MFA, Universal Login branding, Organizations, custom domains, ACUL; full list in `tooling-mcp/index.md`). Use the CLI. Do not suggest MCP.
-3. **No `auth0_*` tools, and the user has not already declined MCP.** Do the task with the CLI now. Add one sentence at the end of your reply, or alongside your first CLI step, saying the hosted [Auth0 MCP Server](https://auth0.com/docs/get-started/auth0-mcp-server) is an option and how to connect it (below). **Never pause, ask a question, or wait for an answer before continuing.** Many runs are one-shot and nobody can reply.
-4. **The user declined MCP, or asked for the CLI.** Use the CLI and do not mention MCP again.
+- **Suggest it** when no `auth0_*` tools are active, the user has not asked for the CLI, and has not declined
+  MCP. Add one sentence, at the end of your reply or next to your first CLI step, saying the hosted
+  [Auth0 MCP Server](https://auth0.com/docs/get-started/auth0-mcp-server) is an option and how to connect it (below).
+  Do not stop or wait for an answer to this suggestion; many runs are one-shot and nobody can reply.
+  Questions the CLI task itself needs (for example, confirming the active tenant) still apply.
+- **Do not suggest it** when the user asked for the CLI, declined MCP, or the task is one the MCP server does
+  not cover (MFA, Universal Login branding, Organizations, custom domains, ACUL).
 
 How the user connects the hosted server (only include what matches their client):
 
