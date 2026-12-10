@@ -11,15 +11,16 @@ Wrap the tool in `withAuth0Execute` and call `getTokenOnBehalfOf` on `session.mc
 ```ts
 server.addTool({
   name: "invoices",
-  parameters: z.object({ id: z.string() }),
+  parameters: z.object({ id: z.string().regex(/^[A-Za-z0-9_-]+$/) }),
   execute: withAuth0Execute(async ({ id }, { session }) => {
     const { accessToken } = await session.mcpClient.getTokenOnBehalfOf({
       audience: "https://api.example.com",
       scope: "read:invoices",
     });
-    const response = await fetch(`https://api.example.com/invoices/${id}`, {
+    const response = await fetch(`https://api.example.com/invoices/${encodeURIComponent(id)}`, {
       headers: { authorization: `Bearer ${accessToken}` },
     });
+    if (!response.ok) throw new Error(`Invoice API answered ${response.status}`);
     return await response.text();
   }),
 });

@@ -82,7 +82,7 @@ export const client = createMcpClient({
 
 `scopeMatching: 'non_strict'` applies to On-Behalf-Of tokens only. It needs an `IndexedTokenStore`, which adds `addIndexMember(indexKey, member)` (atomic, replaces a member with the same `tokenKey`) and `listIndexMembers(indexKey)` (all members, or `[]`). `createMcpClient` throws `InvalidConfigurationError` at construction for `non_strict` with a missing or non-indexed store. With your own `apiClient` the check cannot run and the core client reports it on the first token request.
 
-A request with no scopes never reuses a cached token in this mode. Expire the whole index key and push its expiry out to the latest member's `expiresAt` on every add.
+A request with no scopes never reuses a cached token in this mode. Expire the whole index key and push its expiry out to the latest member's `expiresAt` on every add, but never pull it back: concurrent adds from other instances can finish in any order. Drop members whose `expiresAt` has passed on each add and skip them when listing, so the index does not grow without bound.
 
 ---
 
@@ -96,7 +96,8 @@ import type { CachedToken, IndexedTokenStore, TokenIndexMember } from '@auth0/ai
 
 interface RedisTransaction {
   hset(key: string, field: string, value: string): RedisTransaction;
-  expireat(key: string, epochSeconds: number): RedisTransaction;
+  hdel(key: string, ...fields: string[]): RedisTransaction;
+  expireat(key: string, epochSeconds: number, mode?: 'NX' | 'GT'): RedisTransaction;
   exec(): Promise<unknown>;
 }
 
@@ -126,14 +127,25 @@ class RedisTokenStore implements IndexedTokenStore {
 
   async addIndexMember(indexKey: string, member: TokenIndexMember): Promise<void> {
     const key = `mcp:index:${indexKey}`;
-    const members = await this.listIndexMembers(indexKey);
-    const latest = Math.max(member.expiresAt, ...members.map((entry) => entry.expiresAt));
-    await this.redis.multi().hset(key, member.tokenKey, JSON.stringify(member)).expireat(key, latest).exec();
+    const now = Math.floor(Date.now() / 1000);
+    const stale = (await this.redis.hvals(key))
+      .map((value) => JSON.parse(value) as TokenIndexMember)
+      .filter((entry) => entry.expiresAt <= now)
+      .map((entry) => entry.tokenKey);
+    const tx = this.redis.multi();
+    if (stale.length > 0) tx.hdel(key, ...stale);
+    // NX sets the expiry on a new key, GT only ever moves it later, so a concurrent writer cannot shorten it.
+    await tx
+      .hset(key, member.tokenKey, JSON.stringify(member))
+      .expireat(key, member.expiresAt, 'NX')
+      .expireat(key, member.expiresAt, 'GT')
+      .exec();
   }
 
   async listIndexMembers(indexKey: string): Promise<TokenIndexMember[]> {
+    const now = Math.floor(Date.now() / 1000);
     const values = await this.redis.hvals(`mcp:index:${indexKey}`);
-    return values.map((value) => JSON.parse(value) as TokenIndexMember);
+    return values.map((value) => JSON.parse(value) as TokenIndexMember).filter((entry) => entry.expiresAt > now);
   }
 }
 
@@ -142,10 +154,10 @@ export function createSharedStore(redis: RedisLike, secret: string): IndexedToke
 }
 ```
 
-The `EXAT` option of `SET` needs Redis 6.2 or later. The encrypted wrapper makes `grantedScopes` of index members ciphertext, so the inner store must treat members as opaque.
+The `EXAT` option of `SET` needs Redis 6.2 or later, and the `NX` and `GT` options of `EXPIREAT` need Redis 7.0 or later. The encrypted wrapper makes `grantedScopes` of index members ciphertext, so the inner store must treat members as opaque.
 
 ---
 
 ## Check that the cache works
 
-The package has no cache-hit hook. Call the same tool twice with the same inbound token: the second call should make no request to `https://<domain>/oauth/token`. Two different inbound tokens without a `sid` never share an entry, which is correct.
+The package has no cache-hit hook. Call the same tool twice with the same inbound token: the second call should make no request to `https://<domain>/oauth/token`. This holds when the first call asked for scopes (with `scopeMatching: 'non_strict'`, a request with no scopes never reuses an entry) and the token is not within its expiry margin. Two different inbound tokens without a `sid` never share an entry, which is correct.

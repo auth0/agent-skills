@@ -30,23 +30,23 @@ npm install @auth0/ai-mcp@beta @modelcontextprotocol/server zod
 The tenant needs the following. The exact CLI commands are in the "Set up your tenant" section of the [ai-mcp-server example README](https://github.com/auth0/auth0-ai-js/tree/main/examples/ai-mcp-server#set-up-your-tenant), so run them from there rather than rewriting them.
 
 - An API for the MCP server itself. Its identifier must equal `AUTH0_AUDIENCE` and be the public URL of the server.
-- The tool scopes added to that API, one per gated tool.
-- The MCP client (Claude Code in the example) registered on the tenant, with a client grant to the MCP API that lists every tool scope. Claude Code also needs two tenant settings, see [MCP clients and tenant settings](https://github.com/auth0/auth0-ai-js/blob/main/packages/ai-mcp/docs/McpClients.md).
+- The server-wide scope `mcp:access` and the tool scopes added to that API, one per gated tool. The example below sets `requiredScopes: ['mcp:access']`, so a token without it gets a `403`.
+- The MCP client (Claude Code in the example) registered on the tenant, with a client grant to the MCP API that lists `mcp:access` and every tool scope. Claude Code also needs two tenant settings, see [MCP clients and tenant settings](https://github.com/auth0/auth0-ai-js/blob/main/packages/ai-mcp/docs/McpClients.md).
 - For tools that call downstream APIs, an OBO client and one API per downstream service. See On-Behalf-Of for the setup.
 
 ### 3. Configure environment
 
 ```bash
 # Tenant domain, no https://, no trailing slash
-AUTH0_DOMAIN=your-tenant.us.auth0.com
+export AUTH0_DOMAIN=your-tenant.us.auth0.com
 
 # The MCP server's own API identifier, which is also its public URL. Clients request a
 # token for exactly this value, and the server publishes it as the protected resource.
-AUTH0_AUDIENCE=http://localhost:3000/mcp
+export AUTH0_AUDIENCE=http://localhost:3000/mcp
 
 # Only for tools that exchange tokens: a Custom API client tied to AUTH0_AUDIENCE
-AUTH0_CLIENT_ID=
-AUTH0_CLIENT_SECRET=
+export AUTH0_CLIENT_ID=
+export AUTH0_CLIENT_SECRET=
 ```
 
 `createNodeMcpHandler`, `createMcpSdkHandler` and `createMcpHandler` read these four variables when you do not pass `client`. `createMcpClient` itself reads nothing from the environment: to build a client from it, use `createMcpClient(resolveMcpClientOptions({ ... }))`. A missing domain or audience throws `InvalidConfigurationError` at startup.
@@ -85,7 +85,7 @@ Before any tool runs, the handler does the following.
 - On success it builds a `Principal` (`sub`, `scopes`, `clientId`, `orgId`, `permissions`, `expiresAt`) and binds it with a request-scoped client to the request, so tool code reads the caller without taking an auth argument.
 - It serves the RFC 9728 metadata at `/.well-known/oauth-protected-resource/mcp` (the well-known path followed by the path of the resource). `resource` defaults to the audience and, if you set it, must equal it. The audience must therefore be the public URL of the server and an absolute `http` or `https` URL, such as `https://mcp.example.com/mcp`. A value like `urn:acme:mcp` throws.
 
-On Express, route both paths to the handler and mount it before any body-parsing middleware:
+On Express, route both paths to the handler and mount it before any body-parsing middleware. If the audience ends in a different path, use that path in place of `/mcp` in both routes:
 
 ```text
 app.all('/mcp', handler);
