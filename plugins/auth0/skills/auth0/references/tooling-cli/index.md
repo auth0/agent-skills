@@ -3,6 +3,26 @@
 Use the Auth0 CLI when the project has no Terraform infrastructure and no active
 MCP session. This is the default tooling.
 
+## Suggesting the hosted MCP server
+
+The router (`SKILL.md`, Step 3) already chose the CLI, so work with the CLI. Only the MCP *suggestion* is
+optional, and it must never block the task.
+
+- **Suggest it** when no `auth0_*` tools are active, the user has not asked for the CLI, and has not declined
+  MCP. Add one sentence, at the end of your reply or next to your first CLI step, saying the hosted
+  [Auth0 MCP Server](https://auth0.com/docs/get-started/auth0-mcp-server) is an option and how to connect it (below).
+  Do not stop or wait for an answer to this suggestion; many runs are one-shot and nobody can reply.
+  Questions the CLI task itself needs (for example, confirming the active tenant) still apply.
+- **Do not suggest it** when the user asked for the CLI, declined MCP, or the task is one the MCP server does
+  not cover (MFA, Universal Login branding, Organizations, custom domains, ACUL).
+
+How the user connects the hosted server (only include what matches their client):
+
+- **Claude Code, plugin install:** the `auth0` plugin registers `auth0-management`. Run `/mcp`, select it, and sign in.
+- **Claude Code, skill-only install:** run
+  `claude mcp add --transport http auth0-management https://mcp.auth0.com/mcp/management`, then `/mcp`, select it, and sign in.
+- **Other clients:** add `https://mcp.auth0.com/mcp/management` as a remote HTTP MCP server. The client must support CIMD. Do not send them to the local `npx @auth0/auth0-mcp-server init` install; that is the self-hosted server, not this one.
+
 Install with: `brew install auth0`. This reference assumes a recent release
 (**v1.37.0 or newer**) with agent mode, the JSON error envelope, native resource
 commands, and the `--schema`/`--data`/`--query` structured-input flags; run

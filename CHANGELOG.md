@@ -1,5 +1,15 @@
 # Change Log
 
+## [v2.10.0](https://github.com/auth0/agent-skills/tree/v2.10.0) (2026-12-10)
+[Full Changelog](https://github.com/auth0/agent-skills/compare/v2.9.2...v2.10.0)
+
+**Added**
+- feat(auth0): bundle the hosted Auth0 MCP Server in the Claude plugin and teach the skill to suggest it [\#289](https://github.com/auth0/agent-skills/pull/289) ([brth31](https://github.com/brth31))
+
+**Fixed**
+- fix(auth0): stage the Auth0 CLI install script in a mktemp file [\#294](https://github.com/auth0/agent-skills/pull/294) ([sanchitmehtagit](https://github.com/sanchitmehtagit))
+- fix(auth0): resolve Snyk findings E004 and W007, document W011 and W013 [\#288](https://github.com/auth0/agent-skills/pull/288) ([tusharpandey13](https://github.com/tusharpandey13))
+
 ## [v2.9.2](https://github.com/auth0/agent-skills/tree/v2.9.2) (2026-11-30)
 [Full Changelog](https://github.com/auth0/agent-skills/compare/v2.9.1...v2.9.2)
 
