@@ -22,7 +22,7 @@ def stamps(manifest):
 
 def main():
     front = SKILL.read_text().split("---")[1]
-    m = re.search(r"^\s+version:\s*['\"]?([^'\"\s]+)", front, re.M)
+    m = re.search(r"^metadata:\s*\n(?:[ \t]+.*\n)*?  version:\s*['\"]?([^'\"\s]+)", front, re.M)
     if not m:
         print(f"error: no metadata.version in {SKILL.relative_to(REPO)}")
         return 1
