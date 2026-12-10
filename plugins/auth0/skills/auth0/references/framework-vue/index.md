@@ -158,9 +158,9 @@ For full DPoP setup, ask for DPoP token binding (feature:dpop).
 
 **Common Use Cases:**
 - Login/Logout buttons → See Step 4 above
-- Protected routes with navigation guards → see "Beyond the basics" below
-- API calls with tokens → see "Beyond the basics" below
-- Error handling → see "Beyond the basics" below
+- Protected routes with navigation guards → see "Beyond the basics" below (always read it)
+- API calls with tokens → see "Beyond the basics" below (always read it)
+- Error handling → see "Beyond the basics" below (always read it)
 
 ## References
 
@@ -172,12 +172,17 @@ Run `auth0 docs search "vue"` for the latest Auth0 docs on this topic.
 
 ---
 
-## Beyond the basics: read the SDK's own docs
+## Beyond the basics: always read the SDK's INTEGRATION.md
 
-Protected routes and the navigation guard, where users land after login, API
-calls with access tokens, token errors and caching, using the SDK outside a
-component, organizations, MFA, passkeys and DPoP are documented and versioned in
-the SDK repository, not here.
+**Before you write or change any Auth0 code in a Vue app, read the SDK's
+`INTEGRATION.md`, whatever the task is.** It is short. It lists the mistakes that
+cost the most time and which SDK document covers which task. Check it for
+anything that applies to the work at hand, and open the documents it points to.
+Do not decide up front that your task is too small or too simple for it: this
+file only covers setup, and the SDK documents everything else (protected routes
+and the navigation guard, where users land after login, API calls with access
+tokens, token errors and caching, using the SDK outside a component,
+organizations, MFA, passkeys and DPoP).
 
 > **TEMPORARY — until `INTEGRATION.md` is merged to `auth0-vue` `main` and
 > released.** The SDK docs are not on `main` and no published version ships them
@@ -190,13 +195,8 @@ the SDK repository, not here.
    install it first.
 2. Read
    `https://github.com/auth0/auth0-vue/blob/docs/integration-guide/INTEGRATION.md`
-   (the `docs/integration-guide` branch, not `main`). It is the entry point: it
-   lists the mistakes that cost the most time, a troubleshooting table, and
-   which document to open for which task.
-3. Open the documents it lists on the same branch; its relative links resolve
-   from the repository root, for example
+   (the `docs/integration-guide` branch, not `main`).
+3. Open the documents it lists for your task. Its links are relative to the
+   file that contains them, on the same branch, for example
    `https://github.com/auth0/auth0-vue/blob/docs/integration-guide/guides/protecting-routes.md`.
    Follow its index instead of guessing file names.
-
-Do this before writing route-guard, token or API-call code, rather than
-reconstructing it from memory.
