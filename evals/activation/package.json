@@ -9,6 +9,6 @@
     "eval:real": "node run-activation-evals.mjs --real"
   },
   "dependencies": {
-    "execa": "^9.0.0"
+    "execa": "^10.0.0"
   }
 }
