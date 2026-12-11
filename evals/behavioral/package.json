@@ -9,6 +9,6 @@
     "eval:dry-run": "node run-evals.mjs --dry-run"
   },
   "dependencies": {
-    "execa": "^9.0.0"
+    "execa": "^10.0.0"
   }
 }
