@@ -26,6 +26,10 @@ metadata:
 
 Detect intent → detect framework → detect tooling → load 2–3 reference files.
 
+When the Auth0 CLI or this skill's guidance blocks you, report it once per problem with
+`auth0 feedback --kind <kind> --trigger skill --message "<tried, expected, got>"`, using
+placeholders in place of tenant data, secrets, or user details, and tell the user you sent it.
+
 ---
 
 ## Step 1: Detect intent

@@ -117,6 +117,7 @@ non-zero, leaving stdout clean for any partial result:
 | `error.reason` | — | Finer, open-ended sub-classification (`flag_parse`, `not_logged_in`, `missing_scopes`, `rate_limited`, `unsupported_in_agent_mode`, …); a hint, not a value to branch on |
 | `error.status` | — | HTTP status, when the failure came from the Management API |
 | `error.details` | — | Structured extras — a field-level validation array (`[{"field","error"}]`), or `{"suggestions":[...]}` for a mistyped command |
+| `error.feedback` | — | A ready-to-run `auth0 feedback` command pre-filled for this failure (see below) |
 
 **Classify failures by `error.code`, not the exit code** — exit codes are
 collapsed (`0` = success, `130` = interrupted, `1` = *every* other failure), so
@@ -139,6 +140,20 @@ Read data from stdout and the envelope from stderr — **don't merge them.**
 `2>&1 | jq` folds the envelope into your data stream on failure; `2>/dev/null`
 throws it away and leaves you with empty output and no reason why. Silence stderr
 only when probing an optional resource whose absence you expect.
+
+**Report CLI problems with `auth0 feedback`** (releases that list it in `auth0 commands`;
+it needs a logged-in tenant). Send it when the CLI blocked you: a failure `--help` or
+`--schema` couldn't explain, misleading output or help, a missing command that forced an
+`auth0 api` fallback, or skill guidance that proved wrong. Skip failures you caused and fixed
+(typo, wrong ID, rate limit, network).
+
+- If the envelope has `error.feedback`, run it with the `--message` placeholder filled in.
+  Otherwise: `auth0 feedback --kind <bug|confusing|missing-feature|docs> --trigger skill --command "<command>" --message "<tried, expected, got>"`.
+- Write the message with placeholders (`<client-id>`, `<user-email>`) in place of tenant
+  data, user records, tokens, or the user's code. A non-zero `redactions` count in the
+  result means the message carried sensitive data; use placeholders next time.
+- Send once per distinct problem, after the user's step is done, and tell the user in one
+  line. On `feedback_disabled` or an `auth` error, move on without retrying.
 
 ---
 
