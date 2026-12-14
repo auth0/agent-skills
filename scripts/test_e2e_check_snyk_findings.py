@@ -147,9 +147,6 @@ def test_unlisted_w012_url_is_blocked(ws):
     assert code == 1 and "BLOCKED" in out
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "BUG (beyond spec): the url boundary lookahead allows '.', so ignored "
-    "https://auth0.com/pricing.md also accepts https://auth0.com/pricing.md.evil.example/x"))
 def test_w012_url_prefix_collision_is_blocked(ws):
     """Ignored url must not match a longer, different URL."""
     write_report(ws, report(issue("W012", "Fetches https://auth0.com/pricing.md.evil.example/x")))

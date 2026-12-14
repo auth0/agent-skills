@@ -39,11 +39,14 @@ def ignored_reason(code, message, ignores, skill=None):
         entry_skills = entry.get('skills')
         if isinstance(entry_skills, str):
             entry_skills = [entry_skills]
+        elif entry_skills and not isinstance(entry_skills, list):
+            print(f'WARN [ignore-file]: invalid skills {entry_skills!r}; entry skipped')
+            continue
         if entry_skills and (not skill or skill not in entry_skills):
             continue
         url = entry.get('url', '')
         if (url and isinstance(url, str) and re.search(
-                r'(?<![/\w])' + re.escape(url) + r'(?![a-zA-Z0-9_/\-])', message)) \
+                r'(?<![/\w])' + re.escape(url) + r'(?![a-zA-Z0-9_/\-]|\.[a-zA-Z0-9])', message)) \
                 or _search(entry, 'url_pattern', message) \
                 or _search(entry, 'message_pattern', message):
             return entry.get('reason', 'no reason given')

@@ -282,9 +282,6 @@ def test_skills_odd_types_never_crash(tmp_path, skills):
     run(tmp_path)
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "BUG (beyond spec): non-iterable `skills` (e.g. 7) -> `skill not in 7` TypeError traceback. "
-    "Fail closed: treat non-list/str as non-matching with a WARN."))
 def test_skills_int_never_crashes(tmp_path):
     put(tmp_path, SKILL_FILE, rep(blocked_issue("W012", message="https://x.example/y")))
     put(tmp_path, IGNORE, [{"code": "W012", "skills": 7, "url": "https://x.example/y", "reason": "r"}])
