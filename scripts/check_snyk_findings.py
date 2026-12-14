@@ -3,15 +3,33 @@ import json
 import re
 import sys
 
-BLOCKING = re.compile(r'^(E\d+|W007|W008|W012)$')
+BLOCKING = re.compile(r'^(E\d+|W007|W008|W011|W012|W013)$')
 
 
 def load_ignores(path='.snyk-agent-scan-ignore.json'):
     try:
         with open(path) as f:
-            return json.load(f)
+            data = json.load(f)
     except FileNotFoundError:
         return []
+    except Exception as e:
+        print(f'ERROR: could not parse ignore file {path}: {e}')
+        sys.exit(1)
+    if not isinstance(data, list) or not all(isinstance(e, dict) for e in data):
+        print(f'ERROR: ignore file {path} must be a JSON list of objects')
+        sys.exit(1)
+    return data
+
+
+def _search(entry, key, message):
+    pattern = entry.get(key)
+    if not pattern:
+        return False
+    try:
+        return bool(re.search(pattern, message))
+    except (re.error, TypeError) as e:
+        print(f'WARN [ignore-file]: invalid {key} {pattern!r}: {e}')
+        return False
 
 
 def ignored_reason(code, message, ignores, skill=None):
@@ -19,13 +37,15 @@ def ignored_reason(code, message, ignores, skill=None):
         if entry.get('code') != code:
             continue
         entry_skills = entry.get('skills')
+        if isinstance(entry_skills, str):
+            entry_skills = [entry_skills]
         if entry_skills and (not skill or skill not in entry_skills):
             continue
         url = entry.get('url', '')
-        url_pattern = entry.get('url_pattern', '')
-        if url and re.search(r'(?<![/\w])' + re.escape(url) + r'(?![a-zA-Z0-9_/\-])', message):
-            return entry.get('reason', 'no reason given')
-        if url_pattern and re.search(url_pattern, message):
+        if (url and isinstance(url, str) and re.search(
+                r'(?<![/\w])' + re.escape(url) + r'(?![a-zA-Z0-9_/\-])', message)) \
+                or _search(entry, 'url_pattern', message) \
+                or _search(entry, 'message_pattern', message):
             return entry.get('reason', 'no reason given')
     return None
 
@@ -52,19 +72,44 @@ def check_findings(report_glob='snyk-agent-scan-*.json', ignores=None):
         if match:
             skill = match.group(1)
 
-        for scan_result in data.values() if isinstance(data, dict) else [data]:
-            for issue in scan_result.get('issues', []):
-                code = issue.get('code', '')
-                if not BLOCKING.match(code):
+        if isinstance(data, dict):
+            results = list(data.values())
+        elif isinstance(data, list):
+            results = data
+        else:
+            results = [data]
+        for scan_result in results:
+            if scan_result is None:
+                continue
+            if not isinstance(scan_result, dict):
+                print(f'ERROR: unexpected report structure in {path}')
+                failed = True
+                continue
+            issues = scan_result.get('issues')
+            if issues is None:
+                continue
+            if not isinstance(issues, list):
+                print(f'ERROR: "issues" is not a list in {path}')
+                failed = True
+                continue
+            for issue in issues:
+                if not isinstance(issue, dict):
+                    print(f'ERROR: unexpected issue structure in {path}')
+                    failed = True
                     continue
-                message = issue.get('message', '') + ' ' + json.dumps(issue.get('extra_data', {}))
+                code = issue.get('code')
+                if not isinstance(code, str) or not BLOCKING.match(code):
+                    continue
+                msg = issue.get('message') or ''
+                extra = issue.get('extra_data') or {}
+                message = str(msg) + ' ' + json.dumps(extra)
                 reason = ignored_reason(code, message, ignores, skill=skill)
-                title = issue.get('extra_data', {}).get('title', code)
+                title = extra.get('title', code) if isinstance(extra, dict) else code
                 if reason:
                     print(f'IGNORED [{path}]: {code} ({title}) — {reason}')
                 else:
                     print(f'BLOCKED [{path}]: {code} ({title})')
-                    print(f'  {issue.get("message", "")[:300]}')
+                    print(f'  {str(msg)[:300]}')
                     failed = True
 
     return failed
