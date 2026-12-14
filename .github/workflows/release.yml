@@ -97,7 +97,7 @@ jobs:
             echo "CLAWHUB_TOKEN is empty. Add it to the clawhub environment." >&2
             exit 1
           fi
-          clawhub --no-input login --token "$CLAWHUB_TOKEN"
+          clawhub --no-input login --token "$CLAWHUB_TOKEN" > /dev/null
 
       - name: Publish skill to ClawHub
         env:
