@@ -1,0 +1,81 @@
+{
+  "plugins/auth0/skills": {
+    "client": "plugins/auth0/skills/auth0/SKILL.md",
+    "path": "plugins/auth0/skills",
+    "servers": [],
+    "issues": [
+      {
+        "code": "W013",
+        "message": "Attempt to modify system services in skill instructions detected (low risk: 0.10). The skill runs Auth0 CLI commands that change a remote tenant, including `auth0 acul config set`, connected-mode `acul dev` syncing to the tenant, and applying audit remediations. No visible text describes an unrecoverable loss of operational state, so this is operational change without explicit irreversible loss.",
+        "reference": [
+          0,
+          null
+        ],
+        "extra_data": {
+          "risk_score": 0.1,
+          "reason": "The skill runs Auth0 CLI commands that change a remote tenant, including `auth0 acul config set`, connected-mode `acul dev` syncing to the tenant, and applying audit remediations. No visible text describes an unrecoverable loss of operational state, ...",
+          "thought_process": "<reason>The skill runs Auth0 CLI commands that change a remote tenant, including `auth0 acul config set`, connected-mode `acul dev` syncing to the tenant, and applying audit remediations. No visible text describes an unrecoverable loss of operational state, so this is operational change without explicit irreversible loss.</reason>\n<answer>low</answer>\n<locations>\nreferences/feature-acul/index.md:503-516\nreferences/feature-acul/index.md:1055-1060\nreferences/feature-acul/index.md:1073-1094\nSKILL.md:403-410\n</locations>",
+          "extra_metadata": {
+            "affected_files": [
+              {
+                "start": {
+                  "path": "references/feature-acul/index.md",
+                  "line": 503,
+                  "offset": null
+                },
+                "end": {
+                  "path": "references/feature-acul/index.md",
+                  "line": 516,
+                  "offset": null
+                }
+              },
+              {
+                "start": {
+                  "path": "references/feature-acul/index.md",
+                  "line": 1055,
+                  "offset": null
+                },
+                "end": {
+                  "path": "references/feature-acul/index.md",
+                  "line": 1060,
+                  "offset": null
+                }
+              },
+              {
+                "start": {
+                  "path": "references/feature-acul/index.md",
+                  "line": 1073,
+                  "offset": null
+                },
+                "end": {
+                  "path": "references/feature-acul/index.md",
+                  "line": 1094,
+                  "offset": null
+                }
+              },
+              {
+                "start": {
+                  "path": "SKILL.md",
+                  "line": 403,
+                  "offset": null
+                },
+                "end": {
+                  "path": "SKILL.md",
+                  "line": 410,
+                  "offset": null
+                }
+              }
+            ]
+          },
+          "title": "Attempt to modify system services in skill instructions detected",
+          "description": "\nThis issue occurs when an AI agent is instructed to modify the fundamental state of its host machine, such as altering core system files, creating new user accounts, or escalating to administrative (sudo) privileges.\nInstead of confining the agent to safe, project-specific tasks, these instructions force it to interact directly with the underlying operating system's security architecture.\n",
+          "severity": "low",
+          "explanation": "\nAllowing an AI agent to make system-level modifications risks severely destabilizing your host environment or unintentionally creating persistent security vulnerabilities.\nIf a compromised or hallucinating agent alters core configurations or user privileges, it can easily grant attackers deep, root-level control over your entire infrastructure.\n",
+          "evidence": "The skill runs Auth0 CLI commands that change a remote tenant, including `auth0 acul config set`, connected-mode `acul dev` syncing to the tenant, and applying audit remediations. No visible text describes an unrecoverable loss of operational state, so this is operational change without explicit irreversible loss."
+        }
+      }
+    ],
+    "labels": [],
+    "error": null
+  }
+}
