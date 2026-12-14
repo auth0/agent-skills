@@ -44,6 +44,7 @@ jobs:
     needs: release
     if: always() && (needs.release.result == 'success' || (github.event_name == 'workflow_dispatch' && needs.release.result == 'skipped'))
     runs-on: ubuntu-latest
+    environment: clawhub
     timeout-minutes: 10
     permissions:
       contents: read
@@ -91,7 +92,12 @@ jobs:
       - name: Log in to ClawHub
         env:
           CLAWHUB_TOKEN: ${{ secrets.CLAWHUB_TOKEN }}
-        run: clawhub --no-input login --token "$CLAWHUB_TOKEN"
+        run: |
+          if [ -z "$CLAWHUB_TOKEN" ]; then
+            echo "CLAWHUB_TOKEN is empty. Add it to the clawhub environment." >&2
+            exit 1
+          fi
+          clawhub --no-input login --token "$CLAWHUB_TOKEN"
 
       - name: Publish skill to ClawHub
         env:
