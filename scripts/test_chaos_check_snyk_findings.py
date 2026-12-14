@@ -8,6 +8,7 @@ Set SNYK_GATE_SCRIPT to test a different copy of the script.
 import importlib.util
 import json
 import os
+import signal
 import subprocess
 import sys
 import time
@@ -288,19 +289,18 @@ def test_skills_int_never_crashes(tmp_path):
     assert run(tmp_path)[0] == 1
 
 
-def test_redos_pattern_does_not_hang_gate(tmp_path):
+def test_redos_pattern_fails_closed_via_timeout(tmp_path, monkeypatch):
     """Catastrophic regex `(a+)+$` vs 40 'a's + a non-matching tail.
 
-    Documented outcome on the old script: exponential backtracking; the gate
-    hangs until the CI job timeout (neither pass nor fail). A robust gate must
-    finish (blocked or ignored, but not hang) within the timeout.
+    stdlib re has no timeout; the script arms SIGALRM (SNYK_GATE_TIMEOUT) and
+    exits 1 instead of hanging the CI job.
     """
+    if not hasattr(signal, "SIGALRM"):
+        pytest.skip("no SIGALRM on this platform")
+    monkeypatch.setenv("SNYK_GATE_TIMEOUT", "2")
     put(tmp_path, SKILL_FILE, rep(blocked_issue("W012", message="a" * 40 + "!")))
     put(tmp_path, IGNORE, [{"code": "W012", "url_pattern": "(a+)+$", "reason": "r"}])
-    try:
-        code, _, _ = run(tmp_path, timeout=8)
-    except subprocess.TimeoutExpired:
-        pytest.xfail("BUG (beyond spec): ReDoS in ignore regexes hangs the gate (timeout 8s)")
+    code, out, _ = run(tmp_path, timeout=15)
     assert code == 1  # pattern cannot match the tail -> stays blocked
 
 
@@ -406,4 +406,17 @@ def test_script_is_run_from_other_cwd_with_relative_globs(tmp_path):
     sub.mkdir()
     put(tmp_path, SKILL_FILE, rep(blocked_issue()))
     assert run(sub)[0] == 0   # no reports in CWD
+    assert run(tmp_path)[0] == 1
+
+
+def test_scan_result_error_fails_gate(tmp_path):
+    put(tmp_path, SKILL_FILE, {"p": {"issues": [], "error": {"message": "scan failed"}}})
+    code, out, _ = run(tmp_path)
+    assert code == 1 and "ERROR" in out
+
+
+@pytest.mark.parametrize("skills", [[], {}, 0, 7])
+def test_empty_or_invalid_skills_entry_is_skipped_not_global(tmp_path, skills):
+    put(tmp_path, SKILL_FILE, rep(blocked_issue("W012", message="https://x.example/y")))
+    put(tmp_path, IGNORE, [{"code": "W012", "skills": skills, "url": "https://x.example/y", "reason": "r"}])
     assert run(tmp_path)[0] == 1

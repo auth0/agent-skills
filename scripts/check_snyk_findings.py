@@ -1,6 +1,16 @@
+"""Fail the PR when snyk-agent-scan reports blocking findings.
+
+Ignore entries (.snyk-agent-scan-ignore.json): code, reason, optional skills
+(list), and one of url / url_pattern / message_pattern. Snyk emits ONE issue per
+code per skill, so its message lists every location; an unanchored
+message_pattern keeps matching when new locations are added. Anchor
+message_pattern on the exact accepted text (e.g. "^...$") so any change re-blocks.
+"""
 import glob
 import json
+import os
 import re
+import signal
 import sys
 
 BLOCKING = re.compile(r'^(E\d+|W007|W008|W011|W012|W013)$')
@@ -39,7 +49,7 @@ def ignored_reason(code, message, ignores, skill=None):
         entry_skills = entry.get('skills')
         if isinstance(entry_skills, str):
             entry_skills = [entry_skills]
-        elif entry_skills and not isinstance(entry_skills, list):
+        elif 'skills' in entry and (not isinstance(entry_skills, list) or not entry_skills):
             print(f'WARN [ignore-file]: invalid skills {entry_skills!r}; entry skipped')
             continue
         if entry_skills and (not skill or skill not in entry_skills):
@@ -88,6 +98,9 @@ def check_findings(report_glob='snyk-agent-scan-*.json', ignores=None):
                 print(f'ERROR: unexpected report structure in {path}')
                 failed = True
                 continue
+            if scan_result.get('error'):
+                print(f'ERROR: scan reported an error in {path}: {str(scan_result["error"])[:200]}')
+                failed = True
             issues = scan_result.get('issues')
             if issues is None:
                 continue
@@ -119,4 +132,12 @@ def check_findings(report_glob='snyk-agent-scan-*.json', ignores=None):
 
 
 if __name__ == '__main__':
+    # Backstop: a pathological ignore regex (stdlib re has no timeout) must not
+    # hang the CI job; fail closed instead.
+    if hasattr(signal, 'SIGALRM'):
+        def _timeout(*_):
+            print('ERROR: findings gate timed out')
+            sys.exit(1)
+        signal.signal(signal.SIGALRM, _timeout)
+        signal.alarm(int(os.environ.get('SNYK_GATE_TIMEOUT', '60')))
     sys.exit(1 if check_findings() else 0)
