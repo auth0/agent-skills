@@ -47,12 +47,12 @@ Don't check `amr` in the browser; the API enforces the scope server-side.
 
 ## Flow 2 — MFA API (custom UI)
 
-Needs `useRefreshTokens: true`: only the refresh-token path returns an `mfa_token`. Don't set `interactiveErrorHandler: 'popup'` here: it intercepts `mfa_required` and opens the popup instead of emitting the error. `getAccessTokenSilently()` emits `MfaRequiredError` (from `@auth0/auth0-angular`) with `mfa_token` and mutually exclusive `mfa_requirements` (`.enroll[]` or `.challenge[]`); catch it with `catchError`.
+Needs `useRefreshTokens: true`: only the refresh-token path returns an `mfa_token`. `getAccessTokenSilently()` emits `MfaRequiredError` (from `@auth0/auth0-angular`) with `mfa_token` and mutually exclusive `mfa_requirements` (`.enroll[]` or `.challenge[]`); catch it with `catchError`.
 
-- `auth.mfa.getAuthenticators(mfaToken)` → `Observable<Authenticator[]>` (`{ id, authenticatorType: 'otp'|'oob'|'recovery-code', oobChannel?, active, name? }`)
+- `auth.mfa.getAuthenticators(mfaToken)` → `Observable<Authenticator[]>` (`{ id, authenticatorType: 'otp'|'oob', oobChannel?, active, name? }`)
 - `auth.mfa.getEnrollmentFactors(mfaToken)` → `Observable<{ type }[]>`
-- `auth.mfa.enroll({ mfaToken, factorType: 'otp'|'sms'|'email'|'voice'|'push' })` → OTP: `{ barcodeUri, secret, recoveryCodes? }`; OOB: `{ oobCode }` (`phoneNumber` E.164 for sms/voice, `email` for email)
-- `auth.mfa.challenge({ mfaToken, challengeType: 'otp'|'oob', authenticatorId })` → `Observable<{ challengeType, oobCode?, bindingMethod? }>` (`oobCode` only for `'oob'`); pick the type from the authenticator's `authenticatorType`. Always challenge an enrolled `otp`/`oob` factor before verify; a just-enrolled factor verifies with its enrollment response. A `'recovery-code'` authenticator is never challenged: go straight to `verify({ mfaToken, recoveryCode })`.
+- `auth.mfa.enroll({ mfaToken, factorType })` → OTP: `{ barcodeUri, secret, recoveryCodes? }`; `'sms'`/`'voice'` (`phoneNumber`) and `'email'` (`email`) → `{ oobCode }`
+- `auth.mfa.challenge({ mfaToken, challengeType: 'otp'|'oob', authenticatorId })` → `Observable<{ oobCode }>`; pick the type from the authenticator's `authenticatorType`. Always challenge an enrolled factor before verify; a just-enrolled factor verifies with its enrollment response.
 - `auth.mfa.verify({ mfaToken, otp })` / `({ mfaToken, oobCode, bindingCode })` / `({ mfaToken, recoveryCode })` → `Observable<TokenEndpointResponse>`, cached in the SDK. A recovery-code verify may return a new `recovery_code`; show it once.
 
 `verify()` does not update auth state; chain `getAccessTokenSilently()` after a successful verify so `isAuthenticated$`/`user$` update.

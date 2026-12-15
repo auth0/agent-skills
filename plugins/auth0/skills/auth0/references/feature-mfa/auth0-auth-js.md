@@ -28,7 +28,7 @@ try {
 Token methods (`getTokenByPassword`, `getTokenByRefreshToken`, `exchangeToken`, `passkey.getTokenByPasskey`) throw with the MFA context on `.cause`. Methods on `authClient.mfa` all take `mfaToken`:
 
 - `enrollAuthenticator({ authenticatorTypes, mfaToken, oobChannels?, phoneNumber? })` → `EnrollmentResponse`, a discriminated union. Narrow on `authenticatorType` before reading type-specific fields: `'otp'` → `{ secret, barcodeUri, recoveryCodes? }` (`barcodeUri` is the `otpauth://` QR string); `'oob'` (`['oob']` + `oobChannels: ['sms']` + `phoneNumber`) → `{ oobChannel, bindingMethod?, ... }`.
-- `listAuthenticators({ mfaToken })` → `Authenticator[]` (`id`, `authenticatorType: 'otp'|'oob'|'recovery-code'`, `oobChannels?`, `active`, `name?`).
+- `listAuthenticators({ mfaToken })` → `Authenticator[]` (`id`, `authenticatorType: 'otp'|'oob'`, `oobChannels?`, `active`, `name?`).
 - `challengeAuthenticator({ challengeType, mfaToken, authenticatorId? })` — `challengeType` is `'otp'` for OTP authenticators and `'oob'` for out-of-band; `'oob'` returns `{ oobCode }`.
 - `verify({ mfaToken, factorType, ... })` → `TokenResponse` (`accessToken`, `idToken?`, `refreshToken?`, `expiresAt`, `scope?`, `recoveryCode?`). `factorType` is `'otp'` (pass `otp`), `'oob'` (pass `oobCode`, plus `bindingCode` when `bindingMethod === 'prompt'`) or `'recovery-code'` (pass `recoveryCode`; the replacement is on `tokens.recoveryCode`, show once).
 - `deleteAuthenticator({ authenticatorId, mfaToken })`: the `mfaToken` field is sent as-is as the Bearer credential, and the Auth0 API only accepts an access token for `https://{yourDomain}/mfa/` with the `remove:authenticators` scope here (see Gotchas).
@@ -37,8 +37,8 @@ Token methods (`getTokenByPassword`, `getTokenByRefreshToken`, `exchangeToken`, 
 
 ## Gotchas
 
-- Always call `challengeAuthenticator` for an enrolled factor before `verify` (when `mfa_requirements.challenge.length > 0`), OTP included. For OOB it delivers the code. A just-enrolled factor needs no separate challenge. A `'recovery-code'` authenticator is never challenged: go straight to `verify({ factorType: 'recovery-code', recoveryCode })`.
-- Deleting a factor needs a different token from the rest of the flow. The `mfa_token` from `mfa_required` works for enroll, list, challenge and verify, but `DELETE /mfa/authenticators` rejects it. To delete, sign in with `getTokenByPassword({ username, password, audience: 'https://{yourDomain}/mfa/', scope: 'remove:authenticators' })`, complete MFA with `mfa.verify(...)`, then pass the resulting `accessToken` in the `mfaToken` field of `deleteAuthenticator`. To list and delete with that one token, request `scope: 'read:authenticators remove:authenticators'`; with `remove:authenticators` alone it can delete but not list.
+- Always call `challengeAuthenticator` for an enrolled factor before `verify` (when `mfa_requirements.challenge.length > 0`), OTP included. For OOB it delivers the code. A just-enrolled factor needs no separate challenge.
+- Deleting a factor needs a different token from the rest of the flow. The `mfa_token` from `mfa_required` works for enroll, list, challenge and verify, but `DELETE /mfa/authenticators` rejects it. To delete, sign in with `getTokenByPassword({ username, password, audience: 'https://{yourDomain}/mfa/', scope: 'remove:authenticators' })`, complete MFA with `mfa.verify(...)`, then pass the resulting `accessToken` in the `mfaToken` field of `deleteAuthenticator`.
 - Never put `mfaToken` in a URL or query string (server logs, history, `Referer`). Use `POST` for every MFA endpoint, including listing factors (design it as `POST /mfa/factors`, not `GET`), or send it as a `Bearer` header. Never log it.
 - `mfaToken` is a bearer credential: hold it only briefly in an httpOnly, Secure cookie or server-side session. Never persist `barcodeUri`, the OTP `secret`, or recovery codes; return them once in the response.
 

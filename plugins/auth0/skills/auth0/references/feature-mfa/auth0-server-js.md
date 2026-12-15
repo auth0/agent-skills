@@ -40,6 +40,6 @@ Errors: `isMfaRequiredError` (guard), `MfaListAuthenticatorsError`, `MfaEnrollme
 - First-enrollment recovery codes come from `recoveryCodes` on the enroll response, not from `verify()`. `recoveryCode` on a verify response is a replacement code, set only for `factorType: 'recovery-code'`.
 - `mfaToken` is a bearer credential: never put it in a URL or query string, never log it. Keep only `mfaToken` (and a `returnTo` target) in a short-lived httpOnly, Secure cookie or server-side session.
 - Never persist `barcodeUri`, `secret` or `recoveryCodes` in a cookie, session or store; return them once in the response.
-- `barcodeUri` is a plain `otpauth://` string; render it as a QR image locally with a QR library (e.g. `qrcode`, on the server or in the browser) rather than hand-writing an encoder. Never build a third-party QR-service URL (e.g. `api.qrserver.com`) from it, because that sends the OTP secret off-host.
+- `barcodeUri` is a plain `otpauth://` string; return it as-is. No server-side QR library is needed. Never build a third-party QR-service URL (e.g. `api.qrserver.com`) from it, because that sends the OTP secret off-host.
 
 Tenant MFA setup, the step-up protocol values (`acr_values`, `max_age=0`), `amr` claim values, and MFA error codes are SDK-independent and covered by the Auth0 agent skill's MFA reference.

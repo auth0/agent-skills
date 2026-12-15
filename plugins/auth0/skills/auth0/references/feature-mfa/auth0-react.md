@@ -49,12 +49,12 @@ Only `mfa_required` is intercepted; other token errors propagate. Don't check `a
 
 ## Flow 2 — MFA API (custom UI)
 
-Needs `useRefreshTokens`: only the refresh-token path returns an `mfa_token`. Don't set `interactiveErrorHandler="popup"` here: it intercepts `mfa_required` and opens the popup instead of throwing. `getAccessTokenSilently` throws `MfaRequiredError` (`import { MfaRequiredError } from '@auth0/auth0-react'`) with `mfa_token` and `mfa_requirements` (`.enroll` → set up a factor; `.challenge` → already enrolled). `mfa` comes from `useAuth0()`.
+Needs `useRefreshTokens`: only the refresh-token path returns an `mfa_token`. `getAccessTokenSilently` throws `MfaRequiredError` (`import { MfaRequiredError } from '@auth0/auth0-react'`) with `mfa_token` and `mfa_requirements` (`.enroll` → set up a factor; `.challenge` → already enrolled). `mfa` comes from `useAuth0()`.
 
-- `mfa.getAuthenticators(mfaToken)` → `Authenticator[]` (`{ id, authenticatorType: 'otp'|'oob'|'recovery-code', oobChannel?, active, name? }`)
+- `mfa.getAuthenticators(mfaToken)` → `Authenticator[]` (`{ id, authenticatorType: 'otp'|'oob', oobChannel?, active, name? }`)
 - `mfa.getEnrollmentFactors(mfaToken)` → `{ type }[]`
 - `mfa.enroll({ mfaToken, factorType: 'otp'|'sms'|'email'|'voice'|'push' })` → OTP: `{ barcodeUri, secret, recoveryCodes? }`; OOB: `{ oobCode }` (`phoneNumber` E.164 for sms/voice, `email` for email)
-- `mfa.challenge({ mfaToken, challengeType: 'otp'|'oob', authenticatorId })` → `{ challengeType, oobCode?, bindingMethod? }` (`oobCode` only for `'oob'`); pick the type from the authenticator's `authenticatorType`. Always challenge an enrolled `otp`/`oob` factor before verify; a just-enrolled factor verifies with its enrollment response. A `'recovery-code'` authenticator is never challenged: go straight to `verify({ mfaToken, recoveryCode })`.
+- `mfa.challenge({ mfaToken, challengeType: 'otp'|'oob', authenticatorId })` → `{ oobCode }`; pick the type from the authenticator's `authenticatorType`. Always challenge an enrolled factor before verify; a just-enrolled factor verifies with its enrollment response.
 - `mfa.verify({ mfaToken, otp })` / `({ mfaToken, oobCode, bindingCode? })` / `({ mfaToken, recoveryCode })` → token data, cached in the SDK. A recovery-code verify may return a new `recovery_code`; show it once.
 
 Errors: `MfaEnrollmentError`, `MfaChallengeError`, `MfaVerifyError` (from `@auth0/auth0-react`).
