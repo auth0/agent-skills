@@ -1,6 +1,6 @@
 # Auth0 MFA
 
-Require a second authentication factor - during login, or step-up before a sensitive action - and enforce it where it cannot be bypassed: on the tenant and on your API. For adding a first login to an app, use the `framework-*` reference instead; MFA layers on top of an existing login.
+Require a second authentication factor - during login, or step-up before a sensitive action - and enforce it where it cannot be bypassed: on the tenant and on your API. For adding a first login to an app, use the framework's quickstart instead; MFA layers on top of an existing login.
 
 ## When to use / when NOT to use
 
@@ -13,7 +13,7 @@ Require a second authentication factor - during login, or step-up before a sensi
 
 **Do NOT use this reference when:**
 
-- The task is adding the initial login/logout to an app - that is the `framework-*` reference. MFA presupposes a working login.
+- The task is adding the initial login/logout to an app - that is the framework's quickstart in the Auth0 docs. MFA presupposes a working login.
 - The request is passkeys/WebAuthn as the *primary* passwordless factor rather than a second factor - the mechanic overlaps but the framing differs; still route here for the enrollment surface, but treat passwordless login as a login concern.
 - The task is only tenant provisioning with no application behavior - defer to `tooling-*`.
 
@@ -297,12 +297,12 @@ which uses the `mfa_token` and the MFA API surface instead:
   factor/policy configuration and Action deployment (`auth0 actions ...`).
 - **SDK-side step-up trigger** - the SDK's own step-up call, its `mfa_required` handling,
   and any refresh-token requirement live in that SDK's own example (see "Example code
-  snippets"), not in a `framework-*` reference.
-- **Server-side MFA enforcement** - the API `framework-*` references (JWT validation) own
+  snippets"), not in the framework's quickstart.
+- **Server-side MFA enforcement** - the API quickstarts (JWT validation) own
   the scope/claim-check middleware; on a resource API gate the sensitive endpoint on the
   high-value scope (access tokens carry no `amr` by default), and on a web/session backend
   check the `amr` claim.
-- **First login** - if the app has no login yet, add it with the `framework-*` reference
+- **First login** - if the app has no login yet, add it from the framework's quickstart
   before layering MFA.
 
 ## References

@@ -72,7 +72,7 @@ def step4_sections(skill_md: str) -> dict:
     """
     body = skill_md.split("## Step 4", 1)[-1]
     # Don't bleed past Step 4 into any later `## ` section.
-    body = re.split(r"\n##\s", body, 1)[0]
+    body = re.split(r"\n##\s", body, maxsplit=1)[0]
     parts = SECTION_RE.split(body)
     # parts == [preamble, name1, body1, name2, body2, ...]
     sections = {}
@@ -141,6 +141,9 @@ def _conditional_enabled(line_low: str, case: dict):
     Returns True (enabled), False (disabled), or None (unmodeled -> optional:
     allowed but not required, so the check doesn't over-constrain).
     """
+    if line_low.startswith("if the framework is "):
+        slugs = re.findall(r"[a-z0-9-]+", line_low.split(":", 1)[0].split("(")[0])
+        return case.get("framework") in slugs
     if "framework detected" in line_low:
         return case.get("framework") is not None
     if "spa framework is detected" in line_low:

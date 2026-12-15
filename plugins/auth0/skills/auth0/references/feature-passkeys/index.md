@@ -1,6 +1,6 @@
 # Auth0 Passkeys
 
-Let users sign up and log in with a **passkey** (WebAuthn) instead of a password — the passkey is the *primary* credential, not a second factor. Also covers letting an already-authenticated user **add** a passkey to their account (My Account API). For adding a first password login to an app, use the `framework-*` reference; passkeys layer their own grant on top of an existing connection.
+Let users sign up and log in with a **passkey** (WebAuthn) instead of a password — the passkey is the *primary* credential, not a second factor. Also covers letting an already-authenticated user **add** a passkey to their account (My Account API). For adding a first password login to an app, use the framework's quickstart; passkeys layer their own grant on top of an existing connection.
 
 ## When to use / when NOT to use
 

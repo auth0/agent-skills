@@ -56,6 +56,20 @@ FULL_REFS = [
 
 
 class RoutingEvalTest(unittest.TestCase):
+    def test_sdk_only_framework_conditional(self):
+        step4 = ("## Step 4: x\n### integrate\n```\n"
+                 "If the framework is auth0-server-js or node-auth0 (no quickstart): "
+                 "Read references/framework-{framework}/index.md\n```\n")
+        def run(fw, refs):
+            with tempfile.TemporaryDirectory() as d:
+                skill = _make_index_group_skill(
+                    Path(d), step4, ["framework-node-auth0"],
+                    [{"id": "c", "intent": "integrate", "framework": fw,
+                      "tooling": "cli", "expect_refs": refs}])
+                return check_routing(skill)
+        self.assertEqual(run("node-auth0", ["framework-node-auth0/index.md"]), [])
+        self.assertEqual(run("react", []), [])
+
     def test_valid_case_passes(self):
         with tempfile.TemporaryDirectory() as d:
             skill = _make_index_group_skill(

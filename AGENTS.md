@@ -54,8 +54,8 @@ Key top-level docs:
 1. Read [`CONTRIBUTING.md`](./CONTRIBUTING.md). The conventions there are
    enforced and not optional.
 2. Match the patterns of the existing reference files rather than inventing new
-   structure. The naming convention (`framework-<name>`, `feature-<name>`,
-   `tooling-<name>`, `pattern-<name>`) and the router-in-`SKILL.md` layout
+   structure. The naming convention (`framework-<name>` for SDK-only references,
+   `feature-<name>`, `tooling-<name>`, `pattern-<name>`) and the router-in-`SKILL.md` layout
    exist on purpose — keep them consistent. Navigation is a **depth-3 tree**:
    every reference must be reachable from `SKILL.md`; an index-only `index.md`
    or a group leaf must not link to any other `.md`; the only allowed second hop

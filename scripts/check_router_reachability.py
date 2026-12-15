@@ -88,58 +88,6 @@ SIDEWAYS_RES = [
 SIDEWAYS_TWO_LEVEL_RE = re.compile(r"references/([a-z0-9-]+/[a-z0-9-]+\.md)")
 
 
-def _disambiguation_variant_slugs(skill_md: str) -> set:
-    """Backticked slugs in the value columns of the "Variant disambiguation"
-    table — the concrete web-app / API variants each base splits into
-    (`express`, `express-jwt`, `aspnetcore-auth`, `aspnetcore-api`, …). This is
-    the router's own statement of which slugs are real route targets, so it lets
-    us tell a base that DOES resolve to its own file (its web-app variant slug
-    equals the base, e.g. `express` → `framework-express.md`) from one that does
-    NOT (`aspnetcore` → `aspnetcore-auth`/`aspnetcore-api`, no bare file)."""
-    slugs: set = set()
-    in_table = False
-    for line in skill_md.splitlines():
-        low = line.lower()
-        if "choose api when" in low:   # the disambiguation table's header row
-            in_table = True
-            continue
-        if in_table:
-            if not TABLE_ROW_RE.match(line):
-                break                  # table ended
-            if set(line.strip()) <= set("|-: "):
-                continue               # header/body separator row
-            cells = line.strip().strip("|").split("|")
-            # Drop the first cell (the bare "Base" name); harvest backticked
-            # variant slugs from the remaining value columns.
-            for cell in cells[1:]:
-                slugs.update(SLUG_RE.findall(cell))
-    return slugs
-
-
-def _variant_base_slugs(skill_md: str) -> set:
-    """Slugs the router marks as an abstract variant base — a value cell whose
-    text carries the `(variant below)` annotation (e.g. `aspnetcore`) — that
-    truly resolve to NO `framework-<slug>/` reference. A base is only such an
-    abstract stand-in when it does NOT itself appear as a concrete variant slug
-    in the disambiguation table: `aspnetcore` splits into `aspnetcore-auth`/`-api`
-    (so `framework-aspnetcore/` never exists and must be exempt), whereas
-    `express`/`fastify`/`php`/`laravel` ARE their own web-app variant slug and
-    DO ship `framework-<base>/` — those must stay in broken-route scope so a
-    later delete/rename of the real reference is caught. Derived from the router's
-    own tables, not a hardcoded exception list, and not from file presence
-    (which would circularly re-exempt a file the moment it goes missing)."""
-    annotated: set = set()
-    for line in skill_md.splitlines():
-        if not TABLE_ROW_RE.match(line):
-            continue
-        cells = line.strip().strip("|").split("|")
-        for cell in cells[1:]:
-            if "variant below" in cell.lower():
-                annotated.update(SLUG_RE.findall(cell))
-    concrete_variants = _disambiguation_variant_slugs(skill_md)
-    return {b for b in annotated if b not in concrete_variants}
-
-
 def _router_slugs(skill_md: str) -> set:
     """The routable value-slug universe: backticked tokens found in the VALUE
     columns of the router's markdown tables. For each table row we drop the
@@ -255,18 +203,17 @@ def check_router(skill_dir: Path):
 
     # Uniform model: every reference is a directory. A routed NAME is satisfied
     # only by a group directory of that name.
+    # Framework slugs need no local dir; their quickstart is read from the docs.
     def _satisfied(name):
-        return name in group_names
+        return name in group_names or name.startswith("framework-")
 
-    variant_bases = _variant_base_slugs(skill_md)
-    exempt = {f"framework-{b}" for b in variant_bases}
 
     # STRAY flat files: the uniform model forbids any flat reference file.
     stray = sorted(f"STRAY:{f}" for f in flat_files)
 
     broken_routes = sorted(
         f"{r}/index.md" for r in routed
-        if "{" not in r and "}" not in r and r not in exempt and not _satisfied(r)
+        if "{" not in r and "}" not in r and not _satisfied(r)
     )
     unreachable = list(stray)
 
