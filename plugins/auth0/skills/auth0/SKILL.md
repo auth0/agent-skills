@@ -26,6 +26,8 @@ metadata:
 
 Detect intent → detect framework → detect tooling → load 2–3 reference files.
 
+Never print secrets to the terminal (no `cat .env`, `env | grep`, or inlining secrets into commands); refer to env var names instead.
+
 ---
 
 ## Step 1: Detect intent

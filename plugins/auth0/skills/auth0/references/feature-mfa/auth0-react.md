@@ -1,14 +1,17 @@
+---
+name: mfa
+description: Use when adding MFA or step-up to a React app built with @auth0/auth0-react — popup step-up via Universal Login, or a custom-UI MFA API flow.
+---
+
 # @auth0/auth0-react — MFA
 
-**Minimum version:** 2.14.0 for the MFA API (no-redirect) flow; 2.15.0 for popup step-up. The MFA API flow requires Early Access enablement on the tenant.
+**Minimum version:** 2.14.0 (MFA API) · 2.15.0 (popup step-up). The MFA API flow is Early Access; the tenant must be enabled.
 
-Framework-specific surface only. The shared mechanic, tenant config, `amr`/error tables, and MFA API endpoints live in the shared MFA reference — this file is the SDK's exact API.
+Default to popup step-up (Flow 1). Use the MFA API (Flow 2) only when you need a custom enroll/challenge UI.
 
-This SDK offers two independent flows; pick one:
+## Flow 1 — popup step-up (default)
 
-## Flow 1 — popup step-up (delegates the challenge to Universal Login)
-
-This SDK does **not** trigger step-up with `acr_values`/`max_age`. Set `interactiveErrorHandler="popup"` (needs `useRefreshTokens`); `getAccessTokenSilently` then opens a Universal Login popup automatically on `mfa_required` and resolves the token once MFA completes.
+This SDK does not trigger step-up with `acr_values`/`max_age`. Set `interactiveErrorHandler="popup"`. It works with or without `useRefreshTokens` when the installed `@auth0/auth0-spa-js` is 2.17.0 or later (current releases of this SDK depend on it); on spa-js 2.16 the popup fires only with `useRefreshTokens`. `getAccessTokenSilently` then opens a Universal Login popup automatically on `mfa_required` and resolves the token once MFA completes.
 
 ```tsx
 import { Auth0Provider } from '@auth0/auth0-react';
@@ -24,40 +27,41 @@ import { Auth0Provider } from '@auth0/auth0-react';
 </Auth0Provider>
 ```
 
-```tsx
-const { getAccessTokenSilently } = useAuth0();
-const token = await getAccessTokenSilently({
-  authorizationParams: { audience: 'https://api.example.com/', scope: 'read:sensitive' },
-});
-```
-
-Only `mfa_required` is intercepted; other token errors propagate. Popup failures throw `PopupOpenError`, `PopupCancelledError`, or `PopupTimeoutError` (all from `@auth0/auth0-react`).
-
-## Flow 2 — MFA API (custom UI, no redirect)
-
-`mfa` is destructured from `useAuth0()`. `getAccessTokenSilently` throws `MfaRequiredError` carrying `mfa_token` and `mfa_requirements`.
+Request the API `audience` plus the high-value `scope`, and proceed only after the call resolves:
 
 ```tsx
-import { useAuth0, MfaRequiredError } from '@auth0/auth0-react';
-const { getAccessTokenSilently, mfa } = useAuth0();
+import { useAuth0, PopupOpenError, PopupCancelledError, PopupTimeoutError } from '@auth0/auth0-react';
 
-try {
-  await getAccessTokenSilently();
-} catch (error) {
-  if (error instanceof MfaRequiredError) {
-    const mfaToken = error.mfa_token;
-    // error.mfa_requirements.enroll → set up a factor; .challenge → user already enrolled
+const { getAccessTokenSilently } = useAuth0(); // inside a component
+
+async function transferFunds() {
+  try {
+    await getAccessTokenSilently({ authorizationParams: { audience: 'https://api.example.com/', scope: 'transfer:funds' } });
+  } catch (e) {
+    if (e instanceof PopupOpenError || e instanceof PopupCancelledError || e instanceof PopupTimeoutError) return; // abort
+    throw e;
   }
+  await doTransfer(); // only after step-up succeeded
 }
 ```
 
-- **List:** `mfa.getAuthenticators(mfaToken)` → `Authenticator[]`
-  `Authenticator: { id: string, authenticatorType: 'otp'|'oob', oobChannel?: 'sms'|'voice'|'auth0'|'email', active: boolean, name?: string }`
-- **Enrollment options:** `mfa.getEnrollmentFactors(mfaToken)` → `EnrollmentFactor[]` — each has `{ type: string }` (`'otp'`, `'sms'`, `'email'`, etc.).
-- **Enroll:** `mfa.enroll({ mfaToken, factorType })` — `factorType`: `'otp'|'sms'|'email'|'voice'|'push'`. Returns:
-  - OTP → `{ barcodeUri: string, secret: string, recoveryCodes?: string[] }`
-  - OOB → `{ oobCode: string }` (`sms`/`voice` need `phoneNumber` E.164, `email` needs `email`)
-- **Challenge:** `mfa.challenge({ mfaToken, challengeType: 'oob', authenticatorId })` → `{ oobCode: string }` (delivers the OOB code); not needed for OTP.
-- **Verify:** `mfa.verify({ mfaToken, otp: string })`, `mfa.verify({ mfaToken, oobCode, bindingCode? })`, or `mfa.verify({ mfaToken, recoveryCode })` → token data (cached in SDK; later `getAccessTokenSilently()` returns them). When `recoveryCode` is used, the return value may include a new `recovery_code` — show it to the user once.
+Only `mfa_required` is intercepted; other token errors propagate. Don't check `amr` in the browser; the API enforces the scope server-side.
+
+## Flow 2 — MFA API (custom UI)
+
+Needs `useRefreshTokens`: only the refresh-token path returns an `mfa_token`. `getAccessTokenSilently` throws `MfaRequiredError` (`import { MfaRequiredError } from '@auth0/auth0-react'`) with `mfa_token` and `mfa_requirements` (`.enroll` → set up a factor; `.challenge` → already enrolled). `mfa` comes from `useAuth0()`.
+
+- `mfa.getAuthenticators(mfaToken)` → `Authenticator[]` (`{ id, authenticatorType: 'otp'|'oob', oobChannel?, active, name? }`)
+- `mfa.getEnrollmentFactors(mfaToken)` → `{ type }[]`
+- `mfa.enroll({ mfaToken, factorType: 'otp'|'sms'|'email'|'voice'|'push' })` → OTP: `{ barcodeUri, secret, recoveryCodes? }`; OOB: `{ oobCode }` (`phoneNumber` E.164 for sms/voice, `email` for email)
+- `mfa.challenge({ mfaToken, challengeType: 'otp'|'oob', authenticatorId })` → `{ oobCode }`; pick the type from the authenticator's `authenticatorType`. Always challenge an enrolled factor before verify; a just-enrolled factor verifies with its enrollment response.
+- `mfa.verify({ mfaToken, otp })` / `({ mfaToken, oobCode, bindingCode? })` / `({ mfaToken, recoveryCode })` → token data, cached in the SDK. A recovery-code verify may return a new `recovery_code`; show it once.
 
 Errors: `MfaEnrollmentError`, `MfaChallengeError`, `MfaVerifyError` (from `@auth0/auth0-react`).
+
+## Gotchas
+
+- Treat `mfa_token` as a bearer credential: never put it in a URL, never log it, keep it only in memory briefly.
+- Show `barcodeUri`, the OTP `secret` and recovery codes once; never persist them.
+
+Tenant MFA setup, the step-up protocol values (`acr_values`, `max_age=0`), `amr` claim values, and MFA error codes are SDK-independent and covered by the Auth0 agent skill's MFA reference.

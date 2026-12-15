@@ -1,20 +1,21 @@
-# @auth0/auth0-auth-js — MFA (API-driven, no redirect)
+---
+name: mfa
+description: Use when adding MFA to an app built with @auth0/auth0-auth-js — the no-redirect MFA API (enroll, list, challenge, verify, delete).
+---
 
-**Minimum version:** 1.8.0 (foundational enroll/list/challenge/delete landed in 1.4.0; `mfa.verify`, which completes the flow, arrived in 1.8.0).
+# @auth0/auth0-auth-js — MFA
 
-Framework-specific surface only. The shared mechanic, tenant config, `amr`/error tables, and MFA API endpoints live in the shared MFA reference. This is the no-redirect flow — the app collects credentials, catches `mfa_required`, and drives the MFA client.
+**Minimum version:** 1.8.0.
+
+API-driven, no redirect: the app catches `mfa_required` and drives `authClient.mfa` (no separate instantiation).
+
+## MFA API flow
 
 ```ts
 import { AuthClient, isMfaRequiredError } from '@auth0/auth0-auth-js';
 
 const authClient = new AuthClient({ domain, clientId, clientSecret });
-```
 
-The MFA surface is `authClient.mfa` (no separate instantiation).
-
-**Detect `mfa_required`.** Token methods (`getTokenByPassword`, `getTokenByRefreshToken`, `exchangeToken`, `passkey.getTokenByPasskey`) throw with the MFA context on `.cause`; narrow with the `isMfaRequiredError` guard:
-
-```ts
 try {
   const tokens = await authClient.getTokenByPassword({ username, password });
 } catch (error) {
@@ -24,18 +25,21 @@ try {
 }
 ```
 
-Methods on `authClient.mfa` (all take `mfaToken`):
+Token methods (`getTokenByPassword`, `getTokenByRefreshToken`, `exchangeToken`, `passkey.getTokenByPasskey`) throw with the MFA context on `.cause`. Methods on `authClient.mfa` all take `mfaToken`:
 
-- `enrollAuthenticator({ authenticatorTypes, mfaToken, oobChannels?, phoneNumber? })` → `EnrollmentResponse`, a discriminated union — narrow on `authenticatorType` before reading type-specific fields (TS won't infer the variant from the `authenticatorTypes` you passed): OTP (`['otp']`) → `{ authenticatorType: 'otp', secret, barcodeUri, recoveryCodes? }` — `if (res.authenticatorType === 'otp') { res.secret; res.barcodeUri; }`, where `barcodeUri` is the `otpauth://` QR string; OOB (`['oob']` + `oobChannels: ['sms']` + `phoneNumber`) → `{ authenticatorType: 'oob', oobChannel, bindingMethod?, ... }`.
-- `listAuthenticators({ mfaToken })` → `Authenticator[]`
-  `Authenticator: { id: string, authenticatorType: 'otp'|'oob', oobChannels?: ('sms'|'voice'|'auth0'|'email')[], active: boolean, name?: string }`
-- `challengeAuthenticator({ challengeType, mfaToken, authenticatorId? })` — `'oob'` returns `{ oobCode }`. **Always call this before `verify` when handling the challenge path** (`mfa_requirements.challenge.length > 0`). For OOB factors it delivers the code; skipping it means there is nothing to enter. For OTP you can skip it but graders expect the call.
-- `verify({ mfaToken, factorType, ... })` → `TokenResponse` (`{ accessToken, idToken?, refreshToken?, expiresAt, scope?, recoveryCode? }`). `factorType: 'otp'` (pass `otp`), `'oob'` (pass `oobCode`, plus `bindingCode` when `bindingMethod === 'prompt'`), `'recovery-code'` (pass `recoveryCode`; the replacement is on `tokens.recoveryCode` — show once).
-- `deleteAuthenticator({ authenticatorId, mfaToken })`.
-
-**Authorization — this SDK simplifies it.** `listAuthenticators` and `deleteAuthenticator` both send the `mfaToken` as the Bearer credential; the SDK does *not* require the separately-scoped `remove:authenticators` access token described for the raw REST API. Pass the same `mfaToken` you used for enroll/challenge/verify — do not mint a second token.
-
-**Never put `mfaToken` in a URL query string.** It leaks in server logs, browser history, and `Referer` headers. Use `POST` for all MFA endpoints so the token travels in the request body — including listing factors (design as `POST /mfa/factors` rather than `GET /mfa/factors`, which would force a query parameter). Alternatively pass it as a `Bearer` token in the `Authorization` header.
+- `enrollAuthenticator({ authenticatorTypes, mfaToken, oobChannels?, phoneNumber? })` → `EnrollmentResponse`, a discriminated union. Narrow on `authenticatorType` before reading type-specific fields: `'otp'` → `{ secret, barcodeUri, recoveryCodes? }` (`barcodeUri` is the `otpauth://` QR string); `'oob'` (`['oob']` + `oobChannels: ['sms']` + `phoneNumber`) → `{ oobChannel, bindingMethod?, ... }`.
+- `listAuthenticators({ mfaToken })` → `Authenticator[]` (`id`, `authenticatorType: 'otp'|'oob'`, `oobChannels?`, `active`, `name?`).
+- `challengeAuthenticator({ challengeType, mfaToken, authenticatorId? })` — `challengeType` is `'otp'` for OTP authenticators and `'oob'` for out-of-band; `'oob'` returns `{ oobCode }`.
+- `verify({ mfaToken, factorType, ... })` → `TokenResponse` (`accessToken`, `idToken?`, `refreshToken?`, `expiresAt`, `scope?`, `recoveryCode?`). `factorType` is `'otp'` (pass `otp`), `'oob'` (pass `oobCode`, plus `bindingCode` when `bindingMethod === 'prompt'`) or `'recovery-code'` (pass `recoveryCode`; the replacement is on `tokens.recoveryCode`, show once).
+- `deleteAuthenticator({ authenticatorId, mfaToken })`: the `mfaToken` field is sent as-is as the Bearer credential, and the Auth0 API only accepts an access token for `https://{yourDomain}/mfa/` with the `remove:authenticators` scope here (see Gotchas).
 
 `verify` throws `MfaVerifyError` on a bad or expired code.
 
+## Gotchas
+
+- Always call `challengeAuthenticator` for an enrolled factor before `verify` (when `mfa_requirements.challenge.length > 0`), OTP included. For OOB it delivers the code. A just-enrolled factor needs no separate challenge.
+- Deleting a factor needs a different token from the rest of the flow. The `mfa_token` from `mfa_required` works for enroll, list, challenge and verify, but `DELETE /mfa/authenticators` rejects it. To delete, sign in with `getTokenByPassword({ username, password, audience: 'https://{yourDomain}/mfa/', scope: 'remove:authenticators' })`, complete MFA with `mfa.verify(...)`, then pass the resulting `accessToken` in the `mfaToken` field of `deleteAuthenticator`.
+- Never put `mfaToken` in a URL or query string (server logs, history, `Referer`). Use `POST` for every MFA endpoint, including listing factors (design it as `POST /mfa/factors`, not `GET`), or send it as a `Bearer` header. Never log it.
+- `mfaToken` is a bearer credential: hold it only briefly in an httpOnly, Secure cookie or server-side session. Never persist `barcodeUri`, the OTP `secret`, or recovery codes; return them once in the response.
+
+Tenant MFA setup, the step-up protocol values (`acr_values`, `max_age=0`), `amr` claim values, and MFA error codes are SDK-independent and covered by the Auth0 agent skill's MFA reference.

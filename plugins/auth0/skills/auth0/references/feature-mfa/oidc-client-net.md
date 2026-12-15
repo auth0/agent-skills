@@ -1,12 +1,19 @@
-# Auth0.OidcClient (.NET native/desktop) — MFA (client-initiated step-up)
+---
+name: mfa
+description: Use when adding MFA step-up to a .NET native or desktop app built with Auth0.OidcClient — passing acr_values to LoginAsync and verifying the result.
+---
+
+# Auth0.OidcClient (.NET native/desktop) — MFA
 
 **Minimum version:** `Auth0.OidcClient.WPF` 4.4.0 (the `Auth0.OidcClient.*` family — WPF/WinForms/Android/iOS).
 
-Framework-specific surface only. The shared mechanic, tenant config, `amr`/error tables, and MFA API endpoints live in the shared MFA reference. This is a **native client**: it drives step-up through Universal Login by passing `acr_values` on the login request, then verifies the result from the returned token.
+This is a **native client**: it drives step-up through Universal Login by passing `acr_values` on the login request, then verifies the result from the returned token.
 
 There is no MFA-specific method — do **not** invent `LoginWithMfaAsync` / `RequestMfaAsync` or an `Auth0.OidcClient.Mfa` package. Step-up is requested through the extra authorization parameters passed to `LoginAsync`. Do not drop down to the raw `IdentityModel.OidcClient`, and do not use the ASP.NET web-app SDK `Auth0.AspNetCore.Authentication` — this is a desktop app.
 
-Extra authorization parameters are passed as an **anonymous object** to `LoginAsync` (the same shape the scaffold already uses for `audience`). To force step-up, add `acr_values` (the PAPE multi-factor policy) and `max_age = "0"` for a fresh challenge, then read the `acr`/`amr` claim off `LoginResult.User` (a `ClaimsPrincipal`) and only transfer when MFA is confirmed:
+## Step-up
+
+Extra authorization parameters are passed as an **anonymous object** to `LoginAsync` (the same shape used for `audience`). To force step-up, add `acr_values` (the PAPE multi-factor policy) and `max_age = "0"` for a fresh challenge, then read the `acr`/`amr` claim off `LoginResult.User` (a `ClaimsPrincipal`) and only transfer when MFA is confirmed:
 
 ```csharp
 private const string MfaAcr = "http://schemas.openid.net/pape/policies/2007/06/multi-factor";
@@ -42,3 +49,5 @@ private async void TransferButton_Click(object sender, RoutedEventArgs e)
 ```
 
 Leave the ordinary **Login** button as a plain `LoginAsync(new { audience = _audience })` — apply the step-up parameters and the `acr`/`amr` check **only** on the Transfer action. `acr_values` is a field of the extra-parameters object, not a named/positional argument on `LoginAsync`; don't hand-build an `/authorize` URL. Read `Domain`, `ClientId`, and `Audience` from the `Auth0` section of `appsettings.json`, never hardcoded in source.
+
+Tenant MFA setup, the step-up protocol values (`acr_values`, `max_age=0`), `amr` claim values, and MFA error codes are SDK-independent and covered by the Auth0 agent skill's MFA reference.
