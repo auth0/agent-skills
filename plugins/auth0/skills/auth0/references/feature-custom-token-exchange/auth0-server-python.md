@@ -1,68 +1,33 @@
+---
+name: custom-token-exchange
+description: Use when adding Custom Token Exchange (exchanging an external or legacy token for Auth0 tokens) to an app built with auth0-server-python — exchanging a partner token and establishing a session, or exchanging without a session.
+---
+
 # auth0-server-python — Custom Token Exchange
 
-**Minimum version:** 1.0.0b8 (`custom_token_exchange` / `login_with_custom_token_exchange` on `ServerClient`).
+**Minimum version:** 1.0.0b8.
 
-Framework-specific surface only. The protocol shape, token-type rules, security invariants, tenant
-config, and common mistakes live in the shared Custom Token Exchange reference. This is a
-**server-only, async** SDK. Options are passed as Pydantic objects (`CustomTokenExchangeOptions` /
-`LoginWithCustomTokenExchangeOptions`), fields **snake_case**.
-
-## Exchange without a session
-
-`custom_token_exchange` returns the tokens and creates no session:
-
-```python
-from auth0_server_python.auth_server.server_client import ServerClient
-from auth0_server_python.auth_types import CustomTokenExchangeOptions
-
-auth0 = ServerClient(
-    domain="<AUTH0_DOMAIN>",
-    client_id="<AUTH0_CLIENT_ID>",
-    client_secret="<AUTH0_CLIENT_SECRET>",
-    secret="<AUTH0_SECRET>",
-)
-
-response = await auth0.custom_token_exchange(
-    CustomTokenExchangeOptions(
-        subject_token="custom-token-from-external-system",
-        subject_token_type="urn:acme:legacy-token",  # non-reserved URI
-        audience="https://api.example.com",
-        scope="read:data write:data",
-    )
-)
-print(response.access_token)
-```
-
-## Exchange and establish a session
-
-`login_with_custom_token_exchange` additionally writes the session (pass the framework's
-`store_options`):
+Server-only and async. `login_with_custom_token_exchange` exchanges the token and writes the session; `custom_token_exchange` returns the tokens with no session.
 
 ```python
 from auth0_server_python.auth_types import LoginWithCustomTokenExchangeOptions
 
-result = await auth0.login_with_custom_token_exchange(
-    LoginWithCustomTokenExchangeOptions(
-        subject_token="custom-token-from-external-system",
-        subject_token_type="urn:acme:legacy-token",
-        audience="https://api.example.com",
-    ),
-    store_options={"request": request, "response": response},
-)
-user = result.state_data["user"]
+# `auth0` is the app's ServerClient
+async def sign_in_with_partner_token(partner_token: str, request, response):
+    result = await auth0.login_with_custom_token_exchange(
+        LoginWithCustomTokenExchangeOptions(
+            subject_token=partner_token,                 # raw token
+            subject_token_type="urn:acme:legacy-token",
+            audience="https://api.example.com",
+        ),
+        store_options={"request": request, "response": response},
+    )
+    return result.state_data["user"]
+# Tokens only, no session: await auth0.custom_token_exchange(CustomTokenExchangeOptions(...))
 ```
 
-Options fields: `subject_token`, `subject_token_type` (required); `audience`, `scope`,
-`organization`, `authorization_params` (optional). Errors: `CustomTokenExchangeError` with
-`CustomTokenExchangeErrorCode` (`INVALID_TOKEN_FORMAT`, `TOKEN_EXCHANGE_FAILED`, `INVALID_RESPONSE`).
+## Gotchas
 
-## Security
+- Read the subject token from the request body or `Authorization` header, never the URL query string; query strings end up in access logs.
 
-The `client_secret` loads from the environment and stays server-side, never a source literal. The
-`subject_token` is transport-only — pass the **raw** token; the SDK rejects a `"Bearer "` prefix. Do
-not log or persist it. Never hand-build the `/oauth/token` POST.
-
-These names and options are accurate for auth0-server-python 1.0.0b8+; do not grep site-packages or
-web-search to re-verify.
-
-Example: https://github.com/auth0/auth0-server-python/blob/7694b8c4211b72b6c48787c0837280d5388e0c3f/examples/CustomTokenExchange.md
+Tenant setup (client enablement, the Custom Token Exchange Action and profile), `subject_token_type` rules, and CTE error codes are SDK-independent and covered by the Auth0 agent skill's Custom Token Exchange reference.
