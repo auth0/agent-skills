@@ -1,68 +1,35 @@
+---
+name: passkeys
+description: Use when adding passkey sign-up/sign-in to an app built with @auth0/auth0-react — in-app passkey buttons via the useAuth0 passkey API, or hosted Universal Login passkeys.
+---
+
 # @auth0/auth0-react — Passkeys
 
-**Minimum version:** `2.18.0` (the `passkey` API on the `useAuth0()` hook).
+**Minimum version:** 2.18.0 (`passkey.continueSignup` for identifier verification: 2.29.0).
 
-Framework-specific surface only. The shared 3-step mechanic, the tenant configuration (custom domain + passkey grant + connection auth method), the feature-level protocol symbols, and the MFA-interplay error semantics live in `feature-passkeys/index.md` — do not restate them here.
-
-`auth0-react` is **high-level**: `passkey.signup()` / `passkey.login()` run the WebAuthn challenge, the browser ceremony, and the token exchange in one call, then update the hook's auth state.
-
-## Prerequisites (app-side)
-
-Passkey login creates no session cookie, so `Auth0Provider` **must** use refresh tokens or the next `getAccessTokenSilently()` fails `login_required`:
+With Universal Login passkeys enabled on the connection, the existing `loginWithRedirect` needs no change. For passkey sign-up/sign-in inside the app's own UI, use `passkey.signup` / `passkey.login`.
 
 ```tsx
+import { Auth0Provider, useAuth0 } from '@auth0/auth0-react';
+
 <Auth0Provider
-  domain="{yourCustomDomain}"        // custom domain, not *.auth0.com
-  clientId="{yourClientId}"
+  domain="YOUR_CUSTOM_DOMAIN"
+  clientId="YOUR_CLIENT_ID"
   authorizationParams={{ redirect_uri: window.location.origin }}
-  useRefreshTokens={true}            // required — enable Refresh Token Rotation on the tenant
+  useRefreshTokens
 >
   <App />
 </Auth0Provider>
-```
 
-## Signup
-
-```tsx
-import { useAuth0 } from "@auth0/auth0-react";
-
-const { passkey, isAuthenticated } = useAuth0();
-
-const tokens = await passkey.signup({
-  email: "user@example.com",       // identifier; matches the connection's Attributes config
-  name: "Jane Doe",                // optional profile fields
-  // scope, audience, organization optionally
-});
-// on resolve the user is authenticated; isAuthenticated flips to true
-```
-
-`passkey.signup(options)` runs the signup challenge, `navigator.credentials.create()`, and the token exchange. It resolves to a `TokenEndpointResponse` (the SDK also stores the tokens).
-
-## Login
-
-```tsx
+// in a component
 const { passkey } = useAuth0();
-
-await passkey.login({
-  // realm, organization, scope, audience all optional
-});
-// on resolve the user is authenticated
+const signUp = () => passkey.signup({ email }); // new user: challenge + navigator.credentials.create() + token exchange
+const logIn = () => passkey.login();            // returning user; isAuthenticated/user update on resolve
 ```
 
-`passkey.login(options)` runs the login challenge, `navigator.credentials.get()`, and the token exchange; it also resolves to a `TokenEndpointResponse`.
+## Gotchas
 
-## Error classes
+- `useRefreshTokens` is required, and Refresh Token Rotation must be on for the application. A passkey login sets no Auth0 session cookie, so without it `getAccessTokenSilently()` fails with `login_required` or returns another session's user.
+- With identifier verification enabled on the connection, `passkey.signup()` throws `PasskeyVerificationRequiredError` (`error.verificationRequired`). Collect the codes and call `passkey.continueSignup({ email: code })` (2.29.0+).
 
-Import from `@auth0/auth0-react`:
-
-- `PasskeyError` — base passkey error.
-- `PasskeyRegisterError` — the signup/registration ceremony failed (user cancelled, no authenticator, rpId mismatch).
-- `PasskeyChallengeError` — the challenge request failed.
-- `PasskeyGetTokenError` — the token exchange on the passkey grant failed.
-- `MfaRequiredError` — a real, importable class (not just an `mfa_required` string): the tenant requires a second factor after the passkey. Read `err.mfa_token` and continue with the MFA flow (see the hub's MFA-interplay section, then `feature-mfa`).
-
-## SDK-specific gotchas
-
-- `useRefreshTokens` is mandatory — without it the passkey session cannot be silently refreshed.
-- The `domain` must be the verified custom domain; a `*.auth0.com` domain cannot be the WebAuthn relying party.
-- `passkey.signup`/`passkey.login` throw on user cancellation — wrap in try/catch and offer a retry rather than treating cancellation as a hard failure.
+Tenant passkey setup (custom domain, passkey grant, connection settings, device settings), the shared protocol and the My Account enrollment prerequisites are SDK-independent and covered by the Auth0 agent skill's passkeys reference.

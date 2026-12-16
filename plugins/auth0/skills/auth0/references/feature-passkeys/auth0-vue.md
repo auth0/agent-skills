@@ -1,76 +1,32 @@
+---
+name: passkeys
+description: Use when adding passkey sign-up/sign-in to an app built with @auth0/auth0-vue — in-app passkey buttons via the useAuth0 passkey API, or hosted Universal Login passkeys.
+---
+
 # @auth0/auth0-vue — Passkeys
 
-**Minimum version:** `2.8.0` (the `passkey` API on the `useAuth0()` composable).
+**Minimum version:** 2.8.0 (`passkey.continueSignup` for identifier verification: 2.12.0).
 
-Framework-specific surface only. The shared 3-step mechanic, the tenant configuration (custom domain + passkey grant + connection auth method), the feature-level protocol symbols, and the MFA-interplay error semantics live in `feature-passkeys/index.md` — do not restate them here.
-
-`auth0-vue` is **high-level**: `passkey.signup()` / `passkey.login()` run the challenge, the browser ceremony, and the token exchange in one call, then update reactive auth state.
-
-## Prerequisites (app-side)
-
-Passkey login creates no session cookie, so the plugin **must** use refresh tokens:
+With Universal Login passkeys enabled on the connection, the existing `loginWithRedirect` needs no change. For passkey sign-up/sign-in inside the app's own UI, use `passkey.signup` / `passkey.login`.
 
 ```ts
-import { createAuth0 } from "@auth0/auth0-vue";
+import { createAuth0, useAuth0 } from '@auth0/auth0-vue';
 
-app.use(
-  createAuth0({
-    domain: "{yourCustomDomain}",     // custom domain, not *.auth0.com
-    clientId: "{yourClientId}",
-    authorizationParams: { redirect_uri: window.location.origin },
-    useRefreshTokens: true,           // required — enable Refresh Token Rotation on the tenant
-  })
-);
-```
+app.use(createAuth0({
+  domain: 'YOUR_CUSTOM_DOMAIN',
+  clientId: 'YOUR_CLIENT_ID',
+  authorizationParams: { redirect_uri: window.location.origin },
+  useRefreshTokens: true,
+}));
 
-## Signup
-
-```vue
-<script setup lang="ts">
-import { useAuth0 } from "@auth0/auth0-vue";
-
-const { passkey, isAuthenticated } = useAuth0();
-
-async function signUp() {
-  await passkey.signup({
-    email: "user@example.com",
-    name: "Jane Doe",
-    // scope, audience, organization optionally
-  });
-}
-</script>
-```
-
-`passkey.signup(options)` resolves to a `TokenEndpointResponse`; on resolve `isAuthenticated` becomes `true` and tokens are stored.
-
-## Login
-
-```vue
-<script setup lang="ts">
+// in <script setup>
 const { passkey } = useAuth0();
-
-async function logIn() {
-  await passkey.login({
-    // realm, organization, scope, audience optional
-  });
-}
-</script>
+const signUp = () => passkey.signup({ email }); // or: passkey.login()
 ```
 
-`passkey.login(options)` also resolves to a `TokenEndpointResponse`.
+## Gotchas
 
-## Error classes
+- `useRefreshTokens: true` is required, and Refresh Token Rotation must be on for the application. A passkey login sets no Auth0 session cookie, so without it `getAccessTokenSilently()` fails with `login_required` or returns another session's user.
+- With identifier verification enabled on the connection, `passkey.signup()` throws `PasskeyVerificationRequiredError`. Call `passkey.continueSignup({ email: code })` (2.12.0+).
 
-Import from `@auth0/auth0-vue`:
-
-- `PasskeyError` — base passkey error.
-- `PasskeyRegisterError` — signup/registration ceremony failed.
-- `PasskeyChallengeError` — the challenge request failed.
-- `PasskeyGetTokenError` — the token exchange on the passkey grant failed.
-- `MfaRequiredError` — the tenant requires a second factor after the passkey; continue with the MFA flow (see the hub, then `feature-mfa`).
-
-## SDK-specific gotchas
-
-- `useRefreshTokens: true` is mandatory.
-- The `domain` must be the verified custom domain.
-- `passkey.*` reject on user cancellation — catch and offer a retry.
+Tenant passkey setup (custom domain, passkey grant, connection settings, device settings), the shared protocol and the My Account enrollment prerequisites are SDK-independent and covered by the Auth0 agent skill's passkeys reference.
