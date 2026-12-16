@@ -1,62 +1,36 @@
+---
+name: organizations
+description: Use when adding Auth0 Organizations to an Android app built with Auth0.Android — org login, accepting invitation links, and reading org_id.
+---
+
 # Auth0.Android — Organizations
 
-**Minimum version:** organizations has been supported since 2.1.0; this reference documents the current 2.x–4.x API, so target 2.9.0.
+**Minimum version:** 3.0.0 for the API below (`withOrganization` and `withInvitationUrl` exist since 2.1.0).
 
-Framework-specific surface only. The protocol shape, invitation flow, `org_id`-reading
-guidance, tenant config, and common mistakes live in the shared Organizations reference. Org
-login goes through the `WebAuthProvider` builder. There is no dedicated org accessor on
-`Credentials`; there is **no `useOrganization` hook** (that is the React SDK).
-
-## Org-scoped login
-
-Chain `.withOrganization(_)` onto `WebAuthProvider.login(account)` — do **not** hand-append an
-`organization` query parameter to a URL. The removed `WebAuthProvider.init` entry point is gone;
-use `.login(account)`:
+Org login and invitations both go through the `WebAuthProvider` builder.
 
 ```kotlin
-WebAuthProvider
-    .login(account)
-    .withOrganization("org_barkbook_acme")
+val account = Auth0.getInstance(context) // reads com_auth0_client_id / com_auth0_domain from strings.xml
+
+WebAuthProvider.login(account)
+    .withOrganization("org_abc123")
     .start(context, callback)
+
+// invitation: the https link that opened the app (App Link on your Application Login URI)
+intent?.data?.let { uri ->
+    WebAuthProvider.login(account)
+        .withInvitationUrl(uri.toString())
+        .start(context, callback)
+}
+
+// in onSuccess(credentials)
+val orgId = credentials.user.getExtraInfo()["org_id"] as? String
 ```
 
-## Accepting an invitation
+## Gotchas
 
-Pass the **inbound invitation URL as-is** to `.withInvitationUrl(_)`; the SDK extracts its
-`organization` and `invitation` params. Do not reject an invite whose org differs from your
-default:
+- Invitation links arrive on your Application Login URI host (https). Register an App Link intent-filter for that host and path, not for the Auth0 domain, and don't drop links whose host isn't the tenant domain.
+- Read `org_id` from `credentials.user.getExtraInfo()`, not by Base64-decoding the ID token.
+- Keep the domain and client ID in `strings.xml`; don't copy them into Kotlin constants or rewrite `com_auth0_domain`.
 
-```kotlin
-WebAuthProvider
-    .login(account)
-    .withInvitationUrl(invitationUrl) // the full deep link the app was opened with
-    .start(context, callback)
-```
-
-## Reading the organization back
-
-`org_id` is a claim on the ID token. Decode `credentials.idToken` with the
-`com.auth0.android:jwtdecode` library, or read it off `credentials.user.getExtraInfo()` — never
-hand-split the token:
-
-```kotlin
-import com.auth0.android.jwt.JWT
-
-val orgId = JWT(credentials.idToken).getClaim("org_id").asString()
-// or: credentials.user.getExtraInfo()["org_id"]
-```
-
-## Security
-
-Public mobile client: **no `client_secret`**. Let `SecureCredentialsManager` (or
-`CredentialsManager`) store tokens; do not persist access/ID/refresh tokens by hand in plain
-`SharedPreferences`. Storing app state such as a pending organization is fine. Do not add
-`auth0-java` (that is a server-side SDK).
-
-**NEVER put the Auth0 client ID or domain in a `.kt` file** - not as a string literal, a constant,
-or a `BuildConfig` default. They belong in `res/values/strings.xml` (e.g.
-`R.string.com_auth0_domain` / `R.string.com_auth0_client_id`) and are read from there via
-`Auth0.getInstance(context)` or resource lookups.
-
-All method names above are accurate for Auth0.Android 2.x/3.x — do not read the SDK source to
-re-verify them.
+Tenant setup (application organization settings, connections, invitation prerequisites), the invitation link format, and `org_id`/`org_name` token semantics are SDK-independent and covered by the Auth0 agent skill's Organizations reference.

@@ -28,6 +28,8 @@ Detect intent → detect framework → detect tooling → load 2–3 reference f
 
 Never print secrets to the terminal (no `cat .env`, `env | grep`, or inlining secrets into commands); refer to env var names instead.
 
+Never hard-code a literal fallback for the Auth0 domain, client ID, audience, or secrets (for example `process.env.AUTH0_DOMAIN || 'dev-…'`); read them from configuration and fail if missing.
+
 ---
 
 ## Step 1: Detect intent

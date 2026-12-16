@@ -1,44 +1,26 @@
+---
+name: organizations
+description: Use when adding Auth0 Organizations to a React Native app built with react-native-auth0 — org login, accepting invitation links, and reading org_id.
+---
+
 # react-native-auth0 — Organizations
 
-**Minimum version:** organizations has been supported since 2.8.0; this reference documents the current 5.x API (`authorize`, `useAuth0`, `invitationUrl`), so target 5.0.0.
-
-Framework-specific surface only. The protocol shape, invitation flow, `org_id`-reading
-guidance, tenant config, and common mistakes live in the shared Organizations reference. This is
-a public mobile client — org login goes through `webAuth.authorize`.
-
-## Org-scoped login
-
-Pass a dedicated **`organization`** option to `authorize`:
+**Minimum version:** 3.0.0 for the `useAuth0()` API below (`organization` and `invitationUrl` exist since 2.8.0).
 
 ```js
-const { authorize } = useAuth0();
-await authorize({ organization: 'org_barkbook_acme' });
-```
+const { authorize, user } = useAuth0();
 
-## Accepting an invitation
+await authorize({ organization: 'org_abc123' });
 
-The invite link carries `invitation` + `organization`. Pass the **whole inbound URL** as
-`invitationUrl` — the SDK extracts both params itself; do not hand-parse them:
+// invitation: pass the whole inbound https link (Linking.getInitialURL() / 'url' event)
+await authorize({ invitationUrl: url });
 
-```js
-await authorize({ invitationUrl: 'https://myapp.com/login?invitation=inv123&organization=org_barkbook_acme' });
-```
-
-Forward the invite's own URL as-is; do not substitute your configured default org.
-
-## Reading the organization back
-
-`org_id` is on the ID token. Read it off the decoded user from the hook — no manual decode:
-
-```js
-const { user } = useAuth0(); // decoded ID-token claims
 const orgId = user?.org_id;
 ```
 
-## Security
+## Gotchas
 
-Public mobile client: **no `client_secret`**. Let the SDK's credentials manager store tokens;
-do not persist raw tokens by hand.
+- Pass the inbound link unchanged as `invitationUrl` and nothing else for that login. Don't filter it by the Auth0 domain. Don't add your default `organization`: on iOS the ID token is then validated against it and invites to other orgs fail.
+- Invite links are https: register an Android App Link and an iOS Universal Link for the Application Login URI host, or the app never receives them.
 
-All option and method names above are accurate for react-native-auth0 5.x — do not grep
-`node_modules` or read `.d.ts` files to re-verify them.
+Tenant setup (application organization settings, connections, invitation prerequisites), the invitation link format, and `org_id`/`org_name` token semantics are SDK-independent and covered by the Auth0 agent skill's Organizations reference.
