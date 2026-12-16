@@ -52,6 +52,7 @@ export async function signOut() { // SDK-authenticated user
 - There is no `startEnterpriseLogin` in this SDK. `isFederatedDomain` is a package export, not a client method, and resolves `false` on failure: treat `false` as "use the existing login".
 - Plain spa-js does not process the callback itself: call `handleRedirectCallback()` on the `redirect_uri` load.
 - Tokens live in memory. After the callback, render the signed-in view in the same page load or route client-side; a full page navigation (`location.assign`, `href`, a plain link) empties the cache. Don't switch to `cacheLocation: 'localstorage'` to work around it.
+- Every existing guard or protected view must also accept the SDK user (`await auth0.isAuthenticated()`, then `getUser()`), not only the app's own session.
 - No refresh token is issued, so `getTokenSilently` cannot renew an expired access token: send the user through login again.
 - `logout` needs `logoutParams.federated: true`; the SDK default is not federated.
 
