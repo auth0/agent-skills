@@ -28,6 +28,8 @@ Detect intent → detect framework → detect tooling → load 2–3 reference f
 
 Never put a secret value in the terminal: no `cat .env*`, `env | grep`, or a secret typed into a command (including a `grep` or `node -e` check that compares a secret's value). Refer to env var names instead, and check a `.env` file by key names only.
 
+Never hard-code a literal fallback for the Auth0 domain, client ID, audience, or secrets (for example `process.env.AUTH0_DOMAIN || 'dev-…'`); read them from configuration and fail if missing.
+
 ---
 
 ## Step 1: Detect intent
