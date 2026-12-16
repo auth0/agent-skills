@@ -49,7 +49,7 @@ Sign-in returns an `mfa_required` error carrying an `mfa_token`. Each step is a 
    - *No factor yet* -> associate (enroll). OTP returns a `barcode_uri` to render as QR; out-of-band (SMS/voice/email/push) returns an `oob_code`. Verify a just-enrolled factor with the enrollment response; no extra challenge. Recovery codes are returned only on first enrollment.
    - *Already enrolled* -> **always challenge** the existing authenticator before verify, OTP included. OOB needs the challenge to deliver the code; OTP is challenged too for one uniform flow.
 3. **Verify to finish**, always with the `mfa_token`: `otp` for OTP codes; the `oob_code` (plus `binding_code` when needed) for out-of-band; `recovery_code` via its own recovery-code grant. Success returns tokens like an ordinary sign-in.
-4. **Self-service management.** List and remove factors via the MFA client, not the Management API. **Removal needs a post-MFA access token** (`https://{yourDomain}/mfa/` audience + `remove:authenticators` scope); the `mfa_token` alone does not authorize `DELETE`.
+4. **Self-service management.** List and remove factors via the MFA client, not the Management API. **Removal needs a post-MFA access token** (`https://{yourDomain}/mfa/` audience + `remove:authenticators` scope); the `mfa_token` alone does not authorize `DELETE`. Listing with that same access token also needs `read:authenticators`.
 
 ### MFA token handling (every backend SDK)
 
