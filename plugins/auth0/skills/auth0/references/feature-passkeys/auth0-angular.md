@@ -1,82 +1,37 @@
+---
+name: passkeys
+description: Use when adding passkey sign-up/sign-in to an app built with @auth0/auth0-angular — in-app passkey buttons via the AuthService passkey API, or hosted Universal Login passkeys.
+---
+
 # @auth0/auth0-angular — Passkeys
 
-**Minimum version:** `2.10.0` (the `passkey` API on `AuthService`).
+**Minimum version:** 2.10.0 (`passkey.continueSignup` for identifier verification: 2.14.0).
 
-Framework-specific surface only. The shared 3-step mechanic, the tenant configuration (custom domain + passkey grant + connection auth method), the feature-level protocol symbols, and the MFA-interplay error semantics live in `feature-passkeys/index.md` — do not restate them here.
-
-`auth0-angular` is **high-level**: `AuthService.passkey.signup()` / `.login()` run the challenge, the browser ceremony, and the token exchange, then update the observable auth state. Both return `Observable<TokenEndpointResponse>`.
-
-## Prerequisites (app-side)
-
-Passkey login creates no session cookie, so `provideAuth0` **must** enable refresh tokens:
+With Universal Login passkeys enabled on the connection, the existing `loginWithRedirect` needs no change. For passkey sign-up/sign-in inside the app's own UI, use `AuthService.passkey.signup` / `passkey.login`.
 
 ```ts
-import { provideAuth0 } from "@auth0/auth0-angular";
+import { bootstrapApplication } from '@angular/platform-browser';
+import { provideAuth0, AuthService } from '@auth0/auth0-angular';
 
 bootstrapApplication(AppComponent, {
   providers: [
     provideAuth0({
-      domain: "{yourCustomDomain}",   // custom domain, not *.auth0.com
-      clientId: "{yourClientId}",
+      domain: 'YOUR_CUSTOM_DOMAIN',
+      clientId: 'YOUR_CLIENT_ID',
       authorizationParams: { redirect_uri: window.location.origin },
-      useRefreshTokens: true,         // required — enable Refresh Token Rotation on the tenant
+      useRefreshTokens: true,
     }),
   ],
 });
+
+// in a component/service with `private auth: AuthService`
+this.auth.passkey.signup({ email }).subscribe();  // or: this.auth.passkey.login().subscribe();
 ```
 
-## Signup
+## Gotchas
 
-```ts
-import { AuthService } from "@auth0/auth0-angular";
+- `useRefreshTokens: true` is required, and Refresh Token Rotation must be on for the application. A passkey login sets no Auth0 session cookie, so without it silent token calls fail with `login_required` or return another session's user.
+- The passkey methods return cold observables: nothing runs until you subscribe.
+- With identifier verification enabled on the connection, `passkey.signup()` errors with `PasskeyVerificationRequiredError`. Call `passkey.continueSignup({ email: code }).subscribe()` (2.14.0+).
 
-constructor(private auth: AuthService) {}
-
-signUp() {
-  this.auth.passkey
-    .signup({
-      email: "user@example.com",
-      name: "Jane Doe",
-      // scope, audience, organization optionally
-    })
-    .subscribe((tokens) => {
-      // authenticated; tokens: TokenEndpointResponse
-    });
-}
-```
-
-`passkey.signup(options)` returns `Observable<TokenEndpointResponse>`.
-
-## Login
-
-```ts
-logIn() {
-  this.auth.passkey
-    .login({
-      // realm, organization, scope, audience optional
-    })
-    .subscribe((tokens) => {
-      // authenticated
-    });
-}
-```
-
-`passkey.login(options)` returns `Observable<TokenEndpointResponse>`.
-
-## Error classes
-
-Emitted on the observable's error channel (import from `@auth0/auth0-angular`):
-
-- `PasskeyError` — base passkey error.
-- `PasskeyRegisterError` — signup/registration ceremony failed.
-- `PasskeyChallengeError` — the challenge request failed.
-- `PasskeyGetTokenError` — the token exchange on the passkey grant failed.
-- `MfaRequiredError` — a real, importable class: the tenant requires a second factor. Branch with `if (err instanceof MfaRequiredError)`, read `err.mfa_token`, and continue with the MFA flow (see the hub, then `feature-mfa`).
-
-Documented `@throws`: signup → `PasskeyRegisterError`, `PasskeyGetTokenError`, `PasskeyError`; login → `PasskeyChallengeError`, `PasskeyGetTokenError`, `PasskeyError` (plus `MfaRequiredError` on step-up).
-
-## SDK-specific gotchas
-
-- Subscribe (or use `firstValueFrom`) — the passkey observables are cold; nothing runs until subscribed.
-- `useRefreshTokens: true` is mandatory.
-- The `domain` must be the verified custom domain.
+Tenant passkey setup (custom domain, passkey grant, connection settings, device settings), the shared protocol and the My Account enrollment prerequisites are SDK-independent and covered by the Auth0 agent skill's passkeys reference.
