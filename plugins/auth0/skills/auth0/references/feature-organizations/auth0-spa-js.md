@@ -7,20 +7,24 @@ description: Use when adding Auth0 Organizations to a browser SPA built with @au
 
 **Minimum version:** 2.0.0.
 
-Pass `organization` and `invitation` inside `authorizationParams`; the invitation route forwards the link's own `organization`.
+Pass `organization` and `invitation` inside `authorizationParams`; the invitation route forwards the link's own `organization`. Login and callback are separate page loads, so they are separate code paths.
+
+Login route (the invitation link's login route or a login button). It redirects away, so nothing after it runs on this page load, and it must not run on the callback page:
 
 ```js
 const auth0 = await createAuth0Client({ domain, clientId, authorizationParams: { redirect_uri: window.location.origin } });
 
-// login route (starts the redirect; nothing after it runs on this page load)
 const params = new URLSearchParams(window.location.search);
 const invitation = params.get('invitation');
 const organization = params.get('organization');
 await auth0.loginWithRedirect({
   authorizationParams: invitation && organization ? { organization, invitation } : { organization: 'org_abc123' },
 });
+```
 
-// redirect_uri page, when Auth0 returns with ?code=&state= (the app's existing callback handling)
+Callback page (the `redirect_uri`, when Auth0 returns with `?code=&state=`). This is the app's existing callback handling and never calls `loginWithRedirect`:
+
+```js
 await auth0.handleRedirectCallback();
 const orgId = (await auth0.getUser())?.org_id;
 ```
