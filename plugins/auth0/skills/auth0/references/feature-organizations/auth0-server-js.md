@@ -22,8 +22,9 @@ try {
   await serverClient.completeInteractiveLogin(callbackUrl /* URL */, storeOptions);
 } catch (e) {
   if (!(e instanceof OrganizationValidationError)) throw e;
-  // org claim mismatch: no session was created
+  // org claim mismatch: no session was saved. Reject and return; getUser() would still return any earlier session
 }
+// getUser() reads the request's session, so on the callback request it can't see the new one. Read it on a later request.
 const orgId = (await serverClient.getUser(storeOptions))?.org_id;
 ```
 

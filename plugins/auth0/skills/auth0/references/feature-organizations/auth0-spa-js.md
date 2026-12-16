@@ -12,6 +12,7 @@ Pass `organization` and `invitation` inside `authorizationParams`; the invitatio
 ```js
 const auth0 = await createAuth0Client({ domain, clientId, authorizationParams: { redirect_uri: window.location.origin } });
 
+// login route (starts the redirect; nothing after it runs on this page load)
 const params = new URLSearchParams(window.location.search);
 const invitation = params.get('invitation');
 const organization = params.get('organization');
@@ -19,6 +20,8 @@ await auth0.loginWithRedirect({
   authorizationParams: invitation && organization ? { organization, invitation } : { organization: 'org_abc123' },
 });
 
+// redirect_uri page, when Auth0 returns with ?code=&state= (the app's existing callback handling)
+await auth0.handleRedirectCallback();
 const orgId = (await auth0.getUser())?.org_id;
 ```
 

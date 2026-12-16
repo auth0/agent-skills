@@ -10,12 +10,13 @@ description: Use when adding Auth0 Organizations to a React Native app built wit
 ```js
 const { authorize, user } = useAuth0();
 
-await authorize({ organization: 'org_abc123' });
+// login button: each handler runs one authorize(), which starts its own web auth flow
+const onLogin = () => authorize({ organization: 'org_abc123' });
 
-// invitation: pass the whole inbound https link (Linking.getInitialURL() / 'url' event)
-await authorize({ invitationUrl: url });
+// deep-link handler (Linking.getInitialURL() / 'url' event): pass the whole inbound https link
+const onInviteLink = (url) => authorize({ invitationUrl: url });
 
-const orgId = user?.org_id;
+const orgId = user?.org_id; // read in render: `user` updates after authorize() resolves, not in the handler that called it
 ```
 
 ## Gotchas
