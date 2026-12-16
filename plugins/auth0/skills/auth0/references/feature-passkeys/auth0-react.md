@@ -30,6 +30,7 @@ const logIn = () => passkey.login();            // returning user; isAuthenticat
 ## Gotchas
 
 - `useRefreshTokens` is required, and Refresh Token Rotation must be on for the application. A passkey login sets no Auth0 session cookie, so without it `getAccessTokenSilently()` fails with `login_required` or returns another session's user.
+- Keep the default in-memory cache. A passkey login then doesn't survive a page reload, because no Auth0 session cookie exists to restore it. Switch to `cacheLocation="localstorage"` only if the user asks for persistence, since it exposes the tokens to XSS.
 - With identifier verification enabled on the connection, `passkey.signup()` throws `PasskeyVerificationRequiredError` (`error.verificationRequired`). Collect the codes and call `passkey.continueSignup({ email: code })` (2.29.0+).
 
 Tenant passkey setup (custom domain, passkey grant, connection settings, device settings), the shared protocol and the My Account enrollment prerequisites are SDK-independent and covered by the Auth0 agent skill's passkeys reference.

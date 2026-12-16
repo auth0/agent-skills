@@ -14,8 +14,10 @@ Let users sign up and log in with a **passkey** (WebAuthn) as a primary sign-in 
 
 ## Pick a mode
 
-- **Web apps** (SPA, Next.js, server-rendered JS, Python): Universal Login passkeys are the default. Enable passkeys on the connection and the hosted login page offers them. The app's existing login redirect needs no passkey code, and `screen_hint` only picks the login or signup screen.
-- Use the **SDK passkey API** when the user asks for passkeys inside the app's own UI (embedded or custom login). Every SDK in the table below has one; never claim it doesn't.
+- **Web apps** (SPA, Next.js, server-rendered JS, Python) have two documented modes:
+  - **Universal Login passkeys:** enable passkeys on the connection and the hosted login page offers them. The app's existing login redirect needs no passkey code, and `screen_hint` only picks the login or signup screen. Use this mode when the app needs no passkey UI of its own; nextjs-auth0 recommends it.
+  - **SDK passkey API:** use it when the user asks to add passkey sign-up or sign-in to the app itself (passkey buttons or forms, embedded or custom login). If the app already redirects to Universal Login and passkeys are already enabled on the connection, the hosted page already offers them, so a request to add passkey sign-up or sign-in means this mode. Every SDK in the table below has one; never claim it doesn't.
+  - A `*.auth0.com` domain or a `localhost` URL in the app's config doesn't change the mode. Build the requested flow and tell the user that the passkey APIs need the SDK initialized with the custom domain, and the app served from the rpId domain.
 - **Native apps** (iOS, Android, React Native): use the SDK's native passkey API.
 
 ## How the in-app flow works
