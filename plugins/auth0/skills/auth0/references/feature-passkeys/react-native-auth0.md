@@ -19,7 +19,7 @@ const { passkeySignupChallenge, passkeyLoginChallenge, getTokenByPasskey, getApi
 // Sign-up (login: passkeyLoginChallenge({ realm }))
 const challenge = await passkeySignupChallenge({ email, realm: 'Username-Password-Authentication' });
 // Run your ceremony with challenge.authParamsPublicKey to get `authResponse`:
-//   native: passkey library, JSON string;  web: navigator.credentials.create(), a PublicKeyCredential
+//   native: the passkey library's result as a JSON string;  web: the PublicKeyCredential from navigator.credentials.create()
 const credentials = await getTokenByPasskey({
   authSession: challenge.authSession,
   authResponse,
@@ -47,7 +47,7 @@ await myAccount.enrollPasskey({
 - `myAccount` is a property of `useAuth0()`; pass the `/me/` access token to each call.
 - `getTokenByPasskey` defaults to scope `openid profile email`, which issues no refresh token. Include `offline_access` if the user may enroll later, because `getApiCredentials` needs the refresh token.
 - On web, keep react-native-auth0 (5.11.0+) and branch only the ceremony.
-- iOS needs the `webcredentials:<custom domain>` Associated Domains entitlement.
+- iOS needs the `webcredentials:<custom domain>` Associated Domains entitlement. Android needs the package name and SHA-256 signing-certificate fingerprint in the application's Device Settings, so that Auth0 hosts `assetlinks.json`.
 - With identifier verification on the connection (6.1.0+), a signup challenge has `verificationRequired`. Pass the codes as `verification: { email: code }` to `getTokenByPasskey`.
 
 Tenant passkey setup (custom domain, passkey grant, connection settings, device settings), the shared protocol and the My Account enrollment prerequisites are SDK-independent and covered by the Auth0 agent skill's passkeys reference.
