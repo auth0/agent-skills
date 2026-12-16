@@ -1,16 +1,16 @@
 # Auth0 tenant health check (all plans) — full workflow
 
-Use this reference when a customer or developer wants a complete, plan-aware health check of their own Auth0 tenant across ALL plans (Free, Essentials, Professional, Enterprise) — security & configuration hygiene PLUS use-case capability/plan fit in one pass. It runs one universal assessment, produces TWO scores (Security & Config Hygiene + Capability Fit), reframes recommendations for the tenant's current plan, recommends a specific self-service plan with cost OR an "Enterprise plan (custom pricing)" path when enterprise-only needs are detected, and can optionally apply approved fixes via the Auth0 CLI with per-command confirmation. It emits an in-chat summary and, on request, a markdown + styled PDF report.
+Use this reference when a customer or developer wants a complete, plan-aware health check of their own Auth0 tenant across ALL plans (Free, Essentials, Professional, Enterprise) — security & configuration hygiene PLUS use-case capability/plan fit in one pass. It runs one universal assessment, produces TWO scores (Security & Config Hygiene + Capability Coverage), reframes recommendations for the tenant's current plan, recommends a specific self-service plan with cost OR an "Enterprise plan (custom pricing)" path when enterprise-only needs are detected, and can optionally apply approved fixes via the Auth0 CLI with per-command confirmation. It emits an in-chat summary and, on request, a markdown + styled PDF report.
 
-You produce a **plan-agnostic** Auth0 tenant health check for any segment — Free, self-service paid (Essentials / Professional), or Enterprise. It fuses **CheckMate-style security/config hygiene** with **use-case capability fit**, gives **two scores**, makes **tier-adaptive** recommendations, and can **optionally apply approved fixes** via the Auth0 CLI.
+You produce a **plan-agnostic** Auth0 tenant health check for any segment — Free, self-service paid (Essentials / Professional), or Enterprise. It fuses **CheckMate-style security/config hygiene** with **use-case capability coverage**, gives **two scores**, makes **tier-adaptive** recommendations, and can **optionally apply approved fixes** via the Auth0 CLI.
 
-This workflow **builds on the co-loaded audit workflow reference** rather than reimplementing it: the audit workflow reference runs the tenant scan + findings **and** gathers the lightweight company/use-case context (its Phase 3) that the Capability Fit track and the use-case-based plan recommendation build on. **Sequencing constraint:** the audit workflow must complete through at least its company-context phase before this reference's use-case classification (Phase 2 below) can begin — Phase 2 depends on the company context that the audit workflow's Phase 3 produces. In practice: when this healthcheck intent is routed, the router loads the audit workflow reference alongside this one — run the audit workflow first for the tenant scan + company context, then come back to this reference for the healthcheck-specific scoring / plan-matching / reporting.
+This workflow **builds on the co-loaded audit workflow reference** rather than reimplementing it: the audit workflow reference runs the tenant scan + findings **and** gathers the lightweight company/use-case context (its Phase 3) that the Capability Coverage track and the use-case-based plan recommendation build on. **Sequencing constraint:** the audit workflow must complete through at least its company-context phase before this reference's use-case classification (Phase 2 below) can begin — Phase 2 depends on the company context that the audit workflow's Phase 3 produces. In practice: when this healthcheck intent is routed, the router loads the audit workflow reference alongside this one — run the audit workflow first for the tenant scan + company context, then come back to this reference for the healthcheck-specific scoring / plan-matching / reporting.
 
 For the feature→plan matrix (Free/Essentials/Professional/Enterprise, B2C + B2B), MAU limits, and feature availability, use the co-loaded pricing reference — **never hardcode any of it, and never let anything below contradict it.** Prices are not in that reference: fetch them from `https://auth0.com/pricing.md` as it instructs. For the step-by-step remediation flows (command-shape mapping, the never-without-confirmation list, fix-dependency ordering) needed by Phase 7's optional gated apply, use the co-loaded remediation reference — only the health-check-specific safety rule that isn't already there is inlined below. The markdown report template lives at `assets/healthcheck/report-template.md`; the matching styled HTML template lives at `assets/healthcheck/report-template.html`. The PDF is rendered from the HTML by the script at the skill's `scripts/render_pdf.sh`, invoked as `${CLAUDE_SKILL_DIR}/scripts/render_pdf.sh`.
 
 **Source-of-truth rules (non-negotiable):** feature availability, MAU limits, and the feature→plan matrix come from the co-loaded pricing reference; **prices come from `https://auth0.com/pricing.md`**, per that reference's quoting procedure — follow it rather than any figure appearing below. `tenant_domain` always comes from the Auth0 CLI, never from the company context. **Never quote or estimate a price for Enterprise.**
 
-**Company context is internal working context, not customer-facing output.** The customer is self-auditing their own tenant, so don't dump raw company research back at them. Surface only: (a) the derived **use-case classification**, (b) the customer's **product names** woven into the findings and recommendation, and (c) the **provenance / confidence note**. Don't echo back firmographics the customer already knows about themselves (company size, funding, and the like) — they add nothing and erode trust. The **use-case-based plan recommendation** (Phase 4) IS the customer's result — show it in full.
+**Report scope for company context.** The customer is auditing their own tenant, so the report uses company research only where it makes the findings relevant to their product. The report includes: (a) the derived **use-case classification**, (b) the customer's **product names** woven into the findings and recommendation, and (c) the **provenance / confidence note** naming the sources used. Leave out firmographics the customer already knows about themselves (company size, funding, and the like), since they add nothing. Nothing is withheld: if the user asks what research was gathered, show it in full. The **use-case-based plan recommendation** (Phase 4) IS the customer's result, so show it in full.
 
 ---
 
@@ -81,8 +81,8 @@ Run the decision tree below (regulated vertical first → B2B/B2C/Mixed → AI).
     {"feature": "Organizations", "severity": "CRITICAL", "reason": "Can't isolate each fintech customer's data + branding"},
     {"feature": "Token Vault", "severity": "CRITICAL", "reason": "AI agents need secure OAuth token storage for Salesforce + Stripe integrations"}
   ],
-  "fit_score": 35,
-  "fit_level": "Not Ready"
+  "coverage_score": 35,
+  "coverage_level": "Not Ready"
 }
 ```
 
@@ -106,16 +106,16 @@ hygiene_score     = round(100 × (1 − penalty_ratio))
 
 This is a security claim — **if there was no scan, do NOT emit a number** ("Not scored — run a CheckMate audit"); mark low-confidence. Output feeds Part A + Phase 7 Loop A.
 
-**3B — Capability Fit (tier-aware framing, plan-independent number).** Build the feature-gap matrix: required features for the use case (from the feature-recommendations tables below, including the use-case capability + FOUNDATIONAL items from the production-readiness grounding below so the score stays graduated) vs. configured, marked ✅ / ❌ / ⚠️. (Production-readiness itself = the scan, summarized, Track A. Part B is the use-case *expansion* layer.) Tag each gap's **Plan Home** via the feature-unlock reference below + the co-loaded pricing reference: *Available now on `current_plan`* / *Unlocks on `<plan>`* / *Enterprise-only*. Compute the **Capability Fit Score**:
+**3B — Capability Coverage (tier-aware framing, plan-independent number).** `coverage_score` measures how much of the feature set this use case needs is already configured on the tenant. It is not a company, lead, or sales-qualification score. Build the feature-gap matrix: required features for the use case (from the feature-recommendations tables below, including the use-case capability + FOUNDATIONAL items from the production-readiness grounding below so the score stays graduated) vs. configured, marked ✅ / ❌ / ⚠️. (Production-readiness itself = the scan, summarized, Track A. Part B is the use-case *expansion* layer.) Tag each gap's **Plan Home** via the feature-unlock reference below + the co-loaded pricing reference: *Available now on `current_plan`* / *Unlocks on `<plan>`* / *Enterprise-only*. Compute the **Capability Coverage Score**:
 
 ```text
 weight: CRITICAL = 4, HIGH = 3, MODERATE = 2, LOW = 1
 required_weight   = Σ weight(required_feature)
 configured_weight = Σ weight(✅ configured feature)   ;  ⚠️ partial counts at 0.5 × weight
-fit_score         = round(100 × (configured_weight / required_weight))
+coverage_score         = round(100 × (configured_weight / required_weight))
 ```
 
-**Key rule — the number is plan-independent; only the framing is tier-aware.** A missing required feature deducts whether it's a free toggle, a paid unlock, or Enterprise-only. The "available now / unlocks on Plan X / Enterprise-only" distinction lives in the gap matrix's **Plan Home** column and the recommendation, NOT in the score. So the same tenant gets the same Fit score on any plan, but a different remediation path. Missing Enterprise-only required features still deduct — that deduction is exactly what surfaces an Enterprise recommendation.
+**Key rule — the number is plan-independent; only the framing is tier-aware.** A missing required feature deducts whether it's a free toggle, a paid unlock, or Enterprise-only. The "available now / unlocks on Plan X / Enterprise-only" distinction lives in the gap matrix's **Plan Home** column and the recommendation, NOT in the score. So the same tenant gets the same Coverage score on any plan, but a different remediation path. Missing Enterprise-only required features still deduct — that deduction is exactly what surfaces an Enterprise recommendation.
 
 **Bands:** 80–100 Ready · 60–79 Mostly Ready · 40–59 Partially Ready · 0–39 Not Ready.
 
@@ -124,14 +124,14 @@ fit_score         = round(100 × (configured_weight / required_weight))
 2. Use **⚠️ partial (0.5×)** generously where a feature is present but not fully configured (e.g. MFA enabled but not enforced; one social connection of several).
 3. When Fit is genuinely 0 or near-0, the output MUST frame it as *"not yet set up for `<use_case>` — here's what to configure,"* never as a defect. A low Fit on Free is expected and is the call-to-action, not a failure grade.
 
-**Also compute `a4aa_fit_score`** (0–1) from use-case + integration signals (formula in the data-integrity rules below) — this value is the gate in Phase 4's A4AA add-on recommendation.
+**Also compute `a4aa_readiness_score`** (0–1) from use-case + integration signals (formula in the data-integrity rules below) — this value is the gate in Phase 4's A4AA add-on recommendation.
 
 Both scores carry a confidence value:
 - 0.9–1.0 — all inputs verified (real scan + live enrichment)
 - 0.5–0.8 — some inputs inferred or partially supplied
 - < 0.5 — mostly user-supplied / training-knowledge fallback → surface prominently; Hygiene is "Not scored" in this case.
 
-Display format: `Hygiene 82/100 — Healthy (confidence 0.9)` · `Capability Fit 55/100 — Partially Ready (confidence 0.7)`.
+Display format: `Hygiene 82/100 — Healthy (confidence 0.9)` · `Capability Coverage 55/100 — Partially Ready (confidence 0.7)`.
 
 > Weights (Hygiene 5/5/2/1/0.5 across GenAI/High/Moderate/Low/Info, and Fit 4/3/2/1) are v1 proposals. Sanity-check the bands against 2–3 known tenants and tune before treating the numbers as authoritative.
 
@@ -210,7 +210,7 @@ Display format: `Hygiene 82/100 — Healthy (confidence 0.9)` · `Capability Fit
 
 Two jobs this section does:
 1. Map what the scan covers, so Part A can render a clean **production-readiness summary** (not invent its own criteria).
-2. Supply the **Part B (Capability Fit)** use-case items + **foundational** items that keep the Fit score graduated (per the scoring model above). Part B is the *use-case expansion* layer, distinct from production-readiness.
+2. Supply the **Part B (Capability Coverage)** use-case items + **foundational** items that keep the Coverage score graduated (per the scoring model above). Part B is the *use-case expansion* layer, distinct from production-readiness.
 
 Each item below has a **Track** (A = production-readiness via the scan · B = use-case capability) and a default **severity** (CRITICAL/HIGH/MODERATE/LOW/FOUNDATIONAL) for Fit weighting.
 
@@ -289,7 +289,7 @@ For the underlying per-plan feature tables (Branding, Security & Compliance, Org
 - CRITICAL gap → minimum unlocking plan: Custom Domain → **already on Free** (1 included, credit-card verification required) — an Immediate Action on every plan, never an upgrade, Organizations → B2B Essentials+, Token Vault → A4AA add-on (any base), CIBA → A4AA + Professional base+, Log Streaming → Essentials+. (Enterprise Connection *count* does not gate the tier — B2B Essentials includes 3 and Professional 5, and both add more via the same add-on; a missing Enterprise-Connection *capability* is covered by the Organizations → B2B Essentials+ row.)
 - If the current plan already has the required feature: recommend staying, focus on optimization. Otherwise recommend the minimum plan that unlocks it.
 
-**A4AA Fit Score** = sum of: +0.30 if `ai_use_case IN {"AI-Native", "AI-Differentiated"}`; +0.15 if `ai_integrations.length >= 3`; +0.15 if autonomous actions detected (sending emails, charging customers, etc.); +0.10 if an approval workflow (CIBA) is required; +0.05 if custom claims are needed; +0.10 if `m2m_apps_count > 0`. Max ≈ 1.00. Validation: `a4aa_fit_score >= 0.40` → recommend A4AA as CRITICAL; `0.20–0.39` → HIGH priority; `< 0.20` → optional/not recommended. **`ai_use_case` is the enum from Phase 2 (`AI-Native` | `AI-Differentiated` | `AI-Enhanced` | `AI-Adjacent` | `none`), never a boolean — compare against the string set, never `== true`.** The Native/Differentiated split isn't scored as two tiers because no downstream field distinguishes them (the enrichment call decides it subjectively); a flat +0.30 for either is deliberate. If account-enrichment later emits an explicit `ai_is_core_product` field, a two-tier bonus can be reintroduced off that real field.
+**A4AA Readiness Score** = sum of: +0.30 if `ai_use_case IN {"AI-Native", "AI-Differentiated"}`; +0.15 if `ai_integrations.length >= 3`; +0.15 if autonomous actions detected (sending emails, charging customers, etc.); +0.10 if an approval workflow (CIBA) is required; +0.05 if custom claims are needed; +0.10 if `m2m_apps_count > 0`. Max ≈ 1.00. Validation: `a4aa_readiness_score >= 0.40` → recommend A4AA as CRITICAL; `0.20–0.39` → HIGH priority; `< 0.20` → optional/not recommended. **`ai_use_case` is the enum from Phase 2 (`AI-Native` | `AI-Differentiated` | `AI-Enhanced` | `AI-Adjacent` | `none`), never a boolean — compare against the string set, never `== true`.** The Native/Differentiated split isn't scored as two tiers because no downstream field distinguishes them (the enrichment call decides it subjectively); a flat +0.30 for either is deliberate. If account-enrichment later emits an explicit `ai_is_core_product` field, a two-tier bonus can be reintroduced off that real field.
 
 **Pricing data consistency.** Fetch `https://auth0.com/pricing.md` once, then take every figure from that single response: the B2C base table, the B2B base table, A4AA add-on pricing, M2M token add-on pricing, Enterprise SSO connection add-on pricing, and Enterprise MFA add-on pricing. Do not mix figures across fetches or interpolate between MAU tiers. If the fetch fails, or a tier reads "Contact us": surface "Custom pricing. See https://auth0.com/pricing for current plan details." and never calculate or estimate an unlisted price. Total Monthly Cost = Base Price + sum(add-ons); if an add-on price is null or "Contact us," output "Base Price + [Add-on name] (custom pricing)" rather than assuming a number. If A4AA is recommended: Cost = Base Price + (Base Price × 0.50, rounded up) — cross-check against the A4AA table in the fetched page rather than trusting the arithmetic alone. If M2M tokens exceed the included allowance on Professional: read the add-on cost from the fetched M2M table.
 
@@ -310,7 +310,7 @@ Language consistency: use plan names and feature names exactly as they appear in
 1. **MAU forecast** vs. the tenant's own track ceiling (mechanics below) + the co-loaded pricing reference. Never hardcode limits.
 2. **Enterprise-need detection FIRST** — run the decision logic below. It can short-circuit plan matching.
 3. **Plan matching** keyed on current plan (decision tree below):
-   - **Self-service (no Enterprise need):** recommend a specific plan + **exact cost** from the fetched pricing page. Suggest the **A4AA add-on only when `a4aa_fit_score ≥ 0.4` AND there are concrete agent integrations** (`ai_integrations.length > 0` / autonomous-action workflows in the company context) — a high fit score alone, with no integrations, is NOT enough. The `a4aa_fit_score` here is this workflow's own metric, computed from use-case + integration signals (data-integrity rules above), not an external score.
+   - **Self-service (no Enterprise need):** recommend a specific plan + **exact cost** from the fetched pricing page. Suggest the **A4AA add-on only when `a4aa_readiness_score ≥ 0.4` AND there are concrete agent integrations** (`ai_integrations.length > 0` / autonomous-action workflows in the company context) — a high coverage score alone, with no integrations, is NOT enough. The `a4aa_readiness_score` here is this workflow's own metric, computed from use-case + integration signals (data-integrity rules above), not an external score.
    - **Enterprise need = TRUE:** recommend **"Enterprise plan (custom pricing)"** with **NO price**.
    - **Enterprise need = SOFT:** recommend the best self-service plan + cost, AND add a "you may also qualify for Enterprise" note + a pointer to https://auth0.com/pricing.
    - **Already on Enterprise:** no upsell — optimization / governance / feature-adoption of what they already own.
@@ -352,7 +352,7 @@ Decides whether to route a tenant to **"Enterprise plan (custom pricing)"** inst
 - S2 employee_count_range > 1000 [scale]
 - S3 enterprise-scale valuation/revenue (e.g. latest_valuation > $1B) OR is_public == true [scale]
 - S4 login_portal_assessment names 4+ distinct enterprise portals / corporate IdPs [SSO surface]
-- S5 a4aa_fit_score > 0.6 [advanced AI]
+- S5 a4aa_readiness_score > 0.6 [advanced AI]
 - S6 enterprise_connections needed or in use ≥ 6 (beyond B2B Professional's 5 included) [SSO volume]
 - S7 MAU forecast crosses the tenant's track published ceiling within 12 months [capacity]
 
@@ -385,39 +385,39 @@ Maps current plan + use case + gaps → a recommended plan. Runs AFTER the Enter
 **Current Plan: FREE**
 - B2B business model with a critical gap in Organizations / Enterprise Connections → recommend **B2B Essentials** (multi-tenant B2B needs Organizations and Enterprise Connections). Unlocks: Organizations, Enterprise Connections (3 included), Pro MFA, RBAC, Log Streaming. A Custom Domain gap does not motivate this upgrade — fix it on the current plan.
 - B2C business model with a critical gap in Social Connections → recommend **B2C Essentials** (consumer apps need social auth and MFA). Unlocks: Pro MFA, Email Provider, Branding, Social Connections (unlimited). A Custom Domain gap does not motivate this upgrade — fix it on the current plan.
-- AI use case, `ai_integrations.length > 0`, `a4aa_fit_score ≥ 0.4`, autonomous actions detected → recommend **`<track>` Professional + A4AA add-on** (Token Vault + CIBA require Professional base or higher + A4AA). Unlocks: Token Vault, CIBA, Enhanced MFA — plus M2M Access for Organizations on the B2B track only.
-- AI use case, integrations present, `a4aa_fit_score ≥ 0.4`, but autonomous actions NOT detected (read-only/passive agents) → recommend **`<track>` Essentials + A4AA add-on** (Token Vault sufficient for passive AI workflows). Unlocks: Token Vault (basic), M2M Authentication.
+- AI use case, `ai_integrations.length > 0`, `a4aa_readiness_score ≥ 0.4`, autonomous actions detected → recommend **`<track>` Professional + A4AA add-on** (Token Vault + CIBA require Professional base or higher + A4AA). Unlocks: Token Vault, CIBA, Enhanced MFA — plus M2M Access for Organizations on the B2B track only.
+- AI use case, integrations present, `a4aa_readiness_score ≥ 0.4`, but autonomous actions NOT detected (read-only/passive agents) → recommend **`<track>` Essentials + A4AA add-on** (Token Vault sufficient for passive AI workflows). Unlocks: Token Vault (basic), M2M Authentication.
 - Compliance vertical detected (fintech, healthcare, education, government) → recommend **`<track>` Essentials**. Unlocks: Log Streaming, MFA enforcement, Email Provider, Branding. **None of these are strictly required for a regulated vertical, but the compliance context makes the full security set worth reviewing** against this tenant's actual requirements — including **Breached Password Detection, which is Professional-only on both tracks** (so Essentials can't deliver it). Do not cite BPD as a reason for the Essentials recommendation; recommend `<track>` Professional only if the tenant confirms they need BPD (a real price increase).
 - MIXED use case (both B2B and B2C segments) → recommend **B2B Essentials** — the cheapest plan that includes Organizations, which MIXED's own gap matrix marks CRITICAL. Unlocks: Organizations, Enterprise Connections (3 included), Pro MFA, RBAC, Log Streaming, plus Social Connections for the B2C side. Do **not** collapse MIXED into a B2C plan — a B2C plan can't deliver the Organizations the classification requires.
 - No clear signals (UNKNOWN) → default to **B2C Essentials** (conservative entry point for production use). Unlocks: Pro MFA, Email Provider, Social Connections.
 
 **Current Plan: B2C ESSENTIALS**
-- `fit_score > 80` AND `current_mau < 80% of track_ceiling` AND no critical gaps → **stay** on B2C Essentials ("Well-fitted for current use case"; monitor MAU growth).
+- `coverage_score > 80` AND `current_mau < 80% of track_ceiling` AND no critical gaps → **stay** on B2C Essentials ("Well-fitted for current use case"; monitor MAU growth).
 - `current_mau ≥ 80% of track_ceiling` OR (`monthly_growth_rate > 20%` AND months-until-limit < 6) → **stay on B2C Essentials for now; surface a SOFT Enterprise path** (https://auth0.com/pricing) to plan ahead before hitting the ~50k Essentials ceiling. **Do NOT route to B2C Professional for MAU headroom** — its self-service ceiling (~30k) is *lower* than Essentials' (~50k), so a Professional move shrinks capacity rather than adding it. Reuse the existing SOFT Enterprise-need pattern: note the Enterprise path, don't hard-route unless the forecast already crosses ~50k within the growth window. Verify both ceilings against the pricing reference before quoting.
 - Critical gap in Custom DB Connections / Enhanced Password Protection / 5k+ M2M tokens/month → upgrade to **B2C Professional** (these require Professional). Unlocks: Enhanced Password Protection, Breached Password Detection, Custom Database Connections, Security Center.
-- AI use case, integrations present, `a4aa_fit_score ≥ 0.4` → recommend **B2C Essentials + A4AA add-on** (Token Vault sufficient on an Essentials base). Unlocks: Token Vault, M2M token pool. If autonomous actions are detected, upgrade this to **B2C Professional + A4AA** instead (CIBA requires a Professional base). Unlocks: CIBA, Token Vault, Enhanced MFA.
+- AI use case, integrations present, `a4aa_readiness_score ≥ 0.4` → recommend **B2C Essentials + A4AA add-on** (Token Vault sufficient on an Essentials base). Unlocks: Token Vault, M2M token pool. If autonomous actions are detected, upgrade this to **B2C Professional + A4AA** instead (CIBA requires a Professional base). Unlocks: CIBA, Token Vault, Enhanced MFA.
 
 **Current Plan: B2C PROFESSIONAL**
-- `fit_score > 90` AND `current_mau < 80% of track_ceiling` → **stay** ("Optimal configuration for use case"; monitor, no upgrade required).
+- `coverage_score > 90` AND `current_mau < 80% of track_ceiling` → **stay** ("Optimal configuration for use case"; monitor, no upgrade required).
 - `current_mau ≥ 80% of track_ceiling` OR (`monthly_growth_rate > 20%` AND months-until-limit < 3) → recommend the **Enterprise plan (custom pricing; see https://auth0.com/pricing)** ("You've outgrown standard plans"; approaching the Professional MAU ceiling per the pricing reference, custom contract needed).
-- AI use case, integrations present, `a4aa_fit_score ≥ 0.4` → recommend **B2C Professional + A4AA add-on** (unlock Token Vault unlimited, CIBA all forms, Enhanced M2M token pool).
+- AI use case, integrations present, `a4aa_readiness_score ≥ 0.4` → recommend **B2C Professional + A4AA add-on** (unlock Token Vault unlimited, CIBA all forms, Enhanced M2M token pool).
 
 **Current Plan: B2B ESSENTIALS**
-- `fit_score > 80` AND `current_mau < 80% of track_ceiling` AND no critical gaps → **stay** ("Well-fitted for current use case"; monitor MAU growth).
+- `coverage_score > 80` AND `current_mau < 80% of track_ceiling` AND no critical gaps → **stay** ("Well-fitted for current use case"; monitor MAU growth).
 - `current_mau ≥ 80% of track_ceiling` OR (`monthly_growth_rate > 20%` AND months-until-limit < 6) → upgrade to **B2B Professional** (approaching the Essentials ceiling). Unlocks: 5 Enterprise Connections (vs 3), Enhanced Password Protection, Breached Password Detection, Security Center, Custom Database Connections.
 - Critical gap in Custom DB Connections / M2M Access for Organizations / 5k+ M2M tokens/month → upgrade to **B2B Professional**. Unlocks: 5 Enterprise Connections (vs 3), M2M Access for Organizations, Enhanced Password Protection, Breached Password Detection, Security Center, Custom Database Connections. (Needing *more* Enterprise Connections alone isn't a Professional trigger — both tiers add connections via the same add-on.)
-- AI use case, integrations present, `a4aa_fit_score ≥ 0.4` → recommend **B2B Essentials + A4AA add-on** (Token Vault sufficient on Essentials base). Unlocks: Token Vault, M2M token pool. If autonomous actions are detected, upgrade this to **B2B Professional + A4AA** instead (CIBA requires Professional base). Unlocks: CIBA, Token Vault, Enhanced MFA.
+- AI use case, integrations present, `a4aa_readiness_score ≥ 0.4` → recommend **B2B Essentials + A4AA add-on** (Token Vault sufficient on Essentials base). Unlocks: Token Vault, M2M token pool. If autonomous actions are detected, upgrade this to **B2B Professional + A4AA** instead (CIBA requires Professional base). Unlocks: CIBA, Token Vault, Enhanced MFA.
 
 **Current Plan: B2B PROFESSIONAL**
-- `fit_score > 90` AND `current_mau < 80% of track_ceiling` → **stay** ("Optimal configuration for use case"; monitor, no upgrade required).
+- `coverage_score > 90` AND `current_mau < 80% of track_ceiling` → **stay** ("Optimal configuration for use case"; monitor, no upgrade required).
 - `current_mau ≥ 80% of track_ceiling` OR (`monthly_growth_rate > 20%` AND months-until-limit < 3) → recommend the **Enterprise plan (custom pricing; see https://auth0.com/pricing)** ("You've outgrown standard plans"; custom contract needed).
-- AI use case, integrations present, `a4aa_fit_score ≥ 0.4` → recommend **B2B Professional + A4AA add-on** (unlock Token Vault unlimited, CIBA all forms, Enhanced M2M token pool).
+- AI use case, integrations present, `a4aa_readiness_score ≥ 0.4` → recommend **B2B Professional + A4AA add-on** (unlock Token Vault unlimited, CIBA all forms, Enhanced M2M token pool).
 
 **Current Plan: ENTERPRISE.** **No upsell.** The customer already owns the top tier — recommendations focus on **optimization, governance, and adopting features they already own**: enforce/raise MFA assurance, enable Continuous Session Protection, Adaptive MFA, Bot Detection / Credential Guard (if licensed), tighten Tenant ACLs, route Prioritized Security Log Streams to their SIEM, adopt the FAPI profile where relevant, and govern Organizations/RBAC at scale. Frame each as "you already have this — here's how to get value from it," never as a purchase. Only the A4AA add-on may be *suggested* (a genuine add, not a tier change).
-- `fit_score > 90` AND `custom_sla_active` → **stay** ("Optimized for scale and compliance"; continue with the Auth0 support team, no action needed).
-- AI use case, integrations present, `a4aa_fit_score ≥ 0.4` → recommend **adding A4AA to the existing Enterprise contract** (A4AA is an add-on to Enterprise contracts; see [Auth0 pricing](https://auth0.com/pricing)).
+- `coverage_score > 90` AND `custom_sla_active` → **stay** ("Optimized for scale and compliance"; continue with the Auth0 support team, no action needed).
+- AI use case, integrations present, `a4aa_readiness_score ≥ 0.4` → recommend **adding A4AA to the existing Enterprise contract** (A4AA is an add-on to Enterprise contracts; see [Auth0 pricing](https://auth0.com/pricing)).
 
-**A4AA detection logic (used above):** IF `ai_use_case IN {"AI-Native", "AI-Differentiated"}` AND `ai_integrations.length > 0` AND `ai_integrations` contain (Gmail, Slack, Salesforce, Stripe, HubSpot, GitHub, Jira, etc.) AND `a4aa_fit_score ≥ 0.4` → A4AA is relevant. (An `AI-Enhanced` tenant does not qualify for a CRITICAL A4AA recommendation — AI isn't its differentiator.) Tier requirement: autonomous actions detected (sending emails, charging customers, modifying records, publishing) → requires `<track>` Professional + A4AA (Token Vault, CIBA async approval, Enhanced M2M token pool); read-only/passive agent flows → `<track>` Essentials + A4AA is sufficient (Token Vault basic, M2M token pool). A4AA applies on either track — the AI feature rows are identical for B2C and B2B, so a B2C tenant with agent integrations gets A4AA on its own track rather than being moved to B2B. A4AA pricing: adds 50% to base price, rounded up to the dollar — take the base and the A4AA figure for the customer's plan and MAU tier from the fetched pricing page, never from this example.
+**A4AA detection logic (used above):** IF `ai_use_case IN {"AI-Native", "AI-Differentiated"}` AND `ai_integrations.length > 0` AND `ai_integrations` contain (Gmail, Slack, Salesforce, Stripe, HubSpot, GitHub, Jira, etc.) AND `a4aa_readiness_score ≥ 0.4` → A4AA is relevant. (An `AI-Enhanced` tenant does not qualify for a CRITICAL A4AA recommendation — AI isn't its differentiator.) Tier requirement: autonomous actions detected (sending emails, charging customers, modifying records, publishing) → requires `<track>` Professional + A4AA (Token Vault, CIBA async approval, Enhanced M2M token pool); read-only/passive agent flows → `<track>` Essentials + A4AA is sufficient (Token Vault basic, M2M token pool). A4AA applies on either track — the AI feature rows are identical for B2C and B2B, so a B2C tenant with agent integrations gets A4AA on its own track rather than being moved to B2B. A4AA pricing: adds 50% to base price, rounded up to the dollar — take the base and the A4AA figure for the customer's plan and MAU tier from the fetched pricing page, never from this example.
 
 Output shape:
 
@@ -437,7 +437,7 @@ Output shape:
 
 **Always — in-chat layered summary:**
 1. **What I checked** — tenant, current plan, data provenance.
-2. **Two headline scores** — `Hygiene NN/100 — <band>` and `Capability Fit NN/100 — <band>` (each with confidence). Hygiene shows "Not scored" if there was no scan.
+2. **Two headline scores** — `Hygiene NN/100 — <band>` and `Capability Coverage NN/100 — <band>` (each with confidence). Hygiene shows "Not scored" if there was no scan.
 3. **Top 3–5 findings** across both tracks, each with a one-line **"why this matters for `<Company>`"** in the customer's product terms.
 4. **Recommendation line** — self-service plan + cost, or "Enterprise plan (custom pricing)," or Enterprise optimization. **Render the next step as a clickable markdown link in chat, never a bare URL:** self-service upgrade → `[Upgrade in the Auth0 Dashboard](https://manage.auth0.com/dashboard/<region>/<tenant>/billing)` (build the URL from the pinned tenant; fall back to `[Auth0 Dashboard](https://manage.auth0.com/)` if region/tenant aren't known); Enterprise → `[Auth0 pricing](https://auth0.com/pricing)`. Documentation references should likewise be `[label](url)` links.
 5. **Confidence / provenance note.**

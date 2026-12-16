@@ -1,7 +1,7 @@
 <!--
   Locked markdown report template for the plan-aware health check (feature-healthcheck reference).
   Phase 5 (report generation) substitutes every placeholder token with the same data feeding report-template.html.
-  Two sections: Part A Security & Config Hygiene (universal) + Part B Capability Fit (tier-aware).
+  Two sections: Part A Security & Config Hygiene (universal) + Part B Capability Coverage (tier-aware).
   Omit any conditional block the data does not support. No placeholder token may survive to output.
 -->
 
@@ -14,7 +14,7 @@
 |  |  |
 |---|---|
 | **Security & Config Hygiene** | **{{hygiene_score}}** — {{hygiene_band}} (confidence {{hygiene_confidence}}) |
-| **Capability Fit** | **{{fit_score}}** — {{fit_band}} (confidence {{fit_confidence}}) |
+| **Capability Coverage** | **{{coverage_score}}** — {{coverage_band}} (confidence {{coverage_confidence}}) |
 
 | Field | Value |
 |---|---|
@@ -56,9 +56,9 @@
 
 ---
 
-## Part B — Capability Fit
+## Part B — Capability Coverage
 
-*For your use case ({{detected_use_case}}) on {{current_plan}}. Score: {{fit_score}} — {{fit_band}}.*
+*For your use case ({{detected_use_case}}) on {{current_plan}}. Score: {{coverage_score}} — {{coverage_band}}.*
 
 ### Feature-Gap Matrix
 

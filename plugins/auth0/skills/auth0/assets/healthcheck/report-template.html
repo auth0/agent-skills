@@ -2,7 +2,7 @@
 <!--
   Locked HTML report template for the plan-aware health check (feature-healthcheck reference).
   Phase 5 (report generation) substitutes every placeholder token with the same data feeding report-template.md.
-  Two-section layout: PART A Security & Config Hygiene (universal) + PART B Capability Fit (tier-aware).
+  Two-section layout: PART A Security & Config Hygiene (universal) + PART B Capability Coverage (tier-aware).
   CSS adapted from the audit report template. Render to PDF with scripts/render_pdf.sh.
 -->
 <html lang="en">
@@ -111,11 +111,11 @@
     <div class="band">{{hygiene_band}}</div>
     <div class="conf">confidence {{hygiene_confidence}}</div>
   </div>
-  <div class="scorechip {{fit_chip_class}}">
-    <div class="label">Capability Fit</div>
-    <div class="value">{{fit_score}}</div>
-    <div class="band">{{fit_band}}</div>
-    <div class="conf">confidence {{fit_confidence}}</div>
+  <div class="scorechip {{coverage_chip_class}}">
+    <div class="label">Capability Coverage</div>
+    <div class="value">{{coverage_score}}</div>
+    <div class="band">{{coverage_band}}</div>
+    <div class="conf">confidence {{coverage_confidence}}</div>
   </div>
 </div>
 
@@ -168,8 +168,8 @@
   {{immediate_actions_html}}
 </ol>
 
-<!-- ============ PART B — CAPABILITY FIT (tier-aware) ============ -->
-<h2 class="part">Part B — Capability Fit<span class="part-sub">For your use case ({{detected_use_case}}) on {{current_plan}}. Score: {{fit_score}} — {{fit_band}}.</span></h2>
+<!-- ============ PART B — CAPABILITY COVERAGE (tier-aware) ============ -->
+<h2 class="part">Part B — Capability Coverage<span class="part-sub">For your use case ({{detected_use_case}}) on {{current_plan}}. Score: {{coverage_score}} — {{coverage_band}}.</span></h2>
 
 <h3 class="section">Feature-Gap Matrix</h3>
 <table class="data">

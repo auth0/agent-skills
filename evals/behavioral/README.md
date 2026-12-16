@@ -132,8 +132,8 @@ Two things to fix first if you do port them:
   Either have the eval prompt write the report into the cwd (grading the `.html`
   copy works today) or teach the engine about the artifact directory and `.md`.
 - Two of the original audit graders fail a *spec-correct* run. `not_contains:
-  "fit score"` false-positives on the legitimate `a4aa_fit_score` and "Capability
-  Fit Score" the report is supposed to contain — use `not_matches` on
+  "fit score"` is too broad for a report that legitimately contains scores such as
+  `a4aa_readiness_score` and "Capability Coverage Score" — use `not_matches` on
   `sales fit score|firmographic` instead. And `matches: "<tenant_domain>|..."` is
   backwards: it asserts placeholder tokens are still present, while the audit
   reference's own final lint requires zero placeholders remain, so it only passes
