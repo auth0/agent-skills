@@ -1,108 +1,58 @@
+---
+name: enterprise-connect
+description: Use when adding Enterprise Connect (customer-IdP SSO by email domain) to an app built with @auth0/auth0-spa-js — domain discovery, work-email login, callback handling and federated logout.
+---
+
 # @auth0/auth0-spa-js — Enterprise Connect
 
-**Minimum version:** `2.26.0`.
+**Minimum version:** 2.26.0
 
-Framework-specific surface only. The relay flow, feature-level symbols, tenant config, and
-common mistakes live in the shared Enterprise Connect reference. There is **no
-`startEnterpriseLogin`** in this SDK: discover with `isFederatedDomain`, then call
-`loginWithRedirect` with `login_hint`.
+Discover with the standalone `isFederatedDomain` export, then call `loginWithRedirect` with `login_hint`. A bare `login_hint` redirect for every email is not Enterprise Connect: the browser can check the domain.
 
-## Enable relay mode
+```js
+import { createAuth0Client, isFederatedDomain } from '@auth0/auth0-spa-js';
 
-`enterpriseConnect: true` only makes the SDK `console.warn` on `useRefreshTokens` /
-`offline_access`, a static `organization`, or a logout without `federated: true`; it does not
-change the login flow or throw. Use the B2B Integration's Client ID:
-
-```ts
-import { createAuth0Client } from '@auth0/auth0-spa-js';
-
-// Export the promise: the default Vite build target rejects top-level await.
+const AUTH0_DOMAIN = import.meta.env.VITE_AUTH0_DOMAIN;
 export const auth0Ready = createAuth0Client({
-  domain: import.meta.env.VITE_AUTH0_DOMAIN,
-  clientId: import.meta.env.VITE_AUTH0_CLIENT_ID,
-  enterpriseConnect: true,
-  authorizationParams: {
-    redirect_uri: window.location.origin,
-    scope: 'openid profile email' // no offline_access, no static organization
-  }
+  domain: AUTH0_DOMAIN,
+  clientId: import.meta.env.VITE_AUTH0_CLIENT_ID, // the B2B Integration's
+  enterpriseConnect: true, // enables config warnings only
+  authorizationParams: { redirect_uri: window.location.origin, scope: 'openid profile email' },
 });
-```
 
-## Discover and start login
-
-`isFederatedDomain(auth0Domain, emailDomain)` is a standalone export (not a client method). It
-returns `Promise<boolean>`, never throws, and resolves `false` on any failure (unmanaged domain,
-429, network error), so `await` it and treat `false` as "use your existing login". It is a routing
-hint, not a security control:
-
-```ts
-import { isFederatedDomain } from '@auth0/auth0-spa-js';
-import { auth0Ready } from './auth0';
-
-async function login(email: string) {
+export async function signIn(email) {
   const auth0 = await auth0Ready;
   const emailDomain = email.trim().split('@')[1];
-
-  if (emailDomain && (await isFederatedDomain(import.meta.env.VITE_AUTH0_DOMAIN, emailDomain))) {
+  if (emailDomain && (await isFederatedDomain(AUTH0_DOMAIN, emailDomain))) {
     await auth0.loginWithRedirect({ authorizationParams: { login_hint: email.trim() } });
   } else {
-    // not federated or malformed email: your existing login
+    // not federated: continue to the app's existing login
   }
 }
-```
 
-## Handle the callback and read `org_id`
-
-The client does not process `code`/`state` on its own; call `handleRedirectCallback()` on the
-redirect URI:
-
-```ts
-const auth0 = await auth0Ready;
-const query = window.location.search;
-if ((query.includes('code=') || query.includes('error=')) && query.includes('state=')) {
-  await auth0.handleRedirectCallback(); // throws on an error response
-  window.history.replaceState({}, document.title, '/');
+// Call on every load of the redirect_uri page.
+export async function handleCallback() {
+  const auth0 = await auth0Ready;
+  const q = window.location.search;
+  if ((q.includes('code=') || q.includes('error=')) && q.includes('state=')) {
+    await auth0.handleRedirectCallback();
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+  return (await auth0.isAuthenticated()) ? auth0.getUser() : undefined; // user.org_id
 }
-if (await auth0.isAuthenticated()) {
-  const user = await auth0.getUser(); // user?.email, user?.org_id
-}
-```
 
-Enterprise Connect issues no refresh token, so `getTokenSilently` cannot renew an expired access
-token; send the user through login again.
-
-Never full-page navigate after `handleRedirectCallback()` - the in-memory cache does not survive it.
-Protected views must accept `await auth0.isAuthenticated()`.
-
-## Validate the organization (optional)
-
-Reject with a **federated** logout so the IdP session ends too. This is a client-side guard;
-enforce `org_id` on your server for every API call that trusts the token:
-
-```ts
-const claims = await auth0.getIdTokenClaims();
-const allowedOrgs = ['org_123']; // your organization IDs
-if (!claims?.org_id || !allowedOrgs.includes(claims.org_id)) {
+export async function signOut() { // SDK-authenticated user
+  const auth0 = await auth0Ready;
   await auth0.logout({ logoutParams: { federated: true, returnTo: `${window.location.origin}/login` } });
 }
 ```
 
-## Federated logout
+## Gotchas
 
-```ts
-await auth0.logout({
-  logoutParams: { federated: true, returnTo: `${window.location.origin}/login` }
-});
-```
+- There is no `startEnterpriseLogin` in this SDK. `isFederatedDomain` is a package export, not a client method, and resolves `false` on failure: treat `false` as "use the existing login".
+- Plain spa-js does not process the callback itself: call `handleRedirectCallback()` on the `redirect_uri` load.
+- Tokens live in memory. After the callback, render the signed-in view in the same page load or route client-side; a full page navigation (`location.assign`, `href`, a plain link) empties the cache. Don't switch to `cacheLocation: 'localstorage'` to work around it.
+- No refresh token is issued, so `getTokenSilently` cannot renew an expired access token: send the user through login again.
+- `logout` needs `logoutParams.federated: true`; the SDK default is not federated.
 
-`returnTo` (the app's sign-in route) must be in Allowed Logout URLs; the app origin must be in Allowed Callback URLs and
-Allowed Web Origins.
-
-## Security
-
-Public client: no client secret. Tokens stay in the SDK's in-memory cache - do not copy them to
-`localStorage` or enable refresh tokens. Maintained example:
-https://raw.githubusercontent.com/auth0/auth0-spa-js/main/examples/enterprise-connect.md
-
-All calls above are accurate for `@auth0/auth0-spa-js` 2.26.0+ — do not read the SDK source to
-re-verify them.
+Tenant setup (the B2B Integration, Local Resource Discovery, organizations and SSO tickets), the shared flow and logout rules, and the protocol values (`login_hint`, `org_id`, `federated`) are SDK-independent and covered by the Auth0 agent skill's Enterprise Connect reference.
