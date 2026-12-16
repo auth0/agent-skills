@@ -19,5 +19,6 @@ Read `node_modules/@auth0/nextjs-auth0/skills/organizations/SKILL.md` from the i
 ## Gotchas
 
 - The SDK does not check the returned `org_id` against the requested org. If the app serves only known orgs, check `session.user.org_id` yourself.
+- In `beforeSessionSaved`, `session.user` already holds every ID-token claim, including `org_name`; keep it from there (`beforeSessionSaved: async (session) => session` keeps all claims). Never decode `idToken`.
 
 Tenant setup (application organization settings, connections, invitation prerequisites), the invitation link format, and `org_id`/`org_name` token semantics are SDK-independent and covered by the Auth0 agent skill's Organizations reference.

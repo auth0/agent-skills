@@ -16,14 +16,14 @@ B2B organizations inside one Auth0 tenant: organization login, accepting invitat
 
 - `org_id` is in both the ID token and the access token. Client apps read it from the SDK's ID-token or session accessor. APIs read it from the verified access token. Never hand-decode a token.
 - `org_name` is the organization's unique `name`, not its display name. It is in tokens only when `allow_organization_name_in_authentication_api` is on. Validate with `org_id`.
-- Display `org_name` if present, else `org_id`. Never use a hardcoded label, and show nothing when the claim is absent.
+- Identify the org by `org_id`: return it as the identifier in responses and use it for checks and lookups. As a visible label, show `org_name` if present, else `org_id`. Never use a hardcoded label, and show no organization when `org_id` is absent.
 
 ## Accepting invitations
 
 The invitation link is `<login route>?invitation=...&organization=...&organization_name=...`, where the login route is the app's Application Login URI (or the tenant-wide `default_redirection_uri`).
 
 - The route reads `invitation` and `organization` from the link and passes **both** to `/authorize`: the link's own `organization`, not a configured default org. `organization_name` is not sent.
-- After login, validate `org_id` against the orgs the app trusts. If the app keeps an allow-list, it must include every org the app serves, including orgs users are invited to.
+- Don't reject an invitation, before or after login, because its `organization` differs from the app's default org; the default is what plain login sends, not a list of trusted orgs. After login, check `org_id` against the app's own record of the orgs it serves, if it keeps one; that record must include orgs users are invited to.
 - The link host is your login route's host, never the Auth0 domain. Don't filter or verify links by the tenant domain.
 - Native apps: the login route must be an `https` URL that opens the app (Android App Link or iOS Universal Link). Register it, or invitations never reach the app.
 
