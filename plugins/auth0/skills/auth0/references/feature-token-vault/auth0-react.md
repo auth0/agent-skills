@@ -47,6 +47,7 @@ export function ConnectGoogleCalendar() {
 
 - `useRefreshTokens` and `useMrrt` are both required: the SDK gets the My Account API (`https://<domain>/me/`) token from the refresh token through MRRT. With refresh tokens but no `useMrrt`, the connect call throws `MissingRefreshTokenError`.
 - The Provider completes the `connect_code` callback itself. Don't call `handleRedirectCallback`; `skipRedirectCallback` skips connect callbacks too.
+- `onRedirectCallback` runs once, after the app's first render and just before `isLoading` turns false. To show `appState.connectedAccount`, put it in React state or context from the callback, or read your stored copy once `isLoading` is false; a `useState` initializer reads it too early.
 - A rejected connect request rejects the `connectAccountWithRedirect` promise (`MyAccountApiError`). A failure after the provider redirect shows up in `useAuth0().error`.
 - `useDpop` is optional for Connected Accounts. If the API or tenant requires DPoP, set `useDpop` and call your API through `createFetcher({ dpopNonceId: '<id>' }).fetchWithAuth(url)` from `useAuth0()`; a hand-built `Authorization` header carries no proof. The API must then verify DPoP.
 
