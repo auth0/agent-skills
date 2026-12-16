@@ -5,7 +5,7 @@ description: Use when enforcing Auth0 Organizations on a Go API built with go-jw
 
 # go-jwt-middleware — Organizations
 
-**Minimum version:** `github.com/auth0/go-jwt-middleware/v3` v3.3.0 for `RegisteredClaims.OrgID`. On older v3, add ``OrgID string `json:"org_id"` `` to your `validator.CustomClaims` type.
+**Minimum version:** `github.com/auth0/go-jwt-middleware/v3` v3.3.0 for `RegisteredClaims.OrgID`. On older v3, add ``OrgID string `json:"org_id"` `` to your `validator.CustomClaims` type, register it with `validator.WithCustomClaims`, and read `claims.CustomClaims` (type-asserted) instead of `claims.RegisteredClaims.OrgID`.
 
 `org_id` is parsed into `RegisteredClaims`. Check it per route after `CheckJWT`.
 

@@ -23,12 +23,13 @@ url = await server_client.start_interactive_login(
 
 # callback route
 try:
-    await server_client.complete_interactive_login(str(request.url), store_options=store_options)
+    result = await server_client.complete_interactive_login(str(request.url), store_options=store_options)
 except OrganizationTokenValidationError:
-    ...  # returned org_id/org_name did not match: reject
+    ...  # returned org_id/org_name did not match: reject and return
 
-user = await server_client.get_user(store_options=store_options)
-org_id = user.get("org_id") if user else None
+# In this request, get_user() can't see the session just created (the store reads the request's cookies); use the result.
+org_id = (result["state_data"].get("user") or {}).get("org_id")
+# In later requests: (await server_client.get_user(store_options=store_options) or {}).get("org_id")
 ```
 
 ## Gotchas

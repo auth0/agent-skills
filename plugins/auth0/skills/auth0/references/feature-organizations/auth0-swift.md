@@ -5,20 +5,23 @@ description: Use when adding Auth0 Organizations to an iOS/macOS app built with 
 
 # Auth0.swift — Organizations
 
-**Minimum version:** 1.32.0 (organizations). The snippet uses the 3.x `credentialsManager.userProfile()`; on 2.x read the `credentialsManager.user` property instead.
+**Minimum version:** 1.34.0 (`.organization` and `.invitationURL` are in 1.32.0, `credentialsManager.user` in 1.34.0). The snippet uses the 3.x `credentialsManager.userProfile()`; on 1.34-2.x read the `credentialsManager.user` property instead.
 
 ```swift
 Auth0.webAuth()
     .organization("org_abc123")
-    .start { result in /* store credentials */ }
+    .start { result in
+        guard case .success(let credentials) = result else { return }
+        try? credentialsManager.store(credentials: credentials) // returns Bool on 1.x/2.x
+        // read the profile only here, after the store: start() returns before this callback runs
+        let profile = try? credentialsManager.userProfile()
+        let orgId = profile?.customClaims?["org_id"] as? String
+    }
 
-// invitation: the https Universal Link that opened the app
+// or, to accept an invitation (the https Universal Link that opened the app); only one login is active at a time
 Auth0.webAuth()
     .invitationURL(url)
-    .start { result in /* store credentials */ }
-
-let profile = try? credentialsManager.userProfile()
-let orgId = profile?.customClaims?["org_id"] as? String
+    .start { result in /* same handling as above */ }
 ```
 
 ## Gotchas
