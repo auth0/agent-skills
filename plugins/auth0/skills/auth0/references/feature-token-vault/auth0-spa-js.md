@@ -17,8 +17,9 @@ import { Auth0Client, ResponseType } from '@auth0/auth0-spa-js';
 const auth0 = new Auth0Client({
   domain: '<AUTH0_DOMAIN>',
   clientId: '<AUTH0_CLIENT_ID>',
-  useRefreshTokens: true, // required
-  useMrrt: true,          // required
+  useRefreshTokens: true,         // required
+  useMrrt: true,                  // required
+  useRefreshTokensFallback: true, // keeps the connect callback working after the redirect (see Gotchas)
   authorizationParams: {
     redirect_uri: window.location.origin,
     audience: '<YOUR_API_IDENTIFIER>', // the backend that performs the exchange
@@ -43,11 +44,13 @@ async function handleCallback() {
     }
   }
 }
+handleCallback().catch(console.error); // ConnectError / MyAccountApiError reject here
 ```
 
 ## Gotchas
 
 - `useRefreshTokens` and `useMrrt` are both required: the SDK gets the My Account API (`https://<domain>/me/`) token from the refresh token through MRRT. With refresh tokens but no `useMrrt`, the connect call throws `MissingRefreshTokenError`.
+- The provider redirect reloads the page and empties the default in-memory cache, so the connect callback has no refresh token to get the `/me/` token from and throws `MissingRefreshTokenError`. `useRefreshTokensFallback` lets the SDK fall back to silent authentication there; that doesn't work where the browser blocks third-party cookies unless the tenant uses a custom domain. `cacheLocation: 'localstorage'` avoids the fallback but exposes the refresh token to XSS.
 - `handleRedirectCallback()` returns a login result or a connect result; narrow on `response_type`. A provider-side failure throws `ConnectError`; a rejected My Account call (including from `connectAccountWithRedirect`) throws `MyAccountApiError`.
 - `useDpop` is optional for Connected Accounts. If the API or tenant requires DPoP, set `useDpop: true` and call your API with `auth0.createFetcher({ dpopNonceId: '<id>' }).fetchWithAuth(url)`, not `getTokenSilently()` plus a hand-built header. The API must then verify DPoP.
 

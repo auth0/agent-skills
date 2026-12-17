@@ -20,8 +20,9 @@ export function Root({ children }) {
       domain="<AUTH0_DOMAIN>"
       clientId="<AUTH0_CLIENT_ID>"
       authorizationParams={{ redirect_uri: window.location.origin, audience: '<YOUR_API_IDENTIFIER>' }}
-      useRefreshTokens // required
-      useMrrt          // required
+      useRefreshTokens         // required
+      useMrrt                  // required
+      useRefreshTokensFallback // keeps the connect callback working after the redirect (see Gotchas)
       onRedirectCallback={(appState) => {
         // appState.connectedAccount ({ id, connection, scopes, access_type, created_at }) is set only after a connect redirect
         window.history.replaceState({}, document.title, appState?.returnTo ?? window.location.pathname);
@@ -46,6 +47,7 @@ export function ConnectGoogleCalendar() {
 ## Gotchas
 
 - `useRefreshTokens` and `useMrrt` are both required: the SDK gets the My Account API (`https://<domain>/me/`) token from the refresh token through MRRT. With refresh tokens but no `useMrrt`, the connect call throws `MissingRefreshTokenError`.
+- The provider redirect reloads the page and empties the default in-memory cache, so the connect callback has no refresh token to get the `/me/` token from and fails with `MissingRefreshTokenError` (in `useAuth0().error`). `useRefreshTokensFallback` lets the SDK fall back to silent authentication there; that doesn't work where the browser blocks third-party cookies unless the tenant uses a custom domain. `cacheLocation="localstorage"` avoids the fallback but exposes the refresh token to XSS.
 - The Provider completes the `connect_code` callback itself. Don't call `handleRedirectCallback`; `skipRedirectCallback` skips connect callbacks too.
 - `onRedirectCallback` runs once, after the app's first render and just before `isLoading` turns false. To show `appState.connectedAccount`, put it in React state or context from the callback, or read your stored copy once `isLoading` is false; a `useState` initializer reads it too early.
 - A rejected connect request rejects the `connectAccountWithRedirect` promise (`MyAccountApiError`). A failure after the provider redirect shows up in `useAuth0().error`.
