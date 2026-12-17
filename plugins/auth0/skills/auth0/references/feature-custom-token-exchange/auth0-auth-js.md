@@ -24,7 +24,7 @@ async function exchange(externalToken: string) {
     subjectTokenType: 'urn:acme:legacy-token',
     audience: 'https://api.example.com',
   });
-  return tokens.accessToken; // failures throw TokenExchangeError
+  return tokens.accessToken; // exchange failures throw TokenExchangeError; a missing clientSecret throws MissingClientAuthError
 }
 ```
 

@@ -42,6 +42,8 @@ The Action (step 2), smallest correct form:
 ```js
 exports.onExecuteCustomTokenExchange = async (event, api) => {
   // Your own helper: verify signature, issuer, audience and expiry of the external token.
+  // Return null for an invalid token (so the reject below runs); throw only for unexpected
+  // failures such as a JWKS or identity-provider fetch error.
   const claims = await validateSubjectToken(event.transaction.subject_token);
   if (!claims) {
     api.access.rejectInvalidSubjectToken('Invalid subject token');
@@ -65,7 +67,7 @@ exports.onExecuteCustomTokenExchange = async (event, api) => {
 |---|---|
 | `invalid_request` | The Action called `rejectInvalidSubjectToken` (these rejections feed Suspicious IP Throttling). |
 | `429 too_many_attempts` | Suspicious IP Throttling, on by default (threshold 10 failed attempts per IP, refilling at 6 per hour). |
-| `mfa_required` | MFA is required (tenant policy or a post-login Action); continue with the MFA API. |
+| `mfa_required` | MFA is required (tenant policy or a post-login Action) and the response carries an `mfa_token` for the MFA API. Continue with the MFA API only if the SDK surfaces the token; `@auth0/nextjs-auth0` does not (see its file). Not supported when the Action sets an actor or the exchange is associated with an Organization. |
 
 ## Scope
 

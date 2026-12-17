@@ -11,6 +11,7 @@ description: Use when adding Custom Token Exchange (exchanging an external or le
 
 ```kotlin
 import com.auth0.android.authentication.AuthenticationException
+import com.auth0.android.authentication.storage.CredentialsManagerException
 import com.auth0.android.callback.Callback
 import com.auth0.android.result.Credentials
 
@@ -22,7 +23,11 @@ fun exchange(partnerToken: String) {
         .setScope("openid profile email offline_access")
         .validateClaims()
         .start(object : Callback<Credentials, AuthenticationException> {
-            override fun onSuccess(result: Credentials) { credentialsManager.saveCredentials(result) }
+            override fun onSuccess(result: Credentials) {
+                // saveCredentials throws here, not via onFailure
+                try { credentialsManager.saveCredentials(result) }
+                catch (e: CredentialsManagerException) { /* exchange succeeded, storage failed: show error */ }
+            }
             override fun onFailure(error: AuthenticationException) { /* show error */ }
         })
 }
