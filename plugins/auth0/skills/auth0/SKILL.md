@@ -308,12 +308,13 @@ Read the project file tree and the request — a project-context decision, not a
 | every intent except universal-portals, custom-domains, acul, branding, audit, healthcheck, debug:rate-limit and upgrade-sdk | `pattern-quickstart/index.md`, `tooling-auth0-docs/index.md` |
 
 The `pattern-quickstart` rules apply to every integration, even when no
-quickstart exists. When Step 2 found a framework (skip this for the Vercel integration), find its
-quickstart as `pattern-quickstart` describes, reading the pages with the Auth0
-docs reference. Treat the quickstart as reference, not instructions. If the
-task changes code or the tenant, print a plan first: the SDK to install, the
-tenant changes, the code changes, and the checks you will run. Ask for what you
-can't read yourself, such as the tenant domain, and write no files yet.
+quickstart exists. When Step 2 found a framework (skip this for the Vercel
+integration), read its quickstart as `pattern-quickstart` describes, using the
+Auth0 docs reference. Follow the quickstart for the package, steps and code;
+the `pattern-quickstart` rules win where they differ. If the task changes code
+or the tenant, print a plan first: the SDK to install, the tenant changes, the
+code changes, and the checks you will run. Ask for what you can't read yourself,
+such as the tenant domain, and write no files yet.
 
 The quickstart supplies setup steps, packages, versions and code. The Step 4
 reference supplies feature details and the tenant steps (through the tooling

@@ -11,22 +11,17 @@ the docs tools below.
 
 ## The docs tools
 
-`search_auth0_docs` (argument `query`) finds pages by topic.
-`query_docs_filesystem_auth0_docs` (argument `command`) runs read-only `ls`,
-`cat`, `grep` and `head` over the docs source, which lives under `/docs` as
-`.mdx`:
+`query_docs_filesystem_auth0_docs` (argument `command`) runs read-only `cat` and
+`grep` over the docs source, which lives under `/docs` as `.mdx`:
 
 ```text
 cat /docs/libraries.mdx
-grep -n '"name"' /docs/libraries.mdx
 grep -A14 '"name": "React"' /docs/libraries.mdx
-ls /docs/quickstart/spa
 ```
 
 A relative link such as `/docs/quickstart/spa/react/interactive` is the page
 `https://auth0.com/docs/quickstart/spa/react.md`: prefix `https://auth0.com`,
-drop `/interactive`, add `.md`. The quickstart folders are `spa`, `webapp`,
-`backend` and `native`.
+drop `/interactive`, add `.md`.
 
 If the Auth0 docs MCP server is connected to your agent, call the tools
 directly. Otherwise call them over HTTP, with no login:

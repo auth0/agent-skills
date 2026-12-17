@@ -1,34 +1,35 @@
 # Quickstart
 
-Start every integration from the framework's quickstart in the Auth0 docs.
+Start every integration from the framework's quickstart in the Auth0 docs. It
+is your only documentation source.
 
-## Find and read it
+## Read it
 
-Make exactly two docs reads, in this order, using the Auth0 docs reference:
+1. Find the entry. Run one `grep` on the libraries page, using the Auth0 docs
+   reference: `grep -A14 '"name": "<Name>"' /docs/libraries.mdx`. Match the
+   framework and the app type; an app and its API are separate entries (Express,
+   Node (Express) API). Take the first entry with a Quickstart link. Docs names
+   that differ from ours: `swift` is `iOS / macOS`, `kmp` is
+   `Kotlin Multiplatform`, `spa-js` is `JavaScript`, and `-api` or `-jwt` is the
+   "... API" entry.
+2. Read that quickstart page once.
+3. Write the code from it. Copy API names, imports and options exactly as the
+   quickstart shows them. Don't change them from memory, and don't read
+   `node_modules` or SDK source to learn the API.
 
-1. Look up the framework in the libraries page. Run one `grep` for its entry:
-   `grep -A14 '"name": "<Name>"' /docs/libraries.mdx`. Match the framework and
-   the app type (an app and its API are separate entries, such as Express and
-   Node (Express) API). Take the first entry with a Quickstart link. Slugs
-   that differ from the docs name: `-api` and `-jwt` are the "... API" entry,
-   and `spa-js` is `JavaScript`.
-2. Read that quickstart page once. It is your only source for the package,
-   setup steps and code.
-
-Then write the code. Don't search the docs, list the docs tree, read other docs
-pages, or open GitHub or any other site. If the quickstart is missing a step,
-use the SDK reference in this skill if there is one. Otherwise tell the
-developer what is missing and ask. Retry a read only if it fails.
+Those two reads are all the docs you read. Don't use docs search, list the docs
+tree, or open GitHub or other sites. Retry a read only if it fails. If a step is
+missing, say so in your reply, make the simplest choice, and carry on.
 
 The Node SDKs have no quickstart; Step 4 loads their own reference.
 
 Quickstarts show `clientId` and `domain` inline. Don't copy them into source
 files. Put them in `.env`, `app.json`, `strings.xml` or `Auth0.plist`, and read
-them from there. On mobile, configure both iOS and Android.
+them from there.
 
-Before you finish, go through the quickstart step by step and check each one is
-in your code: the dependency, the platform config, login, logout and credential
-storage.
+Work through the quickstart as a checklist and keep going until every step is
+done: the dependency, the config for each platform (iOS and Android on mobile),
+login, logout and credential storage. Stop to ask only when you are blocked.
 
 ## Rules
 
@@ -55,8 +56,9 @@ storage.
   the user to run it, or use the headless login in the tooling reference.
 - Confirm the active tenant before creating anything. If it's wrong, the user
   runs `auth0 tenants use <domain>`.
-- Get the latest SDK version from the registry or its GitHub releases before
-  giving install steps. Don't use one from memory.
+- Get the latest SDK version from the package registry or the SDK's GitHub
+  releases before giving install steps. That is the one lookup allowed outside
+  the quickstart. Don't use a version from memory.
 - Hook into the existing login and logout handlers. Add new UI only if there is
   none.
 - Build to verify. If one build or typecheck runs over 2 minutes, stop waiting
