@@ -27,7 +27,7 @@ const user = await auth0.getUser();      // tokens are cached; getTokenSilently(
 
 - `useRefreshTokens: true` is required (plus Refresh Token Rotation). Without it a later `getTokenSilently()` fails with `login_required` or returns another session's user.
 - Pass the database connection as `realm`, not `connection`.
-- To own the WebAuthn call, use `passkey.getSignupChallenge` / `getLoginChallenge` / `getTokenWithPasskey` (2.24.0+), all under `auth0.passkey`.
-- With identifier verification enabled on the connection, `signup()` throws `PasskeyVerificationRequiredError`. Call `passkey.continueSignup({ email: code })` (2.29.0+).
+- To own the WebAuthn call, use `passkey.getSignupChallenge` / `getLoginChallenge` / `getTokenWithPasskey` (2.24.0+), all under `auth0.passkey`. The challenge methods return a `publicKey` already decoded for `navigator.credentials.create()` / `.get()`; don't decode it again. `getTokenWithPasskey` takes the raw `PublicKeyCredential`.
+- With identifier verification enabled on the connection, `signup()` throws `PasskeyVerificationRequiredError`. Collect a code for every identifier in `error.verificationRequired` and pass them all: `passkey.continueSignup({ email: code })`, or `{ email: emailCode, phone: phoneCode }` when both are listed (2.29.0+).
 
 Tenant passkey setup (custom domain, passkey grant, connection settings, device settings), the shared protocol and the My Account enrollment prerequisites are SDK-independent and covered by the Auth0 agent skill's passkeys reference.

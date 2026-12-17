@@ -26,7 +26,8 @@ let request = ASAuthorizationPlatformPublicKeyCredentialProvider(relyingPartyIde
 // Run `request` with an ASAuthorizationController. Its delegate receives an
 // ASAuthorizationPlatformPublicKeyCredentialRegistration (login: ...Assertion), here `registration`.
 let credentials = try await Auth0.authentication()
-    .login(passkey: registration, challenge: challenge, connection: "Username-Password-Authentication")
+    .login(passkey: registration, challenge: challenge, connection: "Username-Password-Authentication",
+           scope: "openid profile email offline_access")
     .start()
 
 // Enrollment (signed-in user)
@@ -42,7 +43,7 @@ let method = try await methods.enroll(passkey: registration, challenge: enrollme
 
 - There is no `signup(passkey:)`. Finish signup with `login(passkey:challenge:)` using the signup challenge.
 - Add the Associated Domains entitlement `webcredentials:<custom domain>` to the app; without it the OS refuses the ceremony.
-- Enrollment needs a stored refresh token: store the login credentials with `credentialsManager.store(credentials:)` (it `throws` in 3.x). The default scope includes `offline_access`; keep it if you pass a custom scope.
+- Enrollment needs a stored refresh token: store the login credentials with `credentialsManager.store(credentials:)` (it `throws` in 3.x). Keep `offline_access` in the passkey login scope: the 3.x default includes it, but 2.x defaults to `openid profile email` (no refresh token), which is why the example passes `scope` explicitly.
 - With identifier verification on the connection (3.2.0+), a signup challenge has `verificationRequired`. Pass the codes as `verification: [.email: code]` to `login(passkey:challenge:…)`.
 
 Tenant passkey setup (custom domain, passkey grant, connection settings, device settings), the shared protocol and the My Account enrollment prerequisites are SDK-independent and covered by the Auth0 agent skill's passkeys reference.
