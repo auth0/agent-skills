@@ -54,7 +54,7 @@ Needs `useRefreshTokens`: only the refresh-token path returns an `mfa_token`. Do
 - `mfa.getAuthenticators(mfaToken)` → `Authenticator[]` (`{ id, authenticatorType: 'otp'|'oob'|'recovery-code', oobChannel?, active, name? }`)
 - `mfa.getEnrollmentFactors(mfaToken)` → `{ type }[]`
 - `mfa.enroll({ mfaToken, factorType: 'otp'|'sms'|'email'|'voice'|'push' })` → OTP: `{ barcodeUri, secret, recoveryCodes? }`; OOB: `{ oobCode }` (`phoneNumber` E.164 for sms/voice, `email` for email)
-- `mfa.challenge({ mfaToken, challengeType: 'otp'|'oob', authenticatorId })` → `{ oobCode }`; pick the type from the authenticator's `authenticatorType`. Always challenge an enrolled `otp`/`oob` factor before verify; a just-enrolled factor verifies with its enrollment response. A `'recovery-code'` authenticator is never challenged: go straight to `verify({ mfaToken, recoveryCode })`.
+- `mfa.challenge({ mfaToken, challengeType: 'otp'|'oob', authenticatorId })` → `{ challengeType, oobCode?, bindingMethod? }` (`oobCode` only for `'oob'`); pick the type from the authenticator's `authenticatorType`. Always challenge an enrolled `otp`/`oob` factor before verify; a just-enrolled factor verifies with its enrollment response. A `'recovery-code'` authenticator is never challenged: go straight to `verify({ mfaToken, recoveryCode })`.
 - `mfa.verify({ mfaToken, otp })` / `({ mfaToken, oobCode, bindingCode? })` / `({ mfaToken, recoveryCode })` → token data, cached in the SDK. A recovery-code verify may return a new `recovery_code`; show it once.
 
 Errors: `MfaEnrollmentError`, `MfaChallengeError`, `MfaVerifyError` (from `@auth0/auth0-react`).
