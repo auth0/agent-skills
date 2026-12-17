@@ -119,7 +119,7 @@ The response is `{"ticket":"https://..."}`; return that URL for the developer to
 
 - **Do not create the enterprise connection yourself** (`auth0 connections create`, or `enabled_connections` on the org). The ticket's `connection_config` provisions it, and the customer's admin configures their IdP and domain through the ticket.
 - **Set `grant_types` explicitly** to `["authorization_code"]` (`auth0 apps create --type regular` would add implicit, `refresh_token` and `client_credentials`). Never add `refresh_token` or `offline_access`.
-- A `custom_auth_server` / `third_party` integration needs no app code. The developer registers Auth0 as an upstream OIDC IdP in their auth server (issuer `https://<tenant-domain>/`, this client's ID and secret, read with `auth0 apps show <client-id> -r`).
+- A `custom_auth_server` / `third_party` integration needs no app code. The developer registers Auth0 as an upstream OIDC IdP in their auth server (issuer `https://<tenant-domain>/`, this client's ID and secret). The developer reads the secret with `auth0 apps show <client-id> -r`; do not run it yourself or write the secret to a file, as `-r` prints `client_secret` and `signing_keys` into your tool output.
 - To decide which users to send to Auth0, the auth server can query WebFinger (`/.well-known/webfinger?resource=urn:auth0:discovery:domain:<domain>&rel=http://openid.net/specs/connect/1.0/issuer`, needs Local Resource Discovery) or keep its own domain map synced from `connection.*` events via `auth0 event-streams create`.
 
 ## Related capabilities

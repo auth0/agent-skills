@@ -37,7 +37,9 @@ export async function POST(req: NextRequest) {
   const email = String((await req.formData()).get('email') ?? '');
   const res = await auth0.startEnterpriseLogin({ email, returnTo: '/dashboard' });
   if (!res) return NextResponse.redirect(new URL('/login', req.url), 303); // not federated: existing login
-  const redirect = NextResponse.redirect(res.headers.get('location')!, 303);
+  const location = res.headers.get('location');
+  if (!location) return res; // SDK error response (500) carries no redirect: return it as is
+  const redirect = NextResponse.redirect(location, 303);
   for (const c of res.cookies.getAll()) redirect.cookies.set(c);
   return redirect;
 }
