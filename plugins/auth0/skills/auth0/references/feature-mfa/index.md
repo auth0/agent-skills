@@ -35,10 +35,10 @@ Pick one mechanic:
 | Your context | Verify with |
 |---|---|
 | Session-managing SDK (web app) | The `amr` claim (contains `mfa` when MFA completed) from the SDK's own session / current-user accessor - already verified. |
-| Resource API (raw bearer token) | The high-value **scope** (e.g. `transfer:funds`) on the access token, via your existing scope-check middleware. For `express-oauth2-jwt-bearer`, pass all scopes to `requiredScopes` as one space-separated string or array; `requiredScopes('a', 'b')` silently drops `b`. |
+| Resource API (raw bearer token) | The high-value **scope** (e.g. `transfer:funds`) on the access token, via your existing scope-check middleware. This proves MFA only if a tenant post-login Action requires MFA whenever that scope is requested (e.g. keyed on `event.transaction.requested_scopes`); without it the scope proves nothing. For `express-oauth2-jwt-bearer`, pass all scopes to `requiredScopes` as one space-separated string or array; `requiredScopes('a', 'b')` silently drops `b`. |
 | Frontend | Nothing - any `amr` check is UX only. |
 
-A silent token request may surface `mfa_required`; re-authenticate interactively. `amr` contains `mfa` when MFA completed, but it is not on access tokens by default and is not a reliable record of which factor ran. To enforce a **specific** factor, have a post-login Action copy `event.authentication.methods[].type` into a custom claim. Action-defined MFA refines the Guardian policy rather than replacing it; with `all-applications` set, an Action can only add conditions.
+A silent token request may surface `mfa_required`; re-authenticate interactively. `amr` contains `mfa` when MFA completed, but it is not on access tokens by default and is not a reliable record of which factor ran. To enforce a **specific** factor, have a post-login Action copy `event.authentication.methods[].type` into a custom claim. The copying Action must run after the challenge completes: `api.multifactor.enable()` defers its challenge to the end of the login, so `methods` lacks the factor on that login. Challenge with `api.authentication.challengeWith()` instead (later Actions wait for it) and copy the factor in a subsequent Action. Action-defined MFA refines the Guardian policy rather than replacing it; with `all-applications` set, an Action can only add conditions.
 
 ### API-driven MFA (no-redirect flows)
 
@@ -46,9 +46,9 @@ Sign-in returns an `mfa_required` error carrying an `mfa_token`. Each step is a 
 
 1. **Read the token.** Catch `mfa_required`; read `mfa_token`.
 2. **Branch on enrollment.**
-   - *No factor yet* -> associate (enroll). OTP returns a `barcode_uri` to render as QR; out-of-band (SMS/voice/email/push) returns an `oob_code`. Verify a just-enrolled factor with the enrollment response; no extra challenge. Recovery codes are returned only on first enrollment.
+   - *No factor yet* -> associate (enroll). OTP returns a `barcode_uri` to render as QR; out-of-band (SMS/voice/email/push) returns an `oob_code`. Verify a just-enrolled factor with the enrollment response; no extra challenge. Recovery codes are returned on first enrollment.
    - *Already enrolled* -> **always challenge** the existing authenticator before verify, OTP included. OOB needs the challenge to deliver the code; OTP is challenged too for one uniform flow.
-3. **Verify to finish**, always with the `mfa_token`: `otp` for OTP codes; the `oob_code` (plus `binding_code` when needed) for out-of-band; `recovery_code` via its own recovery-code grant. Success returns tokens like an ordinary sign-in.
+3. **Verify to finish**, always with the `mfa_token`: `otp` for OTP codes; the `oob_code` (plus `binding_code` when needed) for out-of-band; `recovery_code` via its own recovery-code grant, whose response also carries a new `recovery_code` to show the user once. Success returns tokens like an ordinary sign-in.
 4. **Self-service management.** List and remove factors via the MFA client, not the Management API. **Removal needs a post-MFA access token** (`https://{yourDomain}/mfa/` audience + `remove:authenticators` scope); the `mfa_token` alone does not authorize `DELETE`. Listing with that same access token also needs `read:authenticators`.
 
 ### MFA token handling (every backend SDK)
