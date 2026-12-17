@@ -122,7 +122,7 @@ coverage_score         = round(100 × (configured_weight / required_weight))
 **Avoid the all-or-nothing zero.** If the required-feature set for a use case is *only* the advanced/enterprise capabilities, a fresh Free tenant scores 0 every time — low signal, and easily misread as "the tenant is broken." Two rules to keep the score graduated and honest:
 1. The required set per use case **must include the foundational capabilities** that a working tenant already has — a configured primary connection, session/cookie config, basic branding, a verified email/social login path — each at LOW weight. These are usually ✅, so a functioning-but-unspecialized tenant lands in a meaningful low-but-nonzero range rather than 0.
 2. Use **⚠️ partial (0.5×)** generously where a feature is present but not fully configured (e.g. MFA enabled but not enforced; one social connection of several).
-3. When Fit is genuinely 0 or near-0, the output MUST frame it as *"not yet set up for `<use_case>` — here's what to configure,"* never as a defect. A low Fit on Free is expected and is the call-to-action, not a failure grade.
+3. When Coverage is genuinely 0 or near-0, the output MUST frame it as *"not yet set up for `<use_case>` — here's what to configure,"* never as a defect. A low Coverage score on Free is expected and is the call-to-action, not a failure grade.
 
 **Also compute `a4aa_readiness_score`** (0–1) from use-case + integration signals (formula in the data-integrity rules below) — this value is the gate in Phase 4's A4AA add-on recommendation.
 
@@ -133,7 +133,7 @@ Both scores carry a confidence value:
 
 Display format: `Hygiene 82/100 — Healthy (confidence 0.9)` · `Capability Coverage 55/100 — Partially Ready (confidence 0.7)`.
 
-> Weights (Hygiene 5/5/2/1/0.5 across GenAI/High/Moderate/Low/Info, and Fit 4/3/2/1) are v1 proposals. Sanity-check the bands against 2–3 known tenants and tune before treating the numbers as authoritative.
+> Weights (Hygiene 5/5/2/1/0.5 across GenAI/High/Moderate/Low/Info, and Coverage 4/3/2/1) are v1 proposals. Sanity-check the bands against 2–3 known tenants and tune before treating the numbers as authoritative.
 
 #### Feature recommendations by use case (feeds 3B's required-feature set)
 
@@ -212,9 +212,9 @@ Two jobs this section does:
 1. Map what the scan covers, so Part A can render a clean **production-readiness summary** (not invent its own criteria).
 2. Supply the **Part B (Capability Coverage)** use-case items + **foundational** items that keep the Coverage score graduated (per the scoring model above). Part B is the *use-case expansion* layer, distinct from production-readiness.
 
-Each item below has a **Track** (A = production-readiness via the scan · B = use-case capability) and a default **severity** (CRITICAL/HIGH/MODERATE/LOW/FOUNDATIONAL) for Fit weighting.
+Each item below has a **Track** (A = production-readiness via the scan · B = use-case capability) and a default **severity** (CRITICAL/HIGH/MODERATE/LOW/FOUNDATIONAL) for Coverage weighting.
 
-**Foundational (Track B, FOUNDATIONAL weight)** — most working tenants already have these. Include these in every use case's required set so a functioning Free tenant doesn't score 0 Fit:
+**Foundational (Track B, FOUNDATIONAL weight)** — most working tenants already have these. Include these in every use case's required set so a functioning Free tenant doesn't score 0 Coverage:
 - A configured primary connection (Database or primary Social) — login works
 - Reasonable session/cookie configuration
 - Basic tenant branding (logo/colors) on the login page
