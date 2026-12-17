@@ -12,7 +12,7 @@ description: Use when adding Custom Token Exchange (exchanging an external or le
 ```ts
 // app/api/partner-exchange/route.ts
 import { NextRequest, NextResponse } from 'next/server';
-import { CustomTokenExchangeError } from '@auth0/nextjs-auth0/server';
+import { CustomTokenExchangeError } from '@auth0/nextjs-auth0/errors';
 import { auth0 } from '@/lib/auth0'; // the app's existing Auth0Client
 
 export async function POST(req: NextRequest) {
@@ -28,14 +28,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true });
   } catch (err) {
     if (err instanceof CustomTokenExchangeError) {
-      return NextResponse.json({ error: err.code }, { status: 400 }); // e.g. 'exchange_failed'
+      // Auth0 rejections all arrive as err.code 'exchange_failed'; the Auth0 error is err.cause?.code
+      return NextResponse.json({ error: err.cause?.code ?? err.code }, { status: 400 });
     }
     throw err;
   }
 }
 ```
 
-`err.code` is a lowercase string; compare with the `CustomTokenExchangeErrorCode` enum from `@auth0/nextjs-auth0/server`. The option and response types are exported from `@auth0/nextjs-auth0/types`.
+`err.code` is a lowercase string; compare with the `CustomTokenExchangeErrorCode` enum from `@auth0/nextjs-auth0/errors`. Import both from `/errors`: `/server` only re-exports them from 4.26.0. Every error Auth0 returns (`invalid_request`, `too_many_attempts`, `mfa_required`) surfaces as `exchange_failed`; read the Auth0 error from `err.cause?.code`. The option and response types are exported from `@auth0/nextjs-auth0/types`.
 
 ## Gotchas
 
