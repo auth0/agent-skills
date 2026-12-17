@@ -19,9 +19,11 @@ cat /docs/libraries.mdx
 grep -A14 '"name": "React"' /docs/libraries.mdx
 ```
 
-A relative link such as `/docs/quickstart/spa/react/interactive` is the page
-`https://auth0.com/docs/quickstart/spa/react.md`: prefix `https://auth0.com`,
-drop `/interactive`, add `.md`.
+A quickstart link such as `/docs/quickstart/backend/fastify` or
+`/docs/quickstart/spa/react/interactive` is a page. Drop any `/interactive`,
+then `cat` the link with `.mdx` added (`/docs/quickstart/backend/fastify.mdx`).
+If that file is missing, try `<link>/index.mdx`; the docs use both layouts. Over
+HTTP the same page is `https://auth0.com/docs/quickstart/spa/react.md`.
 
 If the Auth0 docs MCP server is connected to your agent, call the tools
 directly. Otherwise call them over HTTP, with no login:

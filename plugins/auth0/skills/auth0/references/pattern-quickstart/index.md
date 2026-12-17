@@ -10,16 +10,21 @@ is your only documentation source.
    framework and the app type; an app and its API are separate entries (Express,
    Node (Express) API). Take the first entry with a Quickstart link. Docs names
    that differ from ours: `swift` is `iOS / macOS`, `kmp` is
-   `Kotlin Multiplatform`, `spa-js` is `JavaScript`, and `-api` or `-jwt` is the
-   "... API" entry.
-2. Read that quickstart page once.
+   `Kotlin Multiplatform`, `spa-js` is `JavaScript`, `flask` and `server-python`
+   are `Python`, and `-api` or `-jwt` is the "... API" entry. FastAPI has no
+   entry: read `/docs/quickstart/webapp/fastapi.mdx` for a web app and
+   `/docs/quickstart/backend/fastapi.mdx` for an API. If the grep finds
+   nothing, run `grep '"name"' /docs/libraries.mdx` once and take the closest
+   name.
+2. Read that quickstart page once, as the docs reference describes.
 3. Write the code from it. Copy API names, imports and options exactly as the
    quickstart shows them. Don't change them from memory, and don't read
    `node_modules` or SDK source to learn the API.
 
 Those two reads are all the docs you read. Don't use docs search, list the docs
-tree, or open GitHub or other sites. Retry a read only if it fails. If a step is
-missing, say so in your reply, make the simplest choice, and carry on.
+tree, or open GitHub or other sites. Retry a read only if it fails or finds
+nothing. If a step is missing, say so in your reply, make the simplest choice,
+and carry on.
 
 The Node SDKs have no quickstart; Step 4 loads their own reference.
 
