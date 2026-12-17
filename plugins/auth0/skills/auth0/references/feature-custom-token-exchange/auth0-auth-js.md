@@ -1,53 +1,35 @@
+---
+name: custom-token-exchange
+description: Use when adding Custom Token Exchange (exchanging an external or legacy token for Auth0 tokens) to server code built with @auth0/auth0-auth-js — AuthClient token exchange without a session.
+---
+
 # @auth0/auth0-auth-js — Custom Token Exchange
 
-**Minimum version:** 1.2.0 (`AuthClient#exchangeToken`).
+**Minimum version:** 1.2.0.
 
-Framework-specific surface only. The protocol shape, token-type rules, security invariants, tenant
-config, and common mistakes live in the shared Custom Token Exchange reference. `@auth0/auth0-auth-js`
-is the low-level building block; `AuthClient` is a confidential client (it takes a `clientSecret`).
-Options are **camelCase**.
-
-**Dual-purpose method, one trap:** `exchangeToken` is a **CTE profile exchange when `connection` is
-absent**, and a Token Vault exchange when `connection` is present. For Custom Token Exchange, **omit
-`connection`**. The deprecated `getTokenForConnection` is Token Vault only — never CTE.
-
-## Exchange an external token
+`AuthClient` is a confidential client and returns tokens only; it has no session. Options are camelCase.
 
 ```ts
 import { AuthClient } from '@auth0/auth0-auth-js';
 
 const authClient = new AuthClient({
-  domain: 'your-tenant.auth0.com',
-  clientId: 'YOUR_CLIENT_ID',
-  clientSecret: 'YOUR_CLIENT_SECRET',
+  domain: process.env.AUTH0_DOMAIN!,
+  clientId: process.env.AUTH0_CLIENT_ID!,
+  clientSecret: process.env.AUTH0_CLIENT_SECRET!,
 });
 
-const tokens = await authClient.exchangeToken({
-  subjectToken: externalToken,
-  subjectTokenType: 'urn:acme:legacy-token', // non-reserved URI; no `connection` for CTE
-  audience: 'https://api.example.com',
-  scope: 'openid profile read:data',
-});
-
-console.log(tokens.accessToken);
+async function exchange(externalToken: string) {
+  const tokens = await authClient.exchangeToken({
+    subjectToken: externalToken,
+    subjectTokenType: 'urn:acme:legacy-token',
+    audience: 'https://api.example.com',
+  });
+  return tokens.accessToken; // exchange failures throw TokenExchangeError; a missing clientSecret throws MissingClientAuthError
+}
 ```
 
-`ExchangeProfileOptions` (camelCase): `subjectTokenType`, `subjectToken` (required); `audience`,
-`scope`, `requestedTokenType`, `organization`, `extra` (optional).
-`TokenResponse`: `accessToken`, `idToken?`, `refreshToken?`, `expiresAt`, `scope?`, `claims?`,
-`tokenType?`, `issuedTokenType?`, `act?`.
+## Gotchas
 
-When `organization` is provided and an ID token is returned, its org claim is validated against the
-requested value; a mismatch throws `OrganizationValidationError`.
+- No `connection` key at all, not even `connection: undefined`: its presence turns `exchangeToken` into a Token Vault exchange. The deprecated `getTokenForConnection` is Token Vault only.
 
-## Security
-
-`AuthClient` is confidential — the `clientSecret` loads from the environment and stays server-side,
-never a source literal. The `subjectToken` is transport-only: do not log or persist it. Never
-hand-build the `/oauth/token` POST.
-
-Do **not** pass `connection` for CTE (that switches to Token Vault), and do **not** use
-`getTokenForConnection` as if it were CTE. These names and options are accurate for auth0-auth-js
-1.2.0+; do not grep `node_modules`/`.d.ts` or web-search to re-verify.
-
-Example: https://github.com/auth0/auth0-auth-js/blob/42bace58b5467791b023337c1eb88bb43226b70c/packages/auth0-auth-js/examples/custom-token-exchange.md
+Tenant setup (client enablement, the Custom Token Exchange Action and profile), `subject_token_type` rules, and CTE error codes are SDK-independent and covered by the Auth0 agent skill's Custom Token Exchange reference.

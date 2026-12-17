@@ -1,46 +1,43 @@
+---
+name: custom-token-exchange
+description: Use when adding Custom Token Exchange (exchanging an external or legacy token for Auth0 tokens) to an Android app built with Auth0.Android — exchanging a partner token and saving the resulting credentials.
+---
+
 # Auth0.Android — Custom Token Exchange
 
-**Minimum version:** 3.3.0 (`AuthenticationAPIClient#customTokenExchange`).
+**Minimum version:** 3.3.0 (`organization` parameter from 3.12.0).
 
-Framework-specific surface only. The protocol shape, token-type rules, security invariants, tenant
-config, and common mistakes live in the shared Custom Token Exchange reference. The call is on
-`AuthenticationAPIClient`.
-
-**Argument order trap:** the signature is `customTokenExchange(subjectTokenType, subjectToken, ...)`
-— the **type first, then the token**. This is reversed from the legacy
-`loginWithNativeSocialToken(token, tokenType)`. Passing `(token, type)` compiles but sends the wrong
-values.
-
-## Exchange an external token
+`AuthenticationAPIClient.customTokenExchange` returns an `AuthenticationRequest`. Audience and scope are builder methods on it, not parameters.
 
 ```kotlin
-authentication
-    .customTokenExchange(
-        subjectTokenType = "urn:acme:legacy-token", // non-reserved URI — FIRST arg
-        subjectToken = "subject-token-value",        // the token — SECOND arg
-    )
-    .validateClaims() // required: validate the ID token claims
-    .start(object : Callback<Credentials, AuthenticationException> {
-        override fun onSuccess(result: Credentials) { /* store via CredentialsManager */ }
-        override fun onFailure(exception: AuthenticationException) { /* handle error */ }
-    })
+import com.auth0.android.authentication.AuthenticationException
+import com.auth0.android.authentication.storage.CredentialsManagerException
+import com.auth0.android.callback.Callback
+import com.auth0.android.result.Credentials
+
+// `authentication`: AuthenticationAPIClient, `credentialsManager`: SecureCredentialsManager
+fun exchange(partnerToken: String) {
+    authentication
+        .customTokenExchange("urn:acme:legacy-token", partnerToken) // (subjectTokenType, subjectToken)
+        .setAudience("https://api.example.com")
+        .setScope("openid profile email offline_access")
+        .validateClaims()
+        .start(object : Callback<Credentials, AuthenticationException> {
+            override fun onSuccess(result: Credentials) {
+                // saveCredentials throws here, not via onFailure
+                try { credentialsManager.saveCredentials(result) }
+                catch (e: CredentialsManagerException) { /* exchange succeeded, storage failed: show error */ }
+            }
+            override fun onFailure(error: AuthenticationException) { /* show error */ }
+        })
+}
+// coroutines (in a suspend fun): authentication.customTokenExchange(...).validateClaims().await()
 ```
 
-Signature at 3.3.0: `customTokenExchange(subjectTokenType: String, subjectToken: String):
-AuthenticationRequest`. An optional `organization` parameter was added in 3.12.0; `actorToken`
-followed in 3.19.0 — `actorToken` is the delegation/impersonation path, out of scope here. Use
-`.await()` for the coroutine form instead of `.start(Callback)`.
+## Gotchas
 
-> `.validateClaims()` is marked mandatory in the KDoc. The basic snippet in the SDK's own example
-> file omits it — add it anyway.
+- Argument order is `(subjectTokenType, subjectToken)`, type first. The legacy `loginWithNativeSocialToken(token, tokenType)` is reversed, and a swap compiles silently.
+- Always chain `.validateClaims()` before `start`/`await`. The KDoc marks it mandatory; without it the SDK only logs an error and doesn't validate the ID token.
+- The request's `start` takes only the callback: `.start(callback)`, never `.start(context, callback)`. That form belongs to `WebAuthProvider`.
 
-## Security
-
-Public mobile client: **no `client_secret`**. Store the returned `Credentials` via
-`CredentialsManager` / `SecureCredentialsManager`; do not persist tokens by hand and do not log or
-persist the subject token. Never hand-build an HTTP POST to `/oauth/token`.
-
-Mind the `(subjectTokenType, subjectToken)` order, and keep `.validateClaims()`. These names and the
-signature are accurate for Auth0.Android 3.3.0+; do not read the SDK source to re-verify.
-
-Example: https://github.com/auth0/Auth0.Android/blob/a32bdb97cbc5b4ca4b6a63f323e7b5a2c9afeb7c/examples/authentication-api/custom-token-exchange.md
+Tenant setup (client enablement, the Custom Token Exchange Action and profile), `subject_token_type` rules, and CTE error codes are SDK-independent and covered by the Auth0 agent skill's Custom Token Exchange reference.
