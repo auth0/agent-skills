@@ -26,6 +26,10 @@ Quickstarts show `clientId` and `domain` inline. Don't copy them into source
 files. Put them in `.env`, `app.json`, `strings.xml` or `Auth0.plist`, and read
 them from there. On mobile, configure both iOS and Android.
 
+Before you finish, go through the quickstart step by step and check each one is
+in your code: the dependency, the platform config, login, logout and credential
+storage.
+
 ## Rules
 
 - Don't read `.env` or other secret files unless the user says you may. Ask
@@ -55,5 +59,6 @@ them from there. On mobile, configure both iOS and Android.
   giving install steps. Don't use one from memory.
 - Hook into the existing login and logout handlers. Add new UI only if there is
   none.
-- Build to verify. After 5 or 6 failed fixes, stop and ask. On mobile and
-  desktop, remind the user to test on a device.
+- Build to verify. If one build or typecheck runs over 2 minutes, stop waiting
+  and say so. After 5 or 6 failed fixes, stop and ask. On mobile and desktop,
+  remind the user to test on a device.
