@@ -4,20 +4,27 @@ Start every integration from the framework's quickstart in the Auth0 docs.
 
 ## Find and read it
 
-1. Read `/docs/libraries.mdx` once, using the Auth0 docs reference. It lists
-   each SDK with its quickstart, grouped by app type: SPA, Regular Web
-   Application, Backend and API, Native.
-2. Pick the entry that matches the framework and the app type. An app and its
-   API are separate entries (Express, Node (Express) API). Take the first entry
-   that has a Quickstart link.
-3. Read that quickstart once. Take the package, setup steps and code from it.
-   Don't browse the SDK repo or other sites unless it is missing a step.
-4. If the quickstart puts a client ID, domain or audience in code, read it from
-   env or the platform's config file instead.
+Make exactly two docs reads, in this order, using the Auth0 docs reference:
 
-Slugs that differ from the docs name: `-api` and `-jwt` are the "... API"
-entry, and `spa-js` is `JavaScript`. The Node SDKs have no quickstart; Step 4
-loads their own reference.
+1. Look up the framework in the libraries page. Run one `grep` for its entry:
+   `grep -A14 '"name": "<Name>"' /docs/libraries.mdx`. Match the framework and
+   the app type (an app and its API are separate entries, such as Express and
+   Node (Express) API). Take the first entry with a Quickstart link. Slugs
+   that differ from the docs name: `-api` and `-jwt` are the "... API" entry,
+   and `spa-js` is `JavaScript`.
+2. Read that quickstart page once. It is your only source for the package,
+   setup steps and code.
+
+Then write the code. Don't search the docs, list the docs tree, read other docs
+pages, or open GitHub or any other site. If the quickstart is missing a step,
+use the SDK reference in this skill if there is one. Otherwise tell the
+developer what is missing and ask. Retry a read only if it fails.
+
+The Node SDKs have no quickstart; Step 4 loads their own reference.
+
+Quickstarts show `clientId` and `domain` inline. Don't copy them into source
+files. Put them in `.env`, `app.json`, `strings.xml` or `Auth0.plist`, and read
+them from there. On mobile, configure both iOS and Android.
 
 ## Rules
 
