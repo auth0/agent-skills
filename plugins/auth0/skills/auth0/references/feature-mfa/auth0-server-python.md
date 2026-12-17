@@ -46,7 +46,7 @@ Methods on `server_client.mfa` (dict args; `store_options` optional, required fo
 
 - `list_authenticators({"mfa_token": mfa_token})` → `list[AuthenticatorResponse]`. All `mfa.*` responses are Pydantic models: use attribute access (`a.id`), never `a["id"]`. Fields: `id`, `authenticator_type` (`"otp"|"oob"`), `oob_channel` (`"sms"|"voice"|"auth0"|"email"|None`), `active`
 - `enroll_authenticator({"mfa_token": mfa_token, "factor_type": "otp"|"sms"|"voice"|"email"|"auth0", ...})` — `sms`/`voice` need `phone_number`, `email` needs `email`. OTP returns `OtpEnrollmentResponse` (`barcode_uri`, `secret`, `recovery_codes`); OOB returns `OobEnrollmentResponse` (`oob_code`).
-- `challenge_authenticator({"mfa_token": mfa_token, "factor_type": str, "authenticator_id": str})` → `ChallengeResponse` (`oob_code`, `expires_in`). Always challenge an enrolled authenticator before `verify`, OTP included (`factor_type: "otp"`). For OOB, `factor_type` comes from the authenticator's `oob_channel`.
+- `challenge_authenticator({"mfa_token": mfa_token, "factor_type": str, "authenticator_id": str})` → `ChallengeResponse` (`oob_code`, `expires_in`). Always challenge an enrolled OTP/OOB authenticator before `verify`, OTP included (`factor_type: "otp"`); a recovery code is never challenged: pass `recovery_code` straight to `verify`. For OOB, `factor_type` comes from the authenticator's `oob_channel`.
 - `verify(options, store_options=store_options)` — `options` holds `mfa_token`, `persist`, optional `audience`, and one of `otp`, `oob_code` (+ optional `binding_code`), or `recovery_code`. `store_options` is a separate kwarg.
 
 ```python

@@ -40,7 +40,7 @@ try {
 
 - `mfa.getAuthenticators({ mfaToken, factorsAllowed? })` → entries with `id`, `authenticatorType`, `active`, `oobChannel?`.
 - `mfa.challenge({ mfaToken, authenticatorId })` → `{ challengeType, oobCode?, bindingMethod? }`.
-- `mfa.enroll({ mfaToken, factorType: 'otp' | 'sms' | 'voice' | 'email' | 'push', phoneNumber?, email? })` → TOTP `{ barcodeUri, secret, recoveryCodes? }`; OOB `{ oobCode }`. On iOS/Android `'voice'` enrolls an SMS factor (only web enrolls a distinct voice factor); use `'sms'` when SMS is intended.
+- `mfa.enroll({ mfaToken, factorType: 'otp' | 'sms' | 'voice' | 'email' | 'push', ... })`: `'sms'`/`'voice'` require `phoneNumber` (E.164), `'email'` requires `email`, `'otp'`/`'push'` take neither → TOTP `{ barcodeUri, secret, recoveryCodes? }`; OOB `{ oobCode }`. On iOS/Android `'voice'` enrolls an SMS factor (only web enrolls a distinct voice factor); use `'sms'` when SMS is intended.
 - `mfa.verify` → `Credentials`: `{ mfaToken, otp }`, `{ mfaToken, oobCode, bindingCode? }`, or `{ mfaToken, recoveryCode }`.
 
 ## Gotchas
