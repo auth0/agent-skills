@@ -24,22 +24,29 @@ const auth0 = new ServerClient<StoreOptions>({
   transactionStore: new CookieTransactionStore({ secret: process.env.AUTH0_SESSION_SECRET! }, cookieHandler), // required
 });
 
-app.post('/login/work', async (req, res) => {
-  const url = await auth0.startEnterpriseLogin({ email: String(req.body.email ?? '').trim(), returnTo: '/dashboard' }, { request: req, response: res });
-  if (url) return res.redirect(url.href);
-  res.redirect('/login'); // null: not federated (or malformed email): the app's existing login
+// Express 4 does not catch async rejections: forward SDK errors with next(err)
+app.post('/login/work', async (req, res, next) => {
+  try {
+    const url = await auth0.startEnterpriseLogin({ email: String(req.body.email ?? '').trim(), returnTo: '/dashboard' }, { request: req, response: res });
+    if (url) return res.redirect(url.href);
+    res.redirect('/login'); // null: not federated (or malformed email): the app's existing login
+  } catch (err) { next(err); }
 });
 
-app.get('/auth/callback', async (req, res) => {
-  const { user, appState } = await auth0.completeInteractiveLogin<{ returnTo?: string }>(
-    new URL(req.url, process.env.APP_BASE_URL), { request: req, response: res });
-  // create the app's own session from user.sub / user.email / user.org_id, marked as an enterprise session
-  res.redirect(appState?.returnTo ?? '/dashboard');
+app.get('/auth/callback', async (req, res, next) => {
+  try {
+    const { user, appState } = await auth0.completeInteractiveLogin<{ returnTo?: string }>(
+      new URL(req.url, process.env.APP_BASE_URL), { request: req, response: res });
+    // create the app's own session from user.sub / user.email / user.org_id, marked as an enterprise session
+    res.redirect(appState?.returnTo ?? '/dashboard');
+  } catch (err) { next(err); } // throws MissingTransactionError on any request without a login transaction
 });
 
-app.get('/logout', async (req, res) => { // enterprise sessions; clear the app session first
-  const logoutUrl = await auth0.logout({ returnTo: `${process.env.APP_BASE_URL}/login`, federated: true }, { request: req, response: res });
-  res.redirect(logoutUrl.href);
+app.get('/logout', async (req, res, next) => { // enterprise sessions; clear the app session first
+  try {
+    const logoutUrl = await auth0.logout({ returnTo: `${process.env.APP_BASE_URL}/login`, federated: true }, { request: req, response: res });
+    res.redirect(logoutUrl.href);
+  } catch (err) { next(err); }
 });
 ```
 
