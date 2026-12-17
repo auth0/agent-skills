@@ -23,14 +23,14 @@ Let users sign up and log in with a **passkey** (WebAuthn) as a primary sign-in 
 ## How the in-app flow works
 
 1. **Challenge:** ask Auth0 for a WebAuthn challenge (signup or login). It returns an `authSession` and the public-key options.
-2. **Ceremony:** the platform creates (signup, enrollment) or gets (login) the credential: `navigator.credentials.create()` / `.get()` on web, `ASAuthorizationController` on Apple platforms, `CredentialManager` on Android. On web, the challenge's binary fields are base64url strings; decode them first.
+2. **Ceremony:** the platform creates (signup, enrollment) or gets (login) the credential: `navigator.credentials.create()` / `.get()` on web, `ASAuthorizationController` on Apple platforms, `CredentialManager` on Android. On web, when you call the Auth0 API directly or use a server SDK, the challenge's binary fields are base64url strings; decode them first. Browser SDK methods that return a ready-to-use `publicKey` need no decoding (the leaf says which).
 3. **Token exchange:** send the credential and `authSession` back on the passkey grant to get tokens or a session.
 
 The exchange can fail with `mfa_required` and an `mfa_token`, and no session exists yet: continue with `feature-mfa`. A post-login Action can skip MFA for passkey logins.
 
 ## Tenant configuration
 
-- **Connection:** read the connection first, then `PATCH` the **full** `options` object (it is replaced), changing only what was asked: `options.authentication_methods.passkey.enabled: true`, and `options.passkey_options.progressive_enrollment_enabled` if existing users should be nudged. Leave `local_enrollment_enabled` and `challenge_ui` alone unless asked. Prerequisites such as Identifier First and no custom login page are covered by `tooling-*`.
+- **Connection:** read the connection first (the `GET` returns `options` only with the `read:connections_options` scope; if `options` is missing, stop and report the missing scope instead of rebuilding it), then `PATCH` the **full** `options` object (it is replaced, and needs `update:connections_options`), changing only what was asked: `options.authentication_methods.passkey.enabled: true`, and `options.passkey_options.progressive_enrollment_enabled` if existing users should be nudged. Leave `local_enrollment_enabled` and `challenge_ui` alone unless asked. Prerequisites such as Identifier First and no custom login page are covered by `tooling-*`.
 - **Custom domain:** required for the passkey APIs (in-app web UI and native apps), which don't work on `*.auth0.com`. For Universal Login passkeys it is recommended, because passkeys stop working if the domain later changes. Check with `auth0 domains list`; creating one is covered by `tooling-*`.
 - **Relying party ID (rpId):** the domain passkeys are bound to; by default the custom domain. It can be set to a parent domain in Tenant Settings so one passkey works across subdomains; changing it makes existing passkeys unusable.
 - **Passkey grant (passkey APIs only):** enable it on the application, via Dashboard > Applications > {app} > Advanced Settings > Grant Types > **Passkey** (grant type `urn:okta:params:oauth:grant-type:webauthn`).

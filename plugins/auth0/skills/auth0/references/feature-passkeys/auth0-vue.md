@@ -27,6 +27,6 @@ const signUp = () => passkey.signup({ email }); // or: passkey.login()
 ## Gotchas
 
 - `useRefreshTokens: true` is required, and Refresh Token Rotation must be on for the application. A passkey login sets no Auth0 session cookie, so without it `getAccessTokenSilently()` fails with `login_required` or returns another session's user.
-- With identifier verification enabled on the connection, `passkey.signup()` throws `PasskeyVerificationRequiredError`. Call `passkey.continueSignup({ email: code })` (2.12.0+).
+- With identifier verification enabled on the connection, `passkey.signup()` throws `PasskeyVerificationRequiredError`. Collect a code for every identifier in `error.verificationRequired` and pass them all: `passkey.continueSignup({ email: code })`, or `{ email: emailCode, phone: phoneCode }` when both are listed (2.12.0+).
 
 Tenant passkey setup (custom domain, passkey grant, connection settings, device settings), the shared protocol and the My Account enrollment prerequisites are SDK-independent and covered by the Auth0 agent skill's passkeys reference.

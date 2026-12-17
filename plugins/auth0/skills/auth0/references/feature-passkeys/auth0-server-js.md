@@ -30,6 +30,6 @@ await serverClient.passkey.complete({ credential: req.body.credential }, storeOp
 - `challenge` and `user.id` (and credential ids) in `authnParamsPublicKey` are base64url strings. Decode them to `ArrayBuffer`s before `navigator.credentials.*`, or use `PublicKeyCredential.parseCreationOptionsFromJSON()` / `parseRequestOptionsFromJSON()`.
 - On a confidential client, the start calls (and `register` / `challenge`) accept only `clientSecret`, not `clientAssertionSigningKey` or mTLS. `complete()` works with any of them.
 - Set `scope` / `audience` in server code, never from the request.
-- Identifier verification at sign-up is Early Access. If `verificationRequired` is returned, pass `verification: { email: code }` to `complete()`. On `PasskeyGetTokenError` with `isRetryable`, call `complete()` again with the same credential.
+- Identifier verification at sign-up is Early Access. If `verificationRequired` is returned, pass a code for each listed identifier as `verification: { email: code }` to `complete()`. On `PasskeyGetTokenError` with `isRetryable` (a wrong code), collect new codes only for the identifiers in `error.verificationRequired` and call `complete()` again with the same credential. Don't call `startSignup` again: it starts a new flow and sends new codes.
 
 Tenant passkey setup (custom domain, passkey grant, connection settings, device settings), the shared protocol and the My Account enrollment prerequisites are SDK-independent and covered by the Auth0 agent skill's passkeys reference.

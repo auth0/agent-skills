@@ -58,6 +58,7 @@ val method = myAccount.enroll(
 ## Gotchas
 
 - Chain `.validateClaims()` on every `signinWithPasskey`. Without it the SDK skips ID-token validation and only logs a warning.
+- There is no signup-completion call. After `signupWithPasskey` and `createCredential`, finish with `signinWithPasskey(signupChallenge.authSession, <created.registrationResponseJson parsed into PublicKeyCredentials, as in enrollment>, "{realm}")`, not the login challenge.
 - Never `saveCredentials` the `/me/` token; it replaces the user's login credentials. `awaitApiCredentials` stores it per audience.
 - Passkey sign-in requests `openid profile email` by default, which issues no refresh token. Call `.setScope("openid profile email offline_access")` if the user may enroll later, or `awaitApiCredentials` fails with `NO_REFRESH_TOKEN`.
 - Set the app's package name and SHA-256 fingerprint in the application's Device Settings; Auth0 hosts `assetlinks.json`.
