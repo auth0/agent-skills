@@ -18,7 +18,8 @@ is your only documentation source.
    name.
 2. Read that quickstart page once, as the docs reference describes.
 3. Write the code from it. Copy API names, imports and options exactly as the
-   quickstart shows them. Don't change them from memory, and don't read
+   quickstart shows them: every type, method and property. If a name you
+   remember differs from the quickstart's, use the quickstart's. Don't read
    `node_modules` or SDK source to learn the API.
 
 Those two reads are all the docs you read. Don't use docs search, list the docs
