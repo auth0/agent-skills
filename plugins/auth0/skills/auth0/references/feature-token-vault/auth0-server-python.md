@@ -1,84 +1,64 @@
+---
+name: token-vault
+description: Use when adding Token Vault (Connected Accounts / calling third-party APIs with the user's connection token) to an app built with auth0-server-python — connecting an account and getting the provider token with the session's refresh token.
+---
+
 # auth0-server-python — Token Vault
 
-**Minimum version:** 1.0.0b1 for `get_access_token_for_connection`; Connected Accounts
-(`start_connect_account` / `complete_connect_account`) **1.0.0b6**; `list_connected_accounts` /
-`delete_connected_account` / `list_connected_account_connections` **1.0.0b8**.
+**Minimum version:** 1.0.0b6 (`start_connect_account` / `complete_connect_account`; `get_access_token_for_connection` is older).
 
-Framework-specific surface only. The protocol shape, tenant config, security invariants, and common
-mistakes live in the shared Token Vault reference. Every method is **async** and takes
-`store_options` (pass the request/response your store needs) on every call. `ServerClient` must have
-client authentication (`client_secret`, `client_assertion_signing_key`, or mTLS), a `state_store`,
-and — for Connected Accounts — a `transaction_store`. Token Vault is unavailable when the client is
-built with `enterprise_connect=True`.
+A web app with a session connects the user's account through the My Account API, then exchanges the session's refresh token for the provider token.
 
-Log in with `offline_access` in the scope so the session holds a refresh token; without it the
-exchange fails with `missing_refresh_token`.
-
-## 1. Let the user connect the account
+## Connect an account and get its token
 
 ```python
+from auth0_server_python.auth_server.server_client import ServerClient
 from auth0_server_python.auth_types import ConnectAccountOptions
-
-connect_url = await server_client.start_connect_account(
-    ConnectAccountOptions(
-        connection="google-oauth2",
-        redirect_uri="https://app.example.com/connect/callback",
-        scopes=["openid", "profile", "https://www.googleapis.com/auth/calendar.readonly"],
-        app_state={"return_to": "/settings"},
-    ),
-    store_options={"request": request, "response": response},
-)
-# Redirect the browser to connect_url.
-
-# In the callback route (receives ?connect_code=...&state=...):
-result = await server_client.complete_connect_account(
-    url=str(request.url),
-    store_options={"request": request, "response": response},
-)
-# result.connection, result.scopes, result.app_state
-```
-
-The login and connect callbacks can share a URL — tell them apart by `code` vs `connect_code`.
-Manage links with `list_connected_accounts(connection=None, from_param=None, take=None, ...)` and
-`delete_connected_account(connected_account_id, ...)`.
-
-## 2. Get the provider token
-
-```python
 from auth0_server_python.error import AccessTokenForConnectionError
 
-try:
-    google_token = await server_client.get_access_token_for_connection(
-        {"connection": "google-oauth2"},          # optional "login_hint"
+server_client = ServerClient(
+    domain=..., client_id=..., client_secret=..., secret=...,  # from env
+    redirect_uri=..., state_store=..., transaction_store=...,
+    authorization_params={"scope": "openid profile email offline_access"},  # no default scope
+)
+
+async def connect_route(request, response):  # redirect the browser to the returned URL
+    return await server_client.start_connect_account(
+        ConnectAccountOptions(
+            connection="google-oauth2",
+            scopes=["openid", "profile", "https://www.googleapis.com/auth/calendar.readonly"],
+        ),
         store_options={"request": request, "response": response},
     )
-except AccessTokenForConnectionError as e:
-    if e.code == "missing_refresh_token":
-        ...  # session has no Auth0 refresh token → log in again with offline_access
-    elif e.code == "api_error":
-        ...  # Auth0 rejected the exchange — usually no connected account for this connection
-             # → send the user through the connect flow
-    else:
-        ...  # missing_session_domain / domain_mismatch (custom-domain mode) → log in again
-except Exception:
-    ...  # transient / network failure → retry or return 502; do NOT send the user to reconnect
+
+async def connect_callback(request, response):  # ?connect_code=...&state=...
+    result = await server_client.complete_connect_account(
+        url=str(request.url), store_options={"request": request, "response": response}
+    )
+    return result  # result.connection, result.scopes, result.app_state
+
+async def google_token(request, response) -> str:  # server-side only
+    try:
+        return await server_client.get_access_token_for_connection(
+            {"connection": "google-oauth2"}, store_options={"request": request, "response": response}
+        )
+    except AccessTokenForConnectionError as e:
+        if e.code == "api_error":          # Auth0 rejected the exchange: usually not connected -> connect flow
+            ...
+        elif e.code == "retrieval_error":  # network/metadata failure -> retry or 502, not reconnect
+            ...
+        else:                              # missing_refresh_token / missing_session_domain / domain_mismatch -> log in again
+            ...
+        raise
 ```
 
-Route on `e.code`, and keep the separate `except Exception` branch: network failures do not
-reliably arrive as an `AccessTokenForConnectionError`, so they must not fall into the "reconnect"
-path.
+## Gotchas
 
-`options` is a plain **dict**; the method returns the provider access token as a **`str`**. Treat
-every call as a possible network exchange — don't build on it being served from a cache — and also
-catch unexpected (network) exceptions around it.
+- Call these SDK methods; never POST to `/me/v1/connected-accounts/*` or `/oauth/token` yourself, and don't exchange an access token: `get_access_token_for_connection` uses the session's refresh token.
+- The SDK sets no default login scope, so pass `offline_access` explicitly, in `authorization_params` or per login. Without it there is no refresh token and both connecting and the exchange fail.
+- `get_access_token_for_connection` takes a plain dict (not an options class) and returns the provider access token as a `str`.
+- Login and connect callbacks can share a URL: `connect_code` means `complete_connect_account`, `code` means `complete_interactive_login`.
+- Several accounts on one connection: the session cache matches on `connection` only and ignores `login_hint`, so a second account can get the first account's cached token. Don't rely on it for multiple accounts per connection.
+- The SDK's Connected Accounts calls send a Bearer token, so the My Account API must not be set to require DPoP.
 
-## Security
-
-Keep the client secret in the environment. Use the returned token for server-side API calls only —
-never return it in a response, template, or log line, and never persist it yourself. The
-`state` / `connect_code` handling is the SDK's; don't parse or reuse them by hand.
-
-These names and options are accurate for auth0-server-python 1.0.0b8+; do not grep site-packages or
-web-search to re-verify.
-
-Example: https://github.com/auth0/auth0-server-python/blob/db7a49eb06984df96a618e904e4585985ca6878a/examples/ConnectedAccounts.md
+Tenant setup (grant types, refresh-token rotation, Custom API Client, My Account API and MRRT policy, connection settings), the exchange protocol values, and Token Vault error codes are SDK-independent and covered by the Auth0 agent skill's Token Vault reference.
