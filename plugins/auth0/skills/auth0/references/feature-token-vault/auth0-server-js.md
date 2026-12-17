@@ -35,5 +35,6 @@ app.get('/api/calendar', async (req, res, next) => {
 
 - The default login scope includes `offline_access`. If you set `authorizationParams.scope`, include `offline_access` yourself, or the session has no refresh token.
 - The return value is a `ConnectionTokenSet` object (`accessToken`, `expiresAt` in seconds), not a string.
+- Before 1.18.0 the session cache matches a token by `connection` only, so a call with a different `loginHint` can return another account's cached token and the provider call runs as the wrong account. `loginHint` doesn't prevent this. For several accounts on one connection, use 1.18.0+, which keys the cache by `connection` and `loginHint`.
 
 Tenant setup (grant types, refresh-token rotation, Custom API Client, My Account API and MRRT policy, connection settings), the exchange protocol values, and Token Vault error codes are SDK-independent and covered by the Auth0 agent skill's Token Vault reference.

@@ -21,7 +21,7 @@ external token.
 
 - Use the SDK method. Never hand-roll `/oauth/token` or `/me/v1/connected-accounts/*` where the SDK has one.
 - The provider token stays on the server: never sent to the browser, never logged, never persisted by your app. Secrets come from the environment.
-- Verify the incoming token (and its DPoP proof when the scheme is `DPoP`) before using it as a subject token.
+- Verify the incoming token's signature, `iss`, `aud`, `exp`, and scopes for the requested operation (and its DPoP proof when the scheme is `DPoP`) before using it as a subject token.
 - Send no `audience` or `resource` on the exchange. Omit `scope`: it is Early Access and can only narrow. Provider scopes are fixed when connecting.
 - `scopes` passed when connecting take precedence over the connection's configured scopes. For Google, include `openid` and `profile` at a minimum.
 - Organizations: sign the user in to the target organization before starting the connect flow.
