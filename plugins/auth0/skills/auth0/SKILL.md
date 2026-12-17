@@ -312,9 +312,10 @@ quickstart exists. When Step 2 found a framework (skip this for the Vercel
 integration), read its quickstart as `pattern-quickstart` describes, using the
 Auth0 docs reference. Follow the quickstart for the package, steps and code;
 the `pattern-quickstart` rules win where they differ. If the task changes code
-or the tenant, print a plan first: the SDK to install, the tenant changes, the
-code changes, and the checks you will run. Ask for what you can't read yourself,
-such as the tenant domain, and write no files yet.
+or the tenant, print a short plan first: the SDK to install, the tenant changes,
+the code changes, and the checks you will run. Then carry it out. Stop to ask
+only for something you can't read yourself and can't work without, such as the
+tenant domain.
 
 The quickstart supplies setup steps, packages, versions and code. The Step 4
 reference supplies feature details and the tenant steps (through the tooling
