@@ -438,7 +438,7 @@ Read: references/feature-audit/index.md
 Read: references/feature-audit-pricing/index.md
 Read: references/feature-audit-remediation/index.md
 Read: references/tooling-{tooling}/index.md
-If a scan can run, do the audit workflow first, then score and recommend a plan. If not, score capability fit and recommend anyway. Never quote Enterprise pricing.
+If a scan can run, do the audit workflow first, then score and recommend a plan. If not, score capability coverage and recommend anyway. Never quote Enterprise pricing.
 ```
 
 ### upgrade-sdk
