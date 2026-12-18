@@ -46,8 +46,8 @@ await myAccount.enrollPasskey({
 - `getTokenByPasskey` takes a JSON string (native) or a `PublicKeyCredential` (web). `enrollPasskey` takes a JSON string on every platform, web included.
 - `myAccount` is a property of `useAuth0()`; pass the `/me/` access token to each call.
 - `getTokenByPasskey` defaults to scope `openid profile email`, which issues no refresh token. Include `offline_access` if the user may enroll later, because `getApiCredentials` needs the refresh token.
-- On web, keep react-native-auth0 (5.11.0+) and branch only the ceremony.
-- iOS needs the `webcredentials:<custom domain>` Associated Domains entitlement. Android needs the package name and SHA-256 signing-certificate fingerprint in the application's Device Settings, so that Auth0 hosts `assetlinks.json`.
+- On web, keep react-native-auth0 (5.11.0+) and branch only the ceremony, but set `useMrrt` on `Auth0Provider` (web-only; it also turns on refresh tokens): a passkey login sets no session cookie, so without it `getApiCredentials` can't get the `/me/` token. The `Auth0Options` type doesn't declare it, so in TypeScript pass it as `{...{ useMrrt: true }}`.
+- iOS needs the `webcredentials:<custom domain>` Associated Domains entitlement. Android needs the package name and SHA-256 signing-certificate fingerprint in the application's Device Settings, so that Auth0 hosts `assetlinks.json`. If the repo has no iOS project to add the entitlement to, say so, with the Device Settings step, in the README or a code comment.
 - With identifier verification on the connection (6.1.0+), a signup challenge has `verificationRequired`. Pass the codes as `verification: { email: code }` to `getTokenByPasskey`.
 
 Tenant passkey setup (custom domain, passkey grant, connection settings, device settings), the shared protocol and the My Account enrollment prerequisites are SDK-independent and covered by the Auth0 agent skill's passkeys reference.
