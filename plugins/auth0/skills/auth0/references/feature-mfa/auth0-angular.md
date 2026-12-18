@@ -1,78 +1,67 @@
+---
+name: mfa
+description: Use when adding MFA or step-up to an Angular app built with @auth0/auth0-angular — popup step-up via Universal Login, or a custom-UI MFA API flow.
+---
+
 # @auth0/auth0-angular — MFA
 
-**Minimum version:** 2.11.0. The MFA API flow is Early Access — confirm tenant enablement before shipping. `AuthConfig` extends `Auth0ClientOptions` from `@auth0/auth0-spa-js` (peer dep ^2.21.0 in 2.11.0), so `interactiveErrorHandler` (added in spa-js 2.16.0) is a valid `provideAuth0()` key via inheritance — it is not a direct property of `AuthConfig` but works correctly at runtime.
+**Minimum version:** 2.11.0. The MFA API flow is Early Access; the tenant must be enabled.
 
-Framework-specific surface only. The shared mechanic, tenant config, `amr`/error tables, and MFA API endpoints live in the shared MFA reference.
+Default to popup step-up (Flow 1). Use the MFA API (Flow 2) only when you need a custom enroll/challenge UI. Everything is on `AuthService` (constructor DI; all types import from `@auth0/auth0-angular`); calls return Observables. `interactiveErrorHandler` is accepted by `provideAuth0()` through `Auth0ClientOptions` inheritance from spa-js.
 
-Everything lives on `AuthService` (constructor DI). All types import from `@auth0/auth0-angular`. Calls return Observables — compose with RxJS.
+## Flow 1 — popup step-up (default)
 
-```ts
-import { AuthService, MfaRequiredError } from '@auth0/auth0-angular';
-constructor(private auth: AuthService) {}
-```
-
-Two independent flows; pick one.
-
-## Flow 1 — popup step-up
-
-Not `acr_values`/`max_age`. Configure `provideAuth0` / `AuthModule.forRoot` with `useRefreshTokens: true` and `interactiveErrorHandler: 'popup'`; `getAccessTokenSilently()` then opens a Universal Login popup on `mfa_required`.
+Not `acr_values`/`max_age`: with `interactiveErrorHandler: 'popup'` (with or without `useRefreshTokens` when the installed `@auth0/auth0-spa-js` is 2.17.0 or later; on spa-js 2.16 it needs `useRefreshTokens: true`), `getAccessTokenSilently()` opens a Universal Login popup on `mfa_required`.
 
 ```ts
 provideAuth0({
   domain: 'YOUR_DOMAIN',
   clientId: 'YOUR_CLIENT_ID',
   authorizationParams: { redirect_uri: window.location.origin, audience: 'https://api.example.com/' },
-  useRefreshTokens: true,
+  useRefreshTokens: true, // optional for popup step-up; required for the MFA API flow
   interactiveErrorHandler: 'popup',
 })
 ```
 
-Trigger the step-up from a component by requesting the high-value scope; the popup opens automatically and resolves once MFA completes:
+Request the API `audience` plus the high-value `scope`, and proceed only after the call resolves:
 
 ```ts
 import { firstValueFrom } from 'rxjs';
 import { PopupOpenError, PopupCancelledError, PopupTimeoutError } from '@auth0/auth0-angular';
 
+// in a component with `constructor(private auth: AuthService) {}`
 async transferFunds(): Promise<void> {
   try {
     await firstValueFrom(this.auth.getAccessTokenSilently({
       authorizationParams: { audience: 'https://api.example.com/', scope: 'transfer:funds' },
     }));
   } catch (err) {
-    if (err instanceof PopupOpenError || err instanceof PopupCancelledError || err instanceof PopupTimeoutError) return; // aborted
+    if (err instanceof PopupOpenError || err instanceof PopupCancelledError || err instanceof PopupTimeoutError) return; // abort
     throw err;
   }
   // reached only after step-up succeeded
 }
 ```
 
-Popup failures: `PopupOpenError`, `PopupCancelledError`, `PopupTimeoutError`.
+Don't check `amr` in the browser; the API enforces the scope server-side.
 
 ## Flow 2 — MFA API (custom UI)
 
-`getAccessTokenSilently()` emits `MfaRequiredError` with `mfa_token` and mutually-exclusive `mfa_requirements` (`.enroll[]` or `.challenge[]`):
+Needs `useRefreshTokens: true`: only the refresh-token path returns an `mfa_token`. Don't set `interactiveErrorHandler: 'popup'` here: it intercepts `mfa_required` and opens the popup instead of emitting the error. `getAccessTokenSilently()` emits `MfaRequiredError` (from `@auth0/auth0-angular`) with `mfa_token` and mutually exclusive `mfa_requirements` (`.enroll[]` or `.challenge[]`); catch it with `catchError`.
 
-```ts
-this.auth.getAccessTokenSilently().pipe(
-  catchError((error) => {
-    if (error instanceof MfaRequiredError) {
-      const mfaToken = error.mfa_token;
-      return error.mfa_requirements?.enroll?.length
-        ? this.auth.mfa.getEnrollmentFactors(mfaToken)
-        : this.auth.mfa.getAuthenticators(mfaToken);
-    }
-    return throwError(() => error);
-  })
-).subscribe();
-```
+- `auth.mfa.getAuthenticators(mfaToken)` → `Observable<Authenticator[]>` (`{ id, authenticatorType: 'otp'|'oob'|'recovery-code', oobChannel?, active, name? }`)
+- `auth.mfa.getEnrollmentFactors(mfaToken)` → `Observable<{ type }[]>`
+- `auth.mfa.enroll({ mfaToken, factorType: 'otp'|'sms'|'email'|'voice'|'push' })` → OTP: `{ barcodeUri, secret, recoveryCodes? }`; OOB: `{ oobCode }` (`phoneNumber` E.164 for sms/voice, `email` for email)
+- `auth.mfa.challenge({ mfaToken, challengeType: 'otp'|'oob', authenticatorId })` → `Observable<{ challengeType, oobCode?, bindingMethod? }>` (`oobCode` only for `'oob'`); pick the type from the authenticator's `authenticatorType`. Always challenge an enrolled `otp`/`oob` factor before verify; a just-enrolled factor verifies with its enrollment response. A `'recovery-code'` authenticator is never challenged: go straight to `verify({ mfaToken, recoveryCode })`.
+- `auth.mfa.verify({ mfaToken, otp })` / `({ mfaToken, oobCode, bindingCode })` / `({ mfaToken, recoveryCode })` → `Observable<TokenEndpointResponse>`, cached in the SDK. A recovery-code verify may return a new `recovery_code`; show it once.
 
-- **List:** `auth.mfa.getAuthenticators(mfaToken)` → `Observable<Authenticator[]>`
-  `Authenticator: { id: string, authenticatorType: 'otp'|'oob', oobChannel?: 'sms'|'voice'|'auth0'|'email', active: boolean, name?: string }`
-- **Enrollment options:** `auth.mfa.getEnrollmentFactors(mfaToken)` → `Observable<EnrollmentFactor[]>` — each has `{ type: string }` (`'otp'`, `'sms'`, `'email'`, etc.).
-- **Enroll:** `auth.mfa.enroll({ mfaToken, factorType })` — `'otp'` → `Observable<{ barcodeUri: string, secret: string, recoveryCodes?: string[] }>`; `'sms'`/`'voice'` (need `phoneNumber`) → `Observable<{ oobCode: string }>`; `'email'` (needs `email`) → `Observable<{ oobCode: string }>`.
-- **Challenge:** `auth.mfa.challenge({ mfaToken, challengeType: 'oob', authenticatorId })` → `Observable<{ oobCode: string }>` (delivers the OOB code); not needed for OTP.
-- **Verify:** `auth.mfa.verify({ mfaToken, otp })` / `({ mfaToken, oobCode, bindingCode })` / `({ mfaToken, recoveryCode })` → `Observable<TokenEndpointResponse>` (tokens cached in SDK). When `recoveryCode` is used, the emission may include a new `recovery_code` — show it to the user once.
-
-**Critical:** `verify()` does not update auth state. Chain `getAccessTokenSilently()` after a successful verify so `isAuthenticated$`/`user$` update. Recovery-code verify may return a new `recovery_code` — prompt the user to save it.
+`verify()` does not update auth state; chain `getAccessTokenSilently()` after a successful verify so `isAuthenticated$`/`user$` update.
 
 Errors: `MfaRequiredError`, `MfaVerifyError`, `MfaChallengeError`, `MfaEnrollmentError`, `MfaListAuthenticatorsError`, `MfaEnrollmentFactorsError`.
+
+## Gotchas
+
+- Treat `mfa_token` as a bearer credential: never put it in a URL, never log it, keep it only in memory briefly.
+- Show `barcodeUri`, the OTP `secret` and recovery codes once; never persist them.
+
+Tenant MFA setup, the step-up protocol values (`acr_values`, `max_age=0`), `amr` claim values, and MFA error codes are SDK-independent and covered by the Auth0 agent skill's MFA reference.

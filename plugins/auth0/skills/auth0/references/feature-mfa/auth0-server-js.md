@@ -1,19 +1,20 @@
+---
+name: mfa
+description: Use when adding MFA to a server-side app built with @auth0/auth0-server-js — catching MfaRequiredError and enrolling, challenging and verifying through serverClient.mfa.
+---
+
 # @auth0/auth0-server-js — MFA
 
-**Minimum version:** 1.5.0. MFA is Early Access and requires **static domain** config (not available in resolver/MCD mode).
+**Minimum version:** 1.5.0 (Early Access; static domain only, not available in resolver/MCD mode).
 
-Framework-specific surface only. The shared mechanic, tenant config, `amr`/error tables, and MFA API endpoints live in the shared MFA reference.
+The user is already signed in via Universal Login; `getAccessToken` raises `MfaRequiredError` when the resource server signals step-up, and the MFA API is driven through `serverClient.mfa` (present only on static-domain instances).
 
-Standard `ServerClient` with `transactionStore` + `stateStore`; the MFA sub-client is `serverClient.mfa` (present only on static-domain instances):
+## MFA API flow
 
 ```ts
 import { ServerClient, isMfaRequiredError } from '@auth0/auth0-server-js';
 const serverClient = new ServerClient({ domain, clientId, clientSecret, transactionStore, stateStore });
-```
 
-**Methods that raise `MfaRequiredError`.** `getAccessToken` raises `MfaRequiredError` when the resource server signals step-up. The user is already signed in via Universal Login. Narrow the error with `isMfaRequiredError`, read `err.cause.mfa_token`:
-
-```ts
 try {
   const tokenSet = await serverClient.getAccessToken(storeOptions);
 } catch (err) {
@@ -26,15 +27,19 @@ try {
 Methods on `serverClient.mfa`:
 
 - `listAuthenticators({ mfaToken })` → `Authenticator[]` (`id`, `authenticatorType`: `'otp'`/`'oob'`/`'recovery-code'`, `active`, `oobChannels`).
-- `enrollAuthenticator({ mfaToken, authenticatorTypes, oobChannels?, phoneNumber? })` → `OtpEnrollmentResponse` (`barcodeUri`, `secret`, `recoveryCodes?: string[]`) or `OobEnrollmentResponse` (`oobCode`). First-enrollment recovery codes come from `recoveryCodes` here — render them alongside `barcodeUri` in the HTTP response; they are not returned by `verify()`. **Never store `barcodeUri`, `secret`, or `recoveryCodes` in a cookie, session, or any persistent store** — return them in the response once and discard. Only `mfaToken` (and a `returnTo` redirect target) need to be kept in a short-lived httpOnly cookie to resume the flow.
-- `challengeAuthenticator({ mfaToken, challengeType, authenticatorId })` → `{ oobCode, bindingMethod }`; not needed for OTP.
-- `verify(options, storeOptions?)` — `options` always includes `mfaToken`, plus one factor branch: `{ mfaToken, factorType: 'otp', otp, audience? }`, `{ mfaToken, factorType: 'oob', oobCode, bindingCode?, audience? }`, or `{ mfaToken, factorType: 'recovery-code', recoveryCode, audience? }`. Returns `MfaVerifyResponse` (`{ accessToken, idToken?, refreshToken?, tokenType, expiresAt, scope?, recoveryCode? }`); `recoveryCode` on the response is a *replacement* code set only when `factorType: 'recovery-code'`, never on OTP/OOB verifies.
+- `enrollAuthenticator({ mfaToken, authenticatorTypes, oobChannels?, phoneNumber? })` → `OtpEnrollmentResponse` (`barcodeUri`, `secret`, `recoveryCodes?: string[]`) or `OobEnrollmentResponse` (`oobCode`).
+- `challengeAuthenticator({ mfaToken, challengeType, authenticatorId })` → `{ oobCode, bindingMethod }`. `challengeType` is `'otp'` for OTP authenticators and `'oob'` for out-of-band. Always challenge an enrolled authenticator before `verify`, OTP included; a just-enrolled factor verifies with its enrollment response.
+- `verify(options, storeOptions?)` — `options` includes `mfaToken` plus one of `{ factorType: 'otp', otp, audience? }`, `{ factorType: 'oob', oobCode, bindingCode?, audience? }`, or `{ factorType: 'recovery-code', recoveryCode, audience? }`. Returns `MfaVerifyResponse` (`accessToken`, `idToken?`, `refreshToken?`, `tokenType`, `expiresAt`, `scope?`, `recoveryCode?`).
 
-`verify()` persists tokens to the session store (like `completeInteractiveLogin`), so `getSession()`/`getUser()` reflect the authenticated state afterward — no manual write. There is no dedicated `amr` accessor; decode it from the ID token in the returned token set if needed. `getAccessToken(storeOptions)` returns a `TokenSet` (`accessToken`, `idToken`, `expiresAt`, `scope`).
+`verify()` persists tokens to the session store, so `getSession()`/`getUser()` reflect the authenticated state afterward. There is no `amr` accessor; decode it from the ID token if needed.
 
-**`barcodeUri` is a plain `otpauth://` string** — return it in the API response exactly as-is. The client can pass it to any QR library or display it as text. **Do not install `qrcode`, `qrcode-terminal`, or any QR library on the server** — you do not need to generate a QR image server-side, and the scaffold does not include those packages. **Do not construct a third-party service URL (e.g. `api.qrserver.com`) from `barcodeUri`** — that sends the embedded OTP secret off-host.
+Errors: `isMfaRequiredError` (guard), `MfaListAuthenticatorsError`, `MfaEnrollmentError`, `MfaChallengeError`, `MfaVerifyError`; each exposes `cause.error` and `cause.error_description`.
 
-**All type shapes and method names above are accurate for auth0-server-js 1.5.0 — do not read node_modules or @types packages to verify them.**
+## Gotchas
 
-Errors: `isMfaRequiredError` (guard), `MfaListAuthenticatorsError`, `MfaEnrollmentError`, `MfaChallengeError`, `MfaVerifyError` — each exposes `cause.error` and `cause.error_description`.
+- First-enrollment recovery codes come from `recoveryCodes` on the enroll response, not from `verify()`. `recoveryCode` on a verify response is a replacement code, set only for `factorType: 'recovery-code'`.
+- `mfaToken` is a bearer credential: never put it in a URL or query string, never log it. Keep only `mfaToken` (and a `returnTo` target) in a short-lived httpOnly, Secure cookie or server-side session.
+- Never persist `barcodeUri`, `secret` or `recoveryCodes` in a cookie, session or store; return them once in the response.
+- `barcodeUri` is a plain `otpauth://` string; render it as a QR image locally with a QR library (e.g. `qrcode`, on the server or in the browser) rather than hand-writing an encoder. Never build a third-party QR-service URL (e.g. `api.qrserver.com`) from it, because that sends the OTP secret off-host.
 
+Tenant MFA setup, the step-up protocol values (`acr_values`, `max_age=0`), `amr` claim values, and MFA error codes are SDK-independent and covered by the Auth0 agent skill's MFA reference.
