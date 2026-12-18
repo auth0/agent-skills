@@ -344,7 +344,7 @@ Use references/tooling-{tooling}/index.md for all Auth0 tenant configuration ste
 ### feature:mfa
 ```
 Read: references/feature-mfa/index.md
-Then Read the detected SDK's MFA leaf from the hub's "Example code snippets" table — it has the exact API and gotchas; don't implement from the hub or the quickstart alone.
+Then Read the detected SDK's MFA leaf from the hub's "Example code snippets" table — it has the exact API and gotchas. If the hub has no row for the SDK, use the hub's language-neutral mechanics. Don't implement from the quickstart alone.
 Read: references/tooling-{tooling}/index.md
 ```
 
