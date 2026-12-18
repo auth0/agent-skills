@@ -200,6 +200,7 @@ def check_router(skill_dir: Path):
     # Backticked table targets (either spelling) name a reference by its GROUP
     # name directly — no expansion needed.
     routed |= backticked_names
+    literal |= backticked_names
 
     flat_files, groups = _discover(refs_dir)
     group_names = set(groups)

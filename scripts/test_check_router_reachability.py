@@ -339,6 +339,14 @@ class ReachabilityTest(unittest.TestCase):
             _, _, broken_routes = check_router(skill)
             self.assertIn("framework-node-aut0/index.md", broken_routes)
 
+    def test_literal_table_target_must_exist(self):
+        for target in ("`framework-node-aut0/index.md`", "`framework-node-aut0.md`"):
+            with tempfile.TemporaryDirectory() as d:
+                skill = self._make_group_skill(
+                    Path(d), f"| Intent | Load |\n|---|---|\n| x | {target} |\n", {}, {})
+                _, _, broken_routes = check_router(skill)
+                self.assertIn("framework-node-aut0/index.md", broken_routes, target)
+
     def test_no_broken_route_when_all_routed_files_exist(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

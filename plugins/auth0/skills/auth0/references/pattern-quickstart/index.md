@@ -29,8 +29,7 @@ tree, or open GitHub or other sites. Retry a read only if it fails or finds
 nothing. If a step is missing, say so in your reply, make the simplest choice,
 and carry on.
 
-The Node SDKs have no quickstart; read their own reference,
-`references/framework-<name>/index.md`, when the app has no login yet.
+The Node SDKs have no quickstart; Step 3b of the router names their reference.
 
 Quickstarts show `clientId` and `domain` inline. Don't copy them into source
 files. Put them in `.env`, `app.json`, `strings.xml` or `Auth0.plist`, and read
@@ -39,6 +38,33 @@ them from there.
 Work through the quickstart as a checklist and keep going until every step is
 done: the dependency, the config for each platform (iOS and Android on mobile),
 login, logout and credential storage. Stop to ask only when you are blocked.
+
+## Gotchas
+
+Where a quickstart is wrong, deprecated or silent, do this instead:
+
+- Android: use `Auth0.getInstance(context)`, which reads `com_auth0_client_id` and
+  `com_auth0_domain` from `strings.xml`. The quickstart's two-argument call is
+  deprecated. Also add the `com.auth0.android:auth0` dependency, set `auth0Domain`
+  and `auth0Scheme` in `manifestPlaceholders` in `build.gradle`, and store tokens
+  with `CredentialsManager`.
+- Swift (Auth0.swift v3): log out with `logout()` (`clearSession()` is v2), and
+  use `UserProfile` and `credentialsManager.userProfile()` (`UserInfo` is v2).
+  `Auth0.webAuth()` reads `Auth0.plist` from the main bundle; for a plist in a
+  Swift package target, pass `bundle: .module`.
+- React Native: configure both platforms: `CFBundleURLTypes` in the iOS
+  `Info.plist`, and `auth0Domain` and `auth0Scheme` in `manifestPlaceholders` in
+  `android/app/build.gradle`.
+- Expo: set `customScheme` in the `react-native-auth0` plugin config in `app.json`,
+  and pass the same `customScheme` to `authorize()` and `clearSession()`.
+- Nuxt: for an API call, get the token on the server with
+  `useAuth0(event).getAccessToken()`; the quickstart doesn't show it.
+- Fastify API: register `@auth0/auth0-fastify-api` and protect routes with
+  `preHandler: fastify.requireAuth()`; check a scope with
+  `requireAuth({ scopes: 'read:messages' })`. Claims are on `request.user`. Don't
+  verify JWTs by hand.
+- Flask (`auth0-server-python`): the quickstart's in-memory stores are for
+  development; use persistent stores in production.
 
 ## Rules
 
@@ -54,7 +80,7 @@ login, logout and credential storage. Stop to ask only when you are blocked.
 - Test an API only after asking, and never see the token:
 
   ```bash
-  TEST_TOKEN=$(auth0 test token <client-id> --audience <api-identifier> 2>/dev/null | grep -o 'ey[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*') && [ -n "$TEST_TOKEN" ] && curl -H "Authorization: Bearer $TEST_TOKEN" <url>
+  TEST_TOKEN=$(auth0 test token <client-id> --audience <api-identifier> --json 2>/dev/null | grep -o '"access_token": *"[^"]*"' | cut -d'"' -f4) && [ -n "$TEST_TOKEN" ] && printf 'Authorization: Bearer %s\n' "$TEST_TOKEN" | curl -H @- <url>
   ```
 
 - Keep tokens in secure platform storage (Keychain, Keystore), not
