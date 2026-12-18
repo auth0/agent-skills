@@ -23,7 +23,7 @@ B2B organizations inside one Auth0 tenant: organization login, accepting invitat
 The invitation link is `<login route>?invitation=...&organization=...&organization_name=...`, where the login route is the app's Application Login URI (or the tenant-wide `default_redirection_uri`).
 
 - The route reads `invitation` and `organization` from the link and passes **both** to `/authorize`: the link's own `organization`, not a configured default org. `organization_name` is not sent.
-- Don't reject an invitation, before or after login, because its `organization` differs from the app's default org; the default is what plain login sends, not a list of trusted orgs. After login, check `org_id` against the app's own record of the orgs it serves, if it keeps one; that record must include orgs users are invited to.
+- Don't reject an invitation, before or after login, because its `organization` differs from the app's default org; the default is what plain login sends, not a list of trusted orgs. After login, check `org_id` against the app's own record of the orgs it serves only if the app already keeps one; don't build one from the default org. That record must include orgs users are invited to.
 - The link host is your login route's host, never the Auth0 domain. Don't filter or verify links by the tenant domain.
 - Native apps: the login route must be an `https` URL that opens the app (Android App Link or iOS Universal Link). Register it, or invitations never reach the app.
 
