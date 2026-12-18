@@ -66,5 +66,11 @@
     "code": "W012",
     "url_pattern": "https://cdn\\.auth0\\.com/js/auth0-spa-js/",
     "reason": "First-party Auth0 SPA JS SDK served from Auth0-owned CDN, required by auth0_flutter web platform"
+  },
+  {
+    "code": "W013",
+    "skills": ["auth0"],
+    "message_pattern": "^Attempt to modify system services in skill instructions detected \\(low risk: [0-9.]+\\)\\. The skill runs Auth0 CLI commands that change a remote tenant",
+    "reason": "Intended behavior: the skill drives the first-party Auth0 CLI (acul config set, acul dev, audit remediations) to change the user's own Auth0 tenant on request; scanner rates it low risk (0.10) with no irreversible loss"
   }
 ]

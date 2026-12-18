@@ -1,17 +1,45 @@
+"""Fail the PR when snyk-agent-scan reports blocking findings.
+
+Ignore entries (.snyk-agent-scan-ignore.json): code, reason, optional skills
+(list), and one of url / url_pattern / message_pattern. Snyk emits ONE issue per
+code per skill, so its message lists every location; an unanchored
+message_pattern keeps matching when new locations are added. Anchor
+message_pattern on the exact accepted text (e.g. "^...$") so any change re-blocks.
+"""
 import glob
 import json
+import os
 import re
+import signal
 import sys
 
-BLOCKING = re.compile(r'^(E\d+|W007|W008|W012)$')
+BLOCKING = re.compile(r'^(E\d+|W007|W008|W011|W012|W013)$')
 
 
 def load_ignores(path='.snyk-agent-scan-ignore.json'):
     try:
         with open(path) as f:
-            return json.load(f)
+            data = json.load(f)
     except FileNotFoundError:
         return []
+    except Exception as e:
+        print(f'ERROR: could not parse ignore file {path}: {e}')
+        sys.exit(1)
+    if not isinstance(data, list) or not all(isinstance(e, dict) for e in data):
+        print(f'ERROR: ignore file {path} must be a JSON list of objects')
+        sys.exit(1)
+    return data
+
+
+def _search(entry, key, message):
+    pattern = entry.get(key)
+    if not pattern:
+        return False
+    try:
+        return bool(re.search(pattern, message))
+    except (re.error, TypeError) as e:
+        print(f'WARN [ignore-file]: invalid {key} {pattern!r}: {e}')
+        return False
 
 
 def ignored_reason(code, message, ignores, skill=None):
@@ -19,13 +47,18 @@ def ignored_reason(code, message, ignores, skill=None):
         if entry.get('code') != code:
             continue
         entry_skills = entry.get('skills')
+        if isinstance(entry_skills, str):
+            entry_skills = [entry_skills]
+        elif 'skills' in entry and (not isinstance(entry_skills, list) or not entry_skills):
+            print(f'WARN [ignore-file]: invalid skills {entry_skills!r}; entry skipped')
+            continue
         if entry_skills and (not skill or skill not in entry_skills):
             continue
         url = entry.get('url', '')
-        url_pattern = entry.get('url_pattern', '')
-        if url and re.search(r'(?<![/\w])' + re.escape(url) + r'(?![a-zA-Z0-9_/\-])', message):
-            return entry.get('reason', 'no reason given')
-        if url_pattern and re.search(url_pattern, message):
+        if (url and isinstance(url, str) and re.search(
+                r'(?<![/\w])' + re.escape(url) + r'(?![a-zA-Z0-9_/\-]|\.[a-zA-Z0-9])', message)) \
+                or _search(entry, 'url_pattern', message) \
+                or _search(entry, 'message_pattern', message):
             return entry.get('reason', 'no reason given')
     return None
 
@@ -52,23 +85,59 @@ def check_findings(report_glob='snyk-agent-scan-*.json', ignores=None):
         if match:
             skill = match.group(1)
 
-        for scan_result in data.values() if isinstance(data, dict) else [data]:
-            for issue in scan_result.get('issues', []):
-                code = issue.get('code', '')
-                if not BLOCKING.match(code):
+        if isinstance(data, dict):
+            results = list(data.values())
+        elif isinstance(data, list):
+            results = data
+        else:
+            results = [data]
+        for scan_result in results:
+            if scan_result is None:
+                continue
+            if not isinstance(scan_result, dict):
+                print(f'ERROR: unexpected report structure in {path}')
+                failed = True
+                continue
+            if scan_result.get('error'):
+                print(f'ERROR: scan reported an error in {path}: {str(scan_result["error"])[:200]}')
+                failed = True
+            issues = scan_result.get('issues')
+            if issues is None:
+                continue
+            if not isinstance(issues, list):
+                print(f'ERROR: "issues" is not a list in {path}')
+                failed = True
+                continue
+            for issue in issues:
+                if not isinstance(issue, dict):
+                    print(f'ERROR: unexpected issue structure in {path}')
+                    failed = True
                     continue
-                message = issue.get('message', '') + ' ' + json.dumps(issue.get('extra_data', {}))
+                code = issue.get('code')
+                if not isinstance(code, str) or not BLOCKING.match(code):
+                    continue
+                msg = issue.get('message') or ''
+                extra = issue.get('extra_data') or {}
+                message = str(msg) + ' ' + json.dumps(extra)
                 reason = ignored_reason(code, message, ignores, skill=skill)
-                title = issue.get('extra_data', {}).get('title', code)
+                title = extra.get('title', code) if isinstance(extra, dict) else code
                 if reason:
                     print(f'IGNORED [{path}]: {code} ({title}) — {reason}')
                 else:
                     print(f'BLOCKED [{path}]: {code} ({title})')
-                    print(f'  {issue.get("message", "")[:300]}')
+                    print(f'  {str(msg)[:300]}')
                     failed = True
 
     return failed
 
 
 if __name__ == '__main__':
+    # Backstop: a pathological ignore regex (stdlib re has no timeout) must not
+    # hang the CI job; fail closed instead.
+    if hasattr(signal, 'SIGALRM'):
+        def _timeout(*_):
+            print('ERROR: findings gate timed out')
+            sys.exit(1)
+        signal.signal(signal.SIGALRM, _timeout)
+        signal.alarm(int(os.environ.get('SNYK_GATE_TIMEOUT', '60')))
     sys.exit(1 if check_findings() else 0)
