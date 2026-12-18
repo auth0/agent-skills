@@ -17,7 +17,7 @@ Let users sign up and log in with a **passkey** (WebAuthn) as a primary sign-in 
 - **Web apps** (SPA, Next.js, server-rendered JS, Python) have two documented modes:
   - **Universal Login passkeys:** enable passkeys on the connection and the hosted login page offers them. The app's existing login redirect needs no passkey code, and `screen_hint` only picks the login or signup screen. Use this mode when the app needs no passkey UI of its own; nextjs-auth0 recommends it.
   - **SDK passkey API:** use it when the user asks to add passkey sign-up or sign-in to the app itself (passkey buttons or forms, embedded or custom login). If the app already redirects to Universal Login and passkeys are already enabled on the connection, the hosted page already offers them, so a request to add passkey sign-up or sign-in means this mode. Every SDK in the table below has one; never claim it doesn't.
-  - A `*.auth0.com` domain or a `localhost` URL in the app's config doesn't change the mode. Build the requested flow and tell the user that the passkey APIs need the SDK initialized with the custom domain, and the app served from the rpId domain.
+  - A `*.auth0.com` domain or a `localhost` URL in the app's config doesn't change the mode, so the code mustn't branch on it either: no domain check that hides the passkey calls or falls back to a Universal Login redirect. Build the requested flow and tell the user that the passkey APIs need the SDK initialized with the custom domain, and the app served from the rpId domain.
 - **Native apps** (iOS, Android, React Native): use the SDK's native passkey API.
 
 ## How the in-app flow works
@@ -40,7 +40,7 @@ The exchange can fail with `mfa_required` and an `mfa_token`, and no session exi
 - **Native:**
   - Set Dashboard > Application > Advanced Settings > **Device Settings** (iOS: Team ID and App ID; Android: package name and SHA-256 signing-certificate fingerprint).
   - Auth0 then hosts `apple-app-site-association` and `assetlinks.json` on the custom domain.
-  - iOS also needs the Associated Domains entitlement `webcredentials:<custom domain>`; if the task can't create it, say so in the README or a code comment.
+  - iOS also needs the Associated Domains entitlement `webcredentials:<custom domain>`.
 - **Client credentials:** `/passkey/register` and `/passkey/challenge` accept only `client_secret` on a confidential client (not private-key JWT or mTLS). The token exchange accepts public clients, but some server SDKs still require client credentials (see the leaf).
 
 ## Enrollment (My Account API)
@@ -73,7 +73,7 @@ If the installed SDK package ships its own passkey guidance, prefer it (for exam
 
 ## Gotchas
 
-- SPA SDKs without `useRefreshTokens` (and Refresh Token Rotation): a passkey login sets no session cookie, so later silent token calls fail with `login_required`.
+- SPA SDKs and react-native-web: a passkey login sets no session cookie, so without refresh tokens (and Refresh Token Rotation) later silent token calls fail with `login_required`. Keep the default in-memory cache even though the login then doesn't survive a page reload; use `cacheLocation: 'localstorage'` only if the user asks for persistence, since it exposes the tokens to XSS.
 - Never return the token-exchange result (raw tokens or SDK session state) in a response or log it.
 
 ## References

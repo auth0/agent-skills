@@ -42,7 +42,7 @@ let method = try await methods.enroll(passkey: registration, challenge: enrollme
 ## Gotchas
 
 - There is no `signup(passkey:)`. Finish signup with `login(passkey:challenge:)` using the signup challenge.
-- Add the Associated Domains entitlement `webcredentials:<custom domain>` to the app; without it the OS refuses the ceremony.
+- Add the Associated Domains entitlement `webcredentials:<custom domain>` to the app; without it the OS refuses the ceremony. If the repo has no Xcode project or entitlements file to add it to, say so in the README or a code comment.
 - Enrollment needs a stored refresh token: store the login credentials with `credentialsManager.store(credentials:)` (it `throws` in 3.x). Keep `offline_access` in the passkey login scope: the 3.x default includes it, but 2.x defaults to `openid profile email` (no refresh token), which is why the example passes `scope` explicitly.
 - With identifier verification on the connection (3.2.0+), a signup challenge has `verificationRequired`. Pass the codes as `verification: [.email: code]` to `login(passkey:challenge:…)`.
 
