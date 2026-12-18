@@ -54,7 +54,7 @@ export class LoginComponent {
 ## Gotchas
 
 - There is no `startEnterpriseLogin`. `isFederatedDomain` is imported from `@auth0/auth0-angular`; it is not on `AuthService`. It resolves `false` on failure.
-- `AuthService` processes the callback on load. Read `user$` / `idTokenClaims$` (`org_id`) once `isLoading$` is `false`.
+- `AuthService` handles the callback in its constructor, and Angular creates it only when something injects it (`provideAuth0` just registers it). Inject it in `AppComponent`, or the `code`/`state` that Auth0 returns to `redirect_uri` is never exchanged. Read `user$` / `idTokenClaims$` (`org_id`) once `isLoading$` is `false`.
 - Keep the default in-memory cache: no `cacheLocation: 'localstorage'`.
 - Route guards and the sign-out control must handle SDK-authenticated users (`isAuthenticated$`) next to the app's existing session; SDK users sign out through `logout` with `logoutParams.federated: true`.
 
