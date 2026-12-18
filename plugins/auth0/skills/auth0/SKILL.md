@@ -212,7 +212,7 @@ variant is resolved in "Variant disambiguation" below. As in Tier 1, check the
 
 > **`react` note:** a plain React project maps to `react` for an SPA using the
 > React SDK, or `spa-js` if the app is framework-agnostic vanilla JS. If unclear,
-> ask before loading.
+> ask before reading its quickstart.
 
 ### Tier 3 — Framework from the prompt
 
@@ -258,11 +258,11 @@ request. **Stop at the first match.**
 > (v7+ framework mode, `react-router.config.ts`, `@react-router/dev`,
 > `app/routes.ts`, or `@auth0/auth0-react-router`). A plain "React Router"
 > mention — or loaders/actions alone, which data-mode SPAs also use — may be a
-> library-mode SPA, which maps to `react`. If unclear, ask before loading.
+> library-mode SPA, which maps to `react`. If unclear, ask before reading its quickstart.
 
 ### Variant disambiguation (web app vs API)
 
-Some frameworks have separate web-app and API references. When Tier 1 did not
+Some frameworks have separate web-app and API quickstarts. When Tier 1 did not
 pin the variant, choose **intent-first**:
 
 | Base | Web-app variant | API variant | Choose API when… |
@@ -275,7 +275,7 @@ pin the variant, choose **intent-first**:
 | aspnetcore | `aspnetcore-auth` | `aspnetcore-api` | Web API / JWT bearer, no cookie login UI |
 
 If intent is still ambiguous (both a UI and protected endpoints, or unclear),
-**state what you detected and ask the developer** web app vs API before loading.
+**state what you detected and ask the developer** web app vs API before reading its quickstart.
 
 ### If nothing matched
 
@@ -303,6 +303,31 @@ Read the project file tree and the request — a project-context decision, not a
 
 ---
 
+## Step 3b: Read the quickstart and plan
+
+| Intent | Load |
+|---|---|
+| every intent except universal-portals, custom-domains, acul, branding, audit, healthcheck, debug:rate-limit and upgrade-sdk | `pattern-quickstart/index.md`, `tooling-auth0-docs/index.md` |
+
+The `pattern-quickstart` rules apply to every integration, even when no
+quickstart exists. When Step 2 found a framework (skip this for the Vercel
+integration), read its quickstart as `pattern-quickstart` describes, using the
+Auth0 docs reference. If the framework is auth0-api-js, auth0-auth-js,
+auth0-server-js or node-auth0 (no quickstart), read its own reference,
+references/framework-{framework}/index.md, for every intent. Follow the
+quickstart for the package, steps and code; the `pattern-quickstart` rules win
+where they differ. If the task changes code
+or the tenant, print a short plan first: the SDK to install, the tenant changes,
+the code changes, and the checks you will run. Then carry it out. Stop to ask
+only for something you can't read yourself and can't work without, such as the
+tenant domain.
+
+The quickstart supplies setup steps, packages, versions and code. The Step 4
+reference supplies feature details and the tenant steps (through the tooling
+reference).
+
+---
+
 ## Step 4: Load reference files
 
 Find the section below whose heading matches the **Intent** you picked in
@@ -310,32 +335,30 @@ Step 1, then read the reference files it lists.
 
 ### integrate
 ```
-Read: references/framework-{framework}/index.md
 Read: references/tooling-{tooling}/index.md
-Follow the integration workflow in references/framework-{framework}/index.md.
+If the framework is auth0-api-js, auth0-auth-js, auth0-server-js or node-auth0 (no quickstart): Read references/framework-{framework}/index.md
+Follow the quickstart read in Step 3b.
 Use references/tooling-{tooling}/index.md for all Auth0 tenant configuration steps.
 ```
 
 ### feature:mfa
 ```
 Read: references/feature-mfa/index.md
-Then Read the detected SDK's MFA leaf from the hub's "Example code snippets" table — it has the exact API and gotchas; don't implement from the hub or framework-{framework}/index.md alone.
+Then Read the detected SDK's MFA leaf from the hub's "Example code snippets" table — it has the exact API and gotchas. If the hub has no row for the SDK, use the hub's language-neutral mechanics. Don't implement from the quickstart alone.
 Read: references/tooling-{tooling}/index.md
 ```
 
 ### feature:passkeys
 ```
 Read: references/feature-passkeys/index.md
-Then Read the detected SDK's passkey leaf from the hub's "Example code snippets" table (e.g. nextjs → nextjs-auth0.md; react-native/expo → ONLY react-native-auth0.md, which covers react-native-web — never auth0-react.md) — it has the exact API and ceremony; don't implement from framework-{framework}/index.md alone.
+Then Read the detected SDK's passkey leaf from the hub's "Example code snippets" table (e.g. nextjs → nextjs-auth0.md; react-native/expo → ONLY react-native-auth0.md, which covers react-native-web — never auth0-react.md) — it has the exact API and ceremony; don't implement from the quickstart alone.
 Read: references/tooling-{tooling}/index.md
-If framework detected: Read references/framework-{framework}/index.md
 ```
 
 ### feature:organizations
 ```
 Read: references/feature-organizations/index.md
 Read: references/tooling-{tooling}/index.md
-If framework detected: Read references/framework-{framework}/index.md
 If multi-tenant architecture / B2B SaaS design question: also Read references/pattern-multi-tenant/index.md
 ```
 
@@ -343,7 +366,6 @@ If multi-tenant architecture / B2B SaaS design question: also Read references/pa
 ```
 Read: references/feature-enterprise-connect/index.md
 Read: references/tooling-{tooling}/index.md
-If framework detected: Read references/framework-{framework}/index.md
 ```
 
 ### feature:universal-portals
@@ -374,7 +396,6 @@ Read: references/tooling-{tooling}/index.md
 ```
 Read: references/feature-dpop/index.md
 Read: references/tooling-{tooling}/index.md
-If a SPA framework is detected (vue/react/angular/spa-js): Read references/framework-{framework}/index.md
 DPoP is SPA-only (no SSR: Next.js/Nuxt) — feature-dpop/index.md states the exclusion.
 ```
 
@@ -382,27 +403,23 @@ DPoP is SPA-only (no SSR: Next.js/Nuxt) — feature-dpop/index.md states the exc
 ```
 Read: references/feature-custom-token-exchange/index.md
 Read: references/tooling-{tooling}/index.md
-If framework detected: Read references/framework-{framework}/index.md
 ```
 
 ### feature:personal-agent-protocol
 ```
 Read: references/feature-personal-agent-protocol/index.md
 Read: references/tooling-{tooling}/index.md
-If framework detected: Read references/framework-{framework}/index.md
 ```
 
 ### feature:token-vault
 ```
 Read: references/feature-token-vault/index.md
 Read: references/tooling-{tooling}/index.md
-If framework detected: Read references/framework-{framework}/index.md
 ```
 
 ### guidance
 ```
 Read: references/pattern-security/index.md
-If framework detected: Read references/framework-{framework}/index.md (for SDK-specific guidance — token storage, session handling, route protection)
 If token handling / JWT vs opaque / storage: Read references/pattern-token-handling/index.md
 If multi-tenant / B2B architecture: Read references/pattern-multi-tenant/index.md + references/feature-organizations/index.md
 ```
@@ -410,7 +427,6 @@ If multi-tenant / B2B architecture: Read references/pattern-multi-tenant/index.m
 ### debug
 ```
 Read: references/pattern-common-errors/index.md
-If framework detected: Read references/framework-{framework}/index.md
 ```
 
 ### debug:rate-limit
@@ -422,7 +438,6 @@ Read: references/pattern-rate-limiting/index.md
 ```
 Read: references/feature-migration/index.md
 Read: references/tooling-{tooling}/index.md
-If framework detected: Read references/framework-{framework}/index.md
 ```
 
 ### audit
@@ -446,8 +461,9 @@ If a scan can run, do the audit workflow first, then score and recommend a plan.
 
 ### upgrade-sdk
 ```
-Read: references/framework-{framework}/index.md
-Follow its "Major Version Migration" section (e.g. Auth0.swift v3, Auth0.Android v4).
+Read: references/tooling-auth0-docs/index.md
+Find the SDK repo (its quickstart in the Auth0 docs, or the package registry page), look in its root and docs/ for a *MIGRATION* guide, read it with the target major version's release notes, and follow them.
+If there is none, say so and ask; don't invent breaking changes from memory. Fetch the latest SDK version; don't use one from memory.
 This is an Auth0 SDK version bump — NOT a provider migration. Do not load feature-migration/index.md.
 If no framework is detected: ask which Auth0 SDK the developer is upgrading.
 ```

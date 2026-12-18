@@ -34,7 +34,7 @@ Do NOT use Organizations for consumer apps (B2C). Organizations is a B2B constru
 
 The org-login shape is protocol-level: send the organization identifier on the `/authorize`
 request, then read `org_id` back off the returned token. Only how the SDK takes it differs - get
-the exact call from the **loaded `framework-{framework}/index.md` reference**, not from memory,
+the exact call from the **framework's quickstart**, not from memory,
 preferring the most specific form:
 
 - **A dedicated `organization` option** (e.g. `startInteractiveLogin({ organization: 'org_xxx' })`,
@@ -54,8 +54,8 @@ release the feature landed in — **check the installed version (`package.json`/
 `Package.swift`, Gradle, `pyproject.toml`) meets it before implementing**, and upgrade if it
 falls short. It matters most for the newer server SDKs (`auth0-server-js`, `auth0-auth-js`,
 `auth0-api-js`, `auth0-server-python`), where organizations lands mid-`1.x`, so an older install
-won't have it. No matching row? Fall back to the protocol shape above plus the loaded
-`framework-{framework}/index.md`. Never hand-roll the authorize URL or decode the token by hand.
+won't have it. No matching row? Fall back to the protocol shape above plus the
+framework's quickstart. Never hand-roll the authorize URL or decode the token by hand.
 
 **Wire the change into the project's existing files.** Edit the app's real login/callback/route
 and config files in place; do not scaffold extra `README`, `SETUP`, `NOTES`, `CHECKLIST`, or

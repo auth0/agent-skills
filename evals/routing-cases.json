@@ -6,21 +6,21 @@
       "intent": "integrate",
       "framework": "react",
       "tooling": "cli",
-      "expect_refs": ["framework-react/index.md", "tooling-cli/index.md"]
+      "expect_refs": ["tooling-cli/index.md"]
     },
     {
       "id": "integrate-nextjs",
       "intent": "integrate",
       "framework": "nextjs",
       "tooling": "cli",
-      "expect_refs": ["framework-nextjs/index.md", "tooling-cli/index.md"]
+      "expect_refs": ["tooling-cli/index.md"]
     },
     {
       "id": "integrate-nextjs-vercel",
       "intent": "integrate",
       "framework": "nextjs",
       "tooling": "vercel",
-      "expect_refs": ["framework-nextjs/index.md", "tooling-vercel/index.md"]
+      "expect_refs": ["tooling-vercel/index.md"]
     },
     {
       "id": "tooling-vercel-native-integration",
@@ -34,44 +34,44 @@
       "intent": "integrate",
       "framework": "express-jwt",
       "tooling": "cli",
-      "expect_refs": ["framework-express-jwt/index.md", "tooling-cli/index.md"]
+      "expect_refs": ["tooling-cli/index.md"]
     },
     {
       "id": "integrate-php-api",
       "intent": "integrate",
       "framework": "php-api",
       "tooling": "cli",
-      "expect_refs": ["framework-php-api/index.md", "tooling-cli/index.md"]
+      "expect_refs": ["tooling-cli/index.md"]
     },
     {
       "id": "integrate-fastify-web",
-      "_comment": "Web-app half of the fastify variant split. Asserts the session-based ref is routed, not the API one — the two are distinguished only by Step 2's variant disambiguation table.",
+      "_comment": "Web-app half of the fastify variant split. Asserts the session-based ref is routed, not the API one \u2014 the two are distinguished only by Step 2's variant disambiguation table.",
       "intent": "integrate",
       "framework": "fastify",
       "tooling": "cli",
-      "expect_refs": ["framework-fastify/index.md", "tooling-cli/index.md"]
+      "expect_refs": ["tooling-cli/index.md"]
     },
     {
       "id": "integrate-fastify-api",
-      "_comment": "API half of the same split — a resource server doing JWT validation only.",
+      "_comment": "API half of the same split \u2014 a resource server doing JWT validation only.",
       "intent": "integrate",
       "framework": "fastify-api",
       "tooling": "cli",
-      "expect_refs": ["framework-fastify-api/index.md", "tooling-cli/index.md"]
+      "expect_refs": ["tooling-cli/index.md"]
     },
     {
       "id": "integrate-flask-terraform",
       "intent": "integrate",
       "framework": "flask",
       "tooling": "terraform",
-      "expect_refs": ["framework-flask/index.md", "tooling-terraform/index.md"]
+      "expect_refs": ["tooling-terraform/index.md"]
     },
     {
       "id": "integrate-server-python",
       "intent": "integrate",
       "framework": "server-python",
       "tooling": "cli",
-      "expect_refs": ["framework-server-python/index.md", "tooling-cli/index.md"]
+      "expect_refs": ["tooling-cli/index.md"]
     },
     {
       "id": "feature-mfa-standalone",
@@ -99,28 +99,28 @@
       "intent": "feature:passkeys",
       "framework": "react",
       "tooling": "cli",
-      "expect_refs": ["feature-passkeys/index.md", "tooling-cli/index.md", "framework-react/index.md"]
+      "expect_refs": ["feature-passkeys/index.md", "tooling-cli/index.md"]
     },
     {
       "id": "feature-passkeys-nextjs-combo",
       "intent": "feature:passkeys",
       "framework": "nextjs",
       "tooling": "cli",
-      "expect_refs": ["feature-passkeys/index.md", "tooling-cli/index.md", "framework-nextjs/index.md"]
+      "expect_refs": ["feature-passkeys/index.md", "tooling-cli/index.md"]
     },
     {
       "id": "feature-passkeys-android-combo",
       "intent": "feature:passkeys",
       "framework": "android",
       "tooling": "cli",
-      "expect_refs": ["feature-passkeys/index.md", "tooling-cli/index.md", "framework-android/index.md"]
+      "expect_refs": ["feature-passkeys/index.md", "tooling-cli/index.md"]
     },
     {
       "id": "feature-passkeys-server-python-combo",
       "intent": "feature:passkeys",
       "framework": "server-python",
       "tooling": "terraform",
-      "expect_refs": ["feature-passkeys/index.md", "tooling-terraform/index.md", "framework-server-python/index.md"]
+      "expect_refs": ["feature-passkeys/index.md", "tooling-terraform/index.md"]
     },
     {
       "id": "feature-organizations-b2b-combo",
@@ -128,7 +128,7 @@
       "framework": "react",
       "tooling": "cli",
       "multi_tenant": true,
-      "expect_refs": ["feature-organizations/index.md", "tooling-cli/index.md", "framework-react/index.md", "pattern-multi-tenant/index.md"]
+      "expect_refs": ["feature-organizations/index.md", "tooling-cli/index.md", "pattern-multi-tenant/index.md"]
     },
     {
       "id": "feature-branding",
@@ -170,35 +170,35 @@
       "intent": "feature:enterprise-connect",
       "framework": "nextjs",
       "tooling": "cli",
-      "expect_refs": ["feature-enterprise-connect/index.md", "tooling-cli/index.md", "framework-nextjs/index.md"]
+      "expect_refs": ["feature-enterprise-connect/index.md", "tooling-cli/index.md"]
     },
     {
       "id": "feature-enterprise-connect-auth0-server-js-combo",
       "intent": "feature:enterprise-connect",
       "framework": "auth0-server-js",
       "tooling": "terraform",
-      "expect_refs": ["feature-enterprise-connect/index.md", "tooling-terraform/index.md", "framework-auth0-server-js/index.md"]
+      "expect_refs": ["feature-enterprise-connect/index.md", "tooling-terraform/index.md"]
     },
     {
       "id": "feature-enterprise-connect-vue-combo",
       "intent": "feature:enterprise-connect",
       "framework": "vue",
       "tooling": "cli",
-      "expect_refs": ["feature-enterprise-connect/index.md", "tooling-cli/index.md", "framework-vue/index.md"]
+      "expect_refs": ["feature-enterprise-connect/index.md", "tooling-cli/index.md"]
     },
     {
       "id": "feature-enterprise-connect-react-combo",
       "intent": "feature:enterprise-connect",
       "framework": "react",
       "tooling": "cli",
-      "expect_refs": ["feature-enterprise-connect/index.md", "tooling-cli/index.md", "framework-react/index.md"]
+      "expect_refs": ["feature-enterprise-connect/index.md", "tooling-cli/index.md"]
     },
     {
       "id": "feature-dpop-spa-combo",
       "intent": "feature:dpop",
       "framework": "vue",
       "tooling": "cli",
-      "expect_refs": ["feature-dpop/index.md", "tooling-cli/index.md", "framework-vue/index.md"]
+      "expect_refs": ["feature-dpop/index.md", "tooling-cli/index.md"]
     },
     {
       "id": "feature-custom-token-exchange-standalone",
@@ -212,7 +212,7 @@
       "intent": "feature:custom-token-exchange",
       "framework": "nextjs",
       "tooling": "cli",
-      "expect_refs": ["feature-custom-token-exchange/index.md", "tooling-cli/index.md", "framework-nextjs/index.md"]
+      "expect_refs": ["feature-custom-token-exchange/index.md", "tooling-cli/index.md"]
     },
     {
       "id": "feature-token-vault-standalone",
@@ -226,7 +226,7 @@
       "intent": "feature:token-vault",
       "framework": "nextjs",
       "tooling": "cli",
-      "expect_refs": ["feature-token-vault/index.md", "tooling-cli/index.md", "framework-nextjs/index.md"]
+      "expect_refs": ["feature-token-vault/index.md", "tooling-cli/index.md"]
     },
     {
       "id": "guidance-token-handling",
@@ -249,7 +249,7 @@
       "intent": "debug",
       "framework": "nextjs",
       "tooling": "cli",
-      "expect_refs": ["pattern-common-errors/index.md", "framework-nextjs/index.md"]
+      "expect_refs": ["pattern-common-errors/index.md"]
     },
     {
       "id": "debug-rate-limit",
@@ -263,105 +263,105 @@
       "intent": "migrate",
       "framework": "react",
       "tooling": "cli",
-      "expect_refs": ["feature-migration/index.md", "tooling-cli/index.md", "framework-react/index.md"]
+      "expect_refs": ["feature-migration/index.md", "tooling-cli/index.md"]
     },
     {
       "id": "migrate-terraform-tenant",
       "intent": "migrate",
       "framework": "nextjs",
       "tooling": "terraform",
-      "expect_refs": ["feature-migration/index.md", "tooling-terraform/index.md", "framework-nextjs/index.md"]
+      "expect_refs": ["feature-migration/index.md", "tooling-terraform/index.md"]
     },
     {
       "id": "integrate-swift",
       "intent": "integrate",
       "framework": "swift",
       "tooling": "cli",
-      "expect_refs": ["framework-swift/index.md", "tooling-cli/index.md"]
+      "expect_refs": ["tooling-cli/index.md"]
     },
     {
       "id": "upgrade-sdk-swift",
       "intent": "upgrade-sdk",
       "framework": "swift",
       "tooling": "cli",
-      "expect_refs": ["framework-swift/index.md"]
+      "expect_refs": ["tooling-auth0-docs/index.md"]
     },
     {
       "id": "integrate-android",
       "intent": "integrate",
       "framework": "android",
       "tooling": "cli",
-      "expect_refs": ["framework-android/index.md", "tooling-cli/index.md"]
+      "expect_refs": ["tooling-cli/index.md"]
     },
     {
       "id": "upgrade-sdk-android",
       "intent": "upgrade-sdk",
       "framework": "android",
       "tooling": "cli",
-      "expect_refs": ["framework-android/index.md"]
+      "expect_refs": ["tooling-auth0-docs/index.md"]
     },
     {
       "id": "integrate-kmp",
       "intent": "integrate",
       "framework": "kmp",
       "tooling": "cli",
-      "expect_refs": ["framework-kmp/index.md", "tooling-cli/index.md"]
+      "expect_refs": ["tooling-cli/index.md"]
     },
     {
       "id": "integrate-ionic-angular",
       "intent": "integrate",
       "framework": "ionic-angular",
       "tooling": "cli",
-      "expect_refs": ["framework-ionic-angular/index.md", "tooling-cli/index.md"]
+      "expect_refs": ["tooling-cli/index.md"]
     },
     {
       "id": "integrate-ionic-vue",
       "intent": "integrate",
       "framework": "ionic-vue",
       "tooling": "cli",
-      "expect_refs": ["framework-ionic-vue/index.md", "tooling-cli/index.md"]
+      "expect_refs": ["tooling-cli/index.md"]
     },
     {
       "id": "integrate-go",
       "intent": "integrate",
       "framework": "go",
       "tooling": "cli",
-      "expect_refs": ["framework-go/index.md", "tooling-cli/index.md"]
+      "expect_refs": ["tooling-cli/index.md"]
     },
     {
       "id": "integrate-nuxt",
       "intent": "integrate",
       "framework": "nuxt",
       "tooling": "cli",
-      "expect_refs": ["framework-nuxt/index.md", "tooling-cli/index.md"]
+      "expect_refs": ["tooling-cli/index.md"]
     },
     {
       "id": "integrate-expo",
       "intent": "integrate",
       "framework": "expo",
       "tooling": "cli",
-      "expect_refs": ["framework-expo/index.md", "tooling-cli/index.md"]
+      "expect_refs": ["tooling-cli/index.md"]
     },
     {
       "id": "integrate-aspnetcore-auth",
       "intent": "integrate",
       "framework": "aspnetcore-auth",
       "tooling": "cli",
-      "expect_refs": ["framework-aspnetcore-auth/index.md", "tooling-cli/index.md"]
+      "expect_refs": ["tooling-cli/index.md"]
     },
     {
       "id": "integrate-php",
       "intent": "integrate",
       "framework": "php",
       "tooling": "cli",
-      "expect_refs": ["framework-php/index.md", "tooling-cli/index.md"]
+      "expect_refs": ["tooling-cli/index.md"]
     },
     {
       "id": "integrate-java-mvc",
       "intent": "integrate",
       "framework": "java-mvc",
       "tooling": "cli",
-      "expect_refs": ["framework-java-mvc/index.md", "tooling-cli/index.md"]
+      "expect_refs": ["tooling-cli/index.md"]
     },
     {
       "id": "integrate-node-auth0",
@@ -417,21 +417,21 @@
       "intent": "integrate",
       "framework": "flutter-windows",
       "tooling": "cli",
-      "expect_refs": ["framework-flutter-windows/index.md", "tooling-cli/index.md"]
+      "expect_refs": ["tooling-cli/index.md"]
     },
     {
       "id": "integrate-react-router",
       "intent": "integrate",
       "framework": "react-router",
       "tooling": "cli",
-      "expect_refs": ["framework-react-router/index.md", "tooling-cli/index.md"]
+      "expect_refs": ["tooling-cli/index.md"]
     },
     {
       "id": "integrate-tanstack-start",
       "intent": "integrate",
       "framework": "tanstack-start",
       "tooling": "cli",
-      "expect_refs": ["framework-tanstack-start/index.md", "tooling-cli/index.md"]
+      "expect_refs": ["tooling-cli/index.md"]
     }
   ]
 }

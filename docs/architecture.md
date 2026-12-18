@@ -25,7 +25,9 @@
 - `SKILL.md` — the router (intent → framework → tooling → load).
 - `references/feature-*/` — a capability spanning frameworks (mfa,
   organizations, custom-domains, acul, branding, migration, dpop).
-- `references/framework-*/` — one SDK/framework integration.
+- `references/framework-*/` — SDK-only references with no docs quickstart
+  (node-auth0, auth0-api-js, auth0-auth-js, auth0-server-js). Other frameworks
+  use the Auth0 docs quickstart, found through `pattern-quickstart`.
 - `references/tooling-*/` — cli / mcp / terraform.
 - `references/pattern-*/` — cross-cutting guidance (security, token-handling,
   multi-tenant, rate-limiting, common-errors).
@@ -33,7 +35,7 @@
 - `scripts/validate-skill.sh` — local structure + routing gate.
 
 Every `framework-*`, `feature-*`, `tooling-*`, and `pattern-*` reference is a
-directory of the same stem (e.g. `framework-swift/`, `feature-branding/`)
+directory of the same stem (e.g. `framework-node-auth0/`, `feature-branding/`)
 containing an `index.md`. An **index-only** reference has just `index.md`; a
 **leaf group** — when the content is large enough to split — adds document-
 section leaves (`integrate.md`, `api-reference.md`, `patterns.md`, `setup.md`,

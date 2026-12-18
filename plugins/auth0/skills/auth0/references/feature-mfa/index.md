@@ -1,12 +1,12 @@
 # Auth0 MFA
 
-Require a second authentication factor - during login, or step-up before a sensitive action - and enforce it where it cannot be bypassed: on the tenant and on your API. MFA layers on top of an existing login; for a first login use the `framework-*` reference.
+Require a second authentication factor - during login, or step-up before a sensitive action - and enforce it where it cannot be bypassed: on the tenant and on your API. MFA layers on top of an existing login; for a first login use the framework's quickstart in the Auth0 docs.
 
 ## When to use / when NOT to use
 
 **Use when** the app must require a second factor for all logins, step up to MFA before a sensitive action (payment, settings change, admin operation), require MFA conditionally (risk, role, client, scopes), or meet a compliance obligation (PCI-DSS, SOC 2, HIPAA).
 
-**Do NOT use** for adding initial login/logout (`framework-*`), for passkeys as the *primary* passwordless login (a login concern; still route here for the enrollment surface), or for tenant provisioning with no app behavior (`tooling-*`).
+**Do NOT use** for adding initial login/logout (the framework's quickstart), for passkeys as the *primary* passwordless login (a login concern; still route here for the enrollment surface), or for tenant provisioning with no app behavior (`tooling-*`).
 
 ## Enforcement points
 
@@ -159,7 +159,7 @@ For acting on a user *by id* with a Management API token (admin dashboard, provi
 ## Related capabilities
 
 - **Tenant setup and Actions** - `tooling-cli` / `tooling-terraform` own Guardian config and Action deployment.
-- **Server-side enforcement** - API `framework-*` references own the scope/claim middleware; resource APIs gate on the high-value scope, web/session backends check `amr`.
+- **Server-side enforcement** - the API quickstarts own the scope/claim middleware; resource APIs gate on the high-value scope, web/session backends check `amr`.
 
 ## References
 

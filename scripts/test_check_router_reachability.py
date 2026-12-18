@@ -315,9 +315,9 @@ class ReachabilityTest(unittest.TestCase):
             unreachable, bad_links, broken_routes = check_router(skill)
             self.assertEqual(unreachable, [])
 
-    def test_broken_route_points_at_missing_file(self):
-        # SKILL.md routes to a framework whose directory is absent — `present -
-        # routed` can't catch this; the reverse `routed - present` check must.
+    def test_framework_slug_without_dir_is_not_broken(self):
+        # A framework slug with no directory is read from the Auth0 docs
+        # quickstart; only a directory that exists has to be routed.
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             skill = self._make_group_skill(
@@ -326,45 +326,26 @@ class ReachabilityTest(unittest.TestCase):
                 "| `@auth0/auth0-react` | `react` |\n"
                 "| Swift / iOS | `swift` |\n",
                 {},
-                {"framework-react": {"index": "ok", "leaves": {}}},  # framework-swift/ deliberately absent
+                {"framework-react": {"index": "ok", "leaves": {}}},  # framework-swift/ absent
             )
             unreachable, bad_links, broken_routes = check_router(skill)
-            self.assertIn("framework-swift/index.md", broken_routes)
+            self.assertEqual(broken_routes, [])
             self.assertEqual(unreachable, [])
 
-    def test_variant_base_slug_is_not_a_broken_route(self):
-        # A `(variant below)` base like `aspnetcore` has no framework-aspnetcore
-        # group by design (it resolves to -auth/-api). It must NOT be a broken
-        # route, while its terminal variants still are checked.
+    def test_literal_framework_read_must_exist(self):
         with tempfile.TemporaryDirectory() as d:
-            root = Path(d)
             skill = self._make_group_skill(
-                root,
-                "Read: references/framework-{framework}/index.md\n"
-                "| `*.csproj` ASP.NET | `aspnetcore` (variant below) |\n"
-                "| ASP.NET web app / API | `aspnetcore-auth` / `aspnetcore-api` |\n",
-                {},
-                {"framework-aspnetcore-auth": {"index": "ok", "leaves": {}},
-                 "framework-aspnetcore-api": {"index": "ok", "leaves": {}}},
-            )
-            unreachable, bad_links, broken_routes = check_router(skill)
-            self.assertEqual(broken_routes, [])  # aspnetcore base is exempt
+                Path(d), "Read: references/framework-node-aut0/index.md\n", {}, {})
+            _, _, broken_routes = check_router(skill)
+            self.assertIn("framework-node-aut0/index.md", broken_routes)
 
-    def test_variant_terminal_missing_file_is_still_a_broken_route(self):
-        # The exemption is ONLY for the annotated base — a missing terminal
-        # variant group must still be reported.
-        with tempfile.TemporaryDirectory() as d:
-            root = Path(d)
-            skill = self._make_group_skill(
-                root,
-                "Read: references/framework-{framework}/index.md\n"
-                "| `*.csproj` ASP.NET | `aspnetcore` (variant below) |\n"
-                "| ASP.NET web app / API | `aspnetcore-auth` / `aspnetcore-api` |\n",
-                {},
-                {"framework-aspnetcore-auth": {"index": "ok", "leaves": {}}},  # -api deliberately absent
-            )
-            unreachable, bad_links, broken_routes = check_router(skill)
-            self.assertIn("framework-aspnetcore-api/index.md", broken_routes)
+    def test_literal_table_target_must_exist(self):
+        for target in ("`framework-node-aut0/index.md`", "`framework-node-aut0.md`"):
+            with tempfile.TemporaryDirectory() as d:
+                skill = self._make_group_skill(
+                    Path(d), f"| Intent | Load |\n|---|---|\n| x | {target} |\n", {}, {})
+                _, _, broken_routes = check_router(skill)
+                self.assertIn("framework-node-aut0/index.md", broken_routes, target)
 
     def test_no_broken_route_when_all_routed_files_exist(self):
         with tempfile.TemporaryDirectory() as d:
