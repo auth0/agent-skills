@@ -41,7 +41,7 @@ Auth0.authentication()
 
 ## Gotchas
 
-- Always `challenge` an enrolled factor before `verify`, OTP included; for out-of-band factors the challenge delivers the code. A just-enrolled factor verifies with its enrollment response.
+- `challenge(with:mfaToken:)` always requests an out-of-band challenge (it sends `challenge_type: oob`), so challenge only an enrolled SMS, voice, email or push factor before `verify`; the challenge delivers the code. Verify an enrolled `otp` factor directly with `verify(otp:mfaToken:)` (Auth0 lets OTP skip the challenge). A just-enrolled factor verifies with its enrollment response.
 - Errors (`.code`, `.statusCode`, `.isNetworkError`, `.isRetryable`): `MfaListAuthenticatorsError`, `MfaEnrollmentError`, `MfaChallengeError`, `MFAVerifyError`; at login, `isMultifactorRequired`, `isMultifactorEnrollRequired`, `isMultifactorCodeInvalid`, `isMultifactorTokenInvalid`.
 
 Tenant MFA setup, the step-up protocol values (`acr_values`, `max_age=0`), `amr` claim values, and MFA error codes are SDK-independent and covered by the Auth0 agent skill's MFA reference.
