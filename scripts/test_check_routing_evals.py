@@ -63,12 +63,14 @@ class RoutingEvalTest(unittest.TestCase):
         def run(fw, refs):
             with tempfile.TemporaryDirectory() as d:
                 skill = _make_index_group_skill(
-                    Path(d), step4, ["framework-node-auth0"],
+                    Path(d), step4, ["framework-node-auth0", "framework-react"],
                     [{"id": "c", "intent": "integrate", "framework": fw,
                       "tooling": "cli", "expect_refs": refs}])
                 return check_routing(skill)
         self.assertEqual(run("node-auth0", ["framework-node-auth0/index.md"]), [])
         self.assertEqual(run("react", []), [])
+        self.assertTrue(any("missing mandatory" in e for e in run("node-auth0", [])))
+        self.assertTrue(any("not routed" in e for e in run("react", ["framework-react/index.md"])))
 
     def test_valid_case_passes(self):
         with tempfile.TemporaryDirectory() as d:

@@ -191,9 +191,12 @@ def check_router(skill_dir: Path):
     universes = {"framework": slugs, "tooling": tooling_slugs}
 
     routed = set()
+    literal = set()    # names written out in a Read line, not expanded from {framework}
     for m in READ_INDEX_RE.finditer(skill_md):          # references/<name>/index.md
         for name in _expand(m.group(1), universes):
             routed.add(name)                            # NAME, not filename
+            if "{" not in m.group(1):
+                literal.add(name)
     # Backticked table targets (either spelling) name a reference by its GROUP
     # name directly — no expansion needed.
     routed |= backticked_names
@@ -203,9 +206,10 @@ def check_router(skill_dir: Path):
 
     # Uniform model: every reference is a directory. A routed NAME is satisfied
     # only by a group directory of that name.
-    # Framework slugs need no local dir; their quickstart is read from the docs.
+    # Framework slugs expanded from {framework} need no local dir; their
+    # quickstart is read from the docs. A literal Read target must exist.
     def _satisfied(name):
-        return name in group_names or name.startswith("framework-")
+        return name in group_names or (name.startswith("framework-") and name not in literal)
 
 
     # STRAY flat files: the uniform model forbids any flat reference file.

@@ -332,6 +332,13 @@ class ReachabilityTest(unittest.TestCase):
             self.assertEqual(broken_routes, [])
             self.assertEqual(unreachable, [])
 
+    def test_literal_framework_read_must_exist(self):
+        with tempfile.TemporaryDirectory() as d:
+            skill = self._make_group_skill(
+                Path(d), "Read: references/framework-node-aut0/index.md\n", {}, {})
+            _, _, broken_routes = check_router(skill)
+            self.assertIn("framework-node-aut0/index.md", broken_routes)
+
     def test_no_broken_route_when_all_routed_files_exist(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

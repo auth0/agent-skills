@@ -11,9 +11,11 @@ is your only documentation source.
    Node (Express) API). Take the first entry with a Quickstart link. Docs names
    that differ from ours: `swift` is `iOS / macOS`, `kmp` is
    `Kotlin Multiplatform`, `spa-js` is `JavaScript`, `flask` and `server-python`
-   are `Python`, and `-api` or `-jwt` is the "... API" entry. FastAPI has no
-   entry: read `/docs/quickstart/webapp/fastapi.mdx` for a web app and
-   `/docs/quickstart/backend/fastapi.mdx` for an API. If the grep finds
+   are `Python`, and `-api` or `-jwt` is the "... API" entry. For `server-python`
+   (no Flask), take only the `auth0-server-python` calls from the `Python`
+   quickstart and wire them into the app's own framework; don't create a Flask
+   app. FastAPI has no entry: read `/docs/quickstart/webapp/fastapi.mdx` for a web
+   app and `/docs/quickstart/backend/fastapi.mdx` for an API. If the grep finds
    nothing, run `grep '"name"' /docs/libraries.mdx` once and take the closest
    name.
 2. Read that quickstart page once, as the docs reference describes.
@@ -27,7 +29,8 @@ tree, or open GitHub or other sites. Retry a read only if it fails or finds
 nothing. If a step is missing, say so in your reply, make the simplest choice,
 and carry on.
 
-The Node SDKs have no quickstart; Step 4 loads their own reference.
+The Node SDKs have no quickstart; read their own reference,
+`references/framework-<name>/index.md`, when the app has no login yet.
 
 Quickstarts show `clientId` and `domain` inline. Don't copy them into source
 files. Put them in `.env`, `app.json`, `strings.xml` or `Auth0.plist`, and read
@@ -51,7 +54,7 @@ login, logout and credential storage. Stop to ask only when you are blocked.
 - Test an API only after asking, and never see the token:
 
   ```bash
-  TEST_TOKEN=$(auth0 test token <client-id> --audience <api-identifier>) && curl -H "Authorization: Bearer $TEST_TOKEN" <url>
+  TEST_TOKEN=$(auth0 test token <client-id> --audience <api-identifier> 2>/dev/null | grep -o 'ey[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*') && [ -n "$TEST_TOKEN" ] && curl -H "Authorization: Bearer $TEST_TOKEN" <url>
   ```
 
 - Keep tokens in secure platform storage (Keychain, Keystore), not
