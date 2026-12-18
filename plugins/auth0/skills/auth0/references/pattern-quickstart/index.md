@@ -47,7 +47,8 @@ Where a quickstart is wrong, deprecated or silent, do this instead:
   `com_auth0_domain` from `strings.xml`. The quickstart's two-argument call is
   deprecated. Also add the `com.auth0.android:auth0` dependency, set `auth0Domain`
   and `auth0Scheme` in `manifestPlaceholders` in `build.gradle`, and store tokens
-  with `CredentialsManager`.
+  with `SecureCredentialsManager`. Fall back to `CredentialsManager` only when
+  `isDeviceIncompatible` is true.
 - Swift (Auth0.swift v3): log out with `logout()` (`clearSession()` is v2), and
   use `UserProfile` and `credentialsManager.userProfile()` (`UserInfo` is v2).
   `Auth0.webAuth()` reads `Auth0.plist` from the main bundle; for a plist in a
