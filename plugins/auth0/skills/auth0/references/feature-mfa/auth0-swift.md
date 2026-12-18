@@ -1,14 +1,17 @@
-# Auth0.swift — MFA (API-driven)
+---
+name: mfa
+description: Use when adding MFA to an iOS or macOS app built with Auth0.swift — detecting mfa_required, enrolling, challenging, and verifying factors through the MFA client.
+---
 
-**Minimum version:** verify — 3.0+. The `Auth0.mfa()` / `MfaClient` flexible-factors API is a 3.0 introduction (3.0.1/3.0.2 ship fixes to its types); the pre-3.0 MFA methods on `AuthenticationClient` were removed in 3.0.
+# Auth0.swift — MFA
 
-Framework-specific surface only. The shared mechanic, tenant config, `amr`/error tables, and MFA API endpoints live in the shared MFA reference. `Auth0`, `MfaClient`, and all MFA types ship in the single `Auth0` module — no submodule import.
+**Minimum version:** 2.17.0 (the `MFAClient` flexible-factors API landed in 2.17.0; the legacy `AuthenticationClient` MFA methods were removed in 3.0.0, so on 3.x this is the only MFA API).
 
-```swift
-import Auth0
-```
+API-driven MFA. `Auth0`, `MFAClient`, and all MFA types ship in the single `Auth0` module (`import Auth0`).
 
-**Detect `mfa_required`.** Call `Auth0.authentication().login(usernameOrEmail:password:realmOrConnection:audience:scope:)`; it fails with `AuthenticationError`. Check `isMultifactorRequired` and read the payload (`MFARequiredErrorPayload`):
+## Flow
+
+`login` fails with `AuthenticationError`; check `isMultifactorRequired` and read `mfaRequiredErrorPayload`:
 
 ```swift
 Auth0.authentication()
@@ -19,40 +22,26 @@ Auth0.authentication()
         guard case .failure(let error) = result, error.isMultifactorRequired,
               let payload = error.mfaRequiredErrorPayload else { return }
         let mfaToken = payload.mfaToken
-        // payload.mfaRequirements.enroll / .challenge — [MFAFactor], each with .type
+        // payload.mfaRequirements.enroll / .challenge: [MFAFactor]? (optional), each with .type
     }
 ```
 
-**MFA client:** `Auth0.mfa()` (uses `Auth0.plist`) or `Auth0.mfa(session:)`. Returns `MfaClient`; `.domain(_:)` / `.clientId(_:)` modifiers available when not using the plist. All calls return `Request<T>` — finish with `.start { }`, `await .start()`, or the Combine publisher.
+`Auth0.mfa()` (or `Auth0.mfa(session:)`) returns an `MFAClient`. Calls return a `Requestable`: finish with `.start { result in }`, `try await .start()`, or the Combine publisher from `.start()`.
 
 ```swift
-// List -> Request<[Authenticator]>
-//   Authenticator: .id, .type ("otp"|"phone"|"email"…), .authenticatorType?, .oobChannel?, .active, .name?
-.getAuthenticators(mfaToken: String, factorsAllowed: [String])
-// Enroll: OTP -> Request<OTPMFAEnrollmentChallenge> (.secret, .barcodeUri, .recoveryCodes?)
-//         phone/email -> Request<MFAEnrollmentChallenge>
-.enroll(mfaToken: String)                       // OTP (separate push overload)
+.getAuthenticators(mfaToken: String, factorsAllowed: [String])  // [Authenticator]: .id, .type, .authenticatorType, .active, .oobChannel?, .name?
+.enroll(mfaToken: String)                       // OTP -> .secret, .barcodeUri, .recoveryCodes?
 .enroll(mfaToken: String, phoneNumber: String)  // SMS / voice
 .enroll(mfaToken: String, email: String)        // email
-// Challenge an enrolled factor -> Request<MFAChallenge>
-//   MFAChallenge: .challengeType, .oobCode (non-optional), .bindingMethod?
-.challenge(with authenticatorId: String, mfaToken: String)
-// Verify -> Request<Credentials>
-.verify(otp: String, mfaToken: String)
+.challenge(with authenticatorId: String, mfaToken: String)  // MFAChallenge: .challengeType, .oobCode, .bindingMethod?
+.verify(otp: String, mfaToken: String)                      // -> Credentials
 .verify(oobCode: String, bindingCode: String?, mfaToken: String)
 .verify(recoveryCode: String, mfaToken: String)
 ```
 
-Example (challenge an enrolled factor, callback style):
+## Gotchas
 
-```swift
-Auth0.mfa()
-    .getAuthenticators(mfaToken: mfaToken, factorsAllowed: factorsAllowed)
-    .start { result in
-        guard case .success(let authenticators) = result, let first = authenticators.first else { return }
-        Auth0.mfa().challenge(with: first.id, mfaToken: mfaToken).start { _ in /* route on challengeType */ }
-    }
-```
+- `challenge(with:mfaToken:)` always requests an out-of-band challenge (it sends `challenge_type: oob`), so challenge only an enrolled SMS, voice, email or push factor before `verify`; the challenge delivers the code. Verify an enrolled `otp` factor directly with `verify(otp:mfaToken:)` (Auth0 lets OTP skip the challenge). A just-enrolled factor verifies with its enrollment response.
+- Errors (`.code`, `.statusCode`, `.isNetworkError`, `.isRetryable`): `MfaListAuthenticatorsError`, `MfaEnrollmentError`, `MfaChallengeError`, `MFAVerifyError`; at login, `isMultifactorRequired`, `isMultifactorEnrollRequired`, `isMultifactorCodeInvalid`, `isMultifactorTokenInvalid`.
 
-Errors (all conform to `Auth0APIError`, with `.code`, `.statusCode`, `.isNetworkError`, `.isRetryable`, `.cause`): `MfaListAuthenticatorsError`, `MfaEnrollmentError`, `MfaChallengeError`, `MFAVerifyError`. At the login stage: `isMultifactorRequired`, `isMultifactorEnrollRequired`, `isMultifactorCodeInvalid`, `isMultifactorTokenInvalid`.
-
+Tenant MFA setup, the step-up protocol values (`acr_values`, `max_age=0`), `amr` claim values, and MFA error codes are SDK-independent and covered by the Auth0 agent skill's MFA reference.

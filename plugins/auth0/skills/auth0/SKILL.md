@@ -26,6 +26,8 @@ metadata:
 
 Detect intent → detect framework → detect tooling → load 2–3 reference files.
 
+Never put a secret value in the terminal: no `cat .env*`, `env | grep`, or a secret typed into a command (including a `grep` or `node -e` check that compares a secret's value). Refer to env var names instead, and check a `.env` file by key names only.
+
 ---
 
 ## Step 1: Detect intent
@@ -342,6 +344,7 @@ Use references/tooling-{tooling}/index.md for all Auth0 tenant configuration ste
 ### feature:mfa
 ```
 Read: references/feature-mfa/index.md
+Then Read the detected SDK's MFA leaf from the hub's "Example code snippets" table — it has the exact API and gotchas; don't implement from the hub or the quickstart alone.
 Read: references/tooling-{tooling}/index.md
 ```
 
