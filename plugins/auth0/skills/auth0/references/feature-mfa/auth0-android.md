@@ -37,11 +37,12 @@ val mfaClient = authentication.mfaClient(mfaToken)
 val authenticator = mfaClient
     .getAuthenticators(factorsAllowed = requirements?.challenge.orEmpty().map { it.type })
     .await().first()
-val challenge = mfaClient.challenge(authenticatorId = authenticator.id).await()
-val credentials = when (challenge.challengeType) {
-    "otp" -> mfaClient.verify(MfaVerificationType.Otp(otp = userEnteredCode))
-    else  -> mfaClient.verify(MfaVerificationType.Oob(oobCode = challenge.oobCode!!, bindingCode = userEnteredCode))
-}.await()
+val credentials = if (authenticator.authenticatorType == "otp") {
+    mfaClient.verify(MfaVerificationType.Otp(otp = userEnteredCode)).await() // OTP: no challenge
+} else {
+    val challenge = mfaClient.challenge(authenticatorId = authenticator.id).await()
+    mfaClient.verify(MfaVerificationType.Oob(oobCode = challenge.oobCode!!, bindingCode = userEnteredCode)).await()
+}
 ```
 
 - `getAuthenticators(factorsAllowed)` → `List<Authenticator>` (`id`, `authenticatorType`). If `challenge` is empty, enroll instead.
@@ -50,7 +51,7 @@ val credentials = when (challenge.challengeType) {
 
 ## Gotchas
 
-- Always `challenge` an enrolled factor before `verify`, OTP included; for out-of-band factors the challenge delivers the code. A just-enrolled factor verifies with its enrollment response.
+- `challenge()` always requests an out-of-band challenge (it sends `challenge_type: oob`), so challenge only an enrolled SMS, voice, email or push factor before `verify`; the challenge delivers the code. Verify an enrolled `otp` factor directly with `MfaVerificationType.Otp` (Auth0 lets OTP skip the challenge). A just-enrolled factor verifies with its enrollment response.
 - Type the enroll callback as `Callback<EnrollmentChallenge, MfaEnrollmentException>` and `when`-branch inside; `Callback<TotpEnrollmentChallenge, …>` does not compile.
 - Errors (`MfaListAuthenticatorsException`, `MfaEnrollmentException`, `MfaChallengeException`, `MfaVerifyException`): branch on `code`, not `description`: `invalid_token` (MFA token expired, restart login), `invalid_grant` / `invalid_oob_code` / `invalid_binding_code` (wrong or expired code), `enrollment_conflict`, `unsupported_challenge_type`.
 

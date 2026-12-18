@@ -28,11 +28,11 @@ try {
     if (!active) {
       const enrollment = await mfa.enroll({ mfaToken, factorType: 'otp' }); // barcodeUri, secret
       const credentials = await mfa.verify({ mfaToken, otp: userEnteredCode });
+    } else if (active.authenticatorType === 'otp') {
+      const credentials = await mfa.verify({ mfaToken, otp: userEnteredCode }); // OTP: no challenge
     } else {
       const challenge = await mfa.challenge({ mfaToken, authenticatorId: active.id });
-      const credentials = challenge.challengeType === 'otp'
-        ? await mfa.verify({ mfaToken, otp: userEnteredCode })
-        : await mfa.verify({ mfaToken, oobCode: challenge.oobCode!, bindingCode: userEnteredCode });
+      const credentials = await mfa.verify({ mfaToken, oobCode: challenge.oobCode!, bindingCode: userEnteredCode });
     }
   }
 }
@@ -46,7 +46,7 @@ try {
 ## Gotchas
 
 - **Never use the deprecated hook methods** `authorizeWithOTP`, `authorizeWithOOB`, `authorizeWithRecoveryCode`, `sendMultifactorChallenge` (deprecated in 5.11 and removed in 6.0.0; use `mfa.*`), and never call the raw `/mfa/*` endpoints (for example `/mfa/associate`) with fetch.
-- Always `challenge` an enrolled factor before `verify`, OTP included. For out-of-band factors the challenge delivers the code. A just-enrolled factor needs no separate challenge.
+- Challenge an enrolled out-of-band factor (SMS, voice, email, push) before `verify`; the challenge delivers the code. Verify an enrolled `otp` factor directly with `mfa.verify({ mfaToken, otp })`: on iOS/Android `mfa.challenge` only requests out-of-band challenges. A just-enrolled factor needs no separate challenge.
 - `mfa.verify` via the hook persists the returned credentials. To persist explicitly, use the hook's `saveCredentials()`, never AsyncStorage or other local storage.
 - `oobCode` is ephemeral: hold it in component state only for the exchange.
 - `amr` and `acr` are not on the hook's user object (`user.amr` is `undefined`); they are only in `idTokenProtocolClaims`.

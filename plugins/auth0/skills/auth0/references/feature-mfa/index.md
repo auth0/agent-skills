@@ -47,7 +47,7 @@ Sign-in returns an `mfa_required` error carrying an `mfa_token`. Each step is a 
 1. **Read the token.** Catch `mfa_required`; read `mfa_token`.
 2. **Branch on enrollment.**
    - *No factor yet* -> associate (enroll). OTP returns a `barcode_uri` to render as QR; out-of-band (SMS/voice/email/push) returns an `oob_code`. Verify a just-enrolled factor with the enrollment response; no extra challenge. Recovery codes are returned on first enrollment.
-   - *Already enrolled* -> **always challenge** the existing authenticator before verify, OTP included. OOB needs the challenge to deliver the code; OTP is challenged too for one uniform flow.
+   - *Already enrolled* -> **always challenge** the existing authenticator before verify. OOB needs the challenge to deliver the code; challenge OTP too for one uniform flow, except where the SDK's file says its MFA client issues only out-of-band challenges (Auth0 lets an OTP factor skip the challenge).
 3. **Verify to finish**, always with the `mfa_token`: `otp` for OTP codes; the `oob_code` (plus `binding_code` when needed) for out-of-band; `recovery_code` via its own recovery-code grant, whose response also carries a new `recovery_code` to show the user once. Success returns tokens like an ordinary sign-in.
 4. **Self-service management.** List and remove factors via the MFA client, not the Management API. **Removal needs a post-MFA access token** (`https://{yourDomain}/mfa/` audience + `remove:authenticators` scope); the `mfa_token` alone does not authorize `DELETE`. Listing with that same access token also needs `read:authenticators`.
 
@@ -151,10 +151,10 @@ For acting on a user *by id* with a Management API token (admin dashboard, provi
 | Treating an enabled factor as enforcement | Enforce with a policy or a post-login Action |
 | Reading `guardian/policies` as `[]` and assuming MFA is on | `[]` means available, not required; confirm a non-empty policy or an Action |
 | Checking `amr` on a resource API's access token | Access tokens carry no `amr` by default; gate on the high-value scope |
-| Re-verifying or hand-decoding tokens where the SDK already exposes verified claims (`jwt.decode`, `PyJWKClient`, manual JWKS) | Read `amr` from the SDK's verified accessor. Parsing an already-verified token is fine only where the SDK exposes no claims (e.g. the `afterCallback` session in express-openid-connect 2.x; from 3.0.0 use `req.oidc.idTokenClaims` there) |
+| Re-verifying or hand-decoding tokens where the SDK already exposes verified claims (`jwt.decode`, `PyJWKClient`, manual JWKS) | Read `amr` from the SDK's verified accessor. Parsing an already-verified token is fine only where the SDK exposes no claims (e.g. the `afterCallback` session in express-openid-connect, where `req.oidc` can still hold the previous session) |
 | Assuming the session accessor carries `amr` | Some SDKs keep only a default claim subset. `@auth0/nextjs-auth0` v4: copy `amr` into the session in `beforeSessionSaved`. `express-openid-connect`: use `req.oidc.idTokenClaims`, not the filtered `req.oidc.user` |
 | Using the Management API for a user's own factors | Use the SDK's MFA client on the `mfa_token`; remove with a post-MFA `remove:authenticators` token |
-| Skipping the challenge for an enrolled factor | Always challenge an enrolled authenticator (OTP included), then verify |
+| Skipping the challenge for an enrolled factor | Always challenge an enrolled authenticator (OTP included, unless the SDK's file says its client challenges only out-of-band factors), then verify |
 
 ## Related capabilities
 
