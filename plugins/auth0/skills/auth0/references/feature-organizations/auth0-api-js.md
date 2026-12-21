@@ -1,46 +1,35 @@
-# @auth0/auth0-api-js — Organizations (API side)
+---
+name: organizations
+description: Use when enforcing Auth0 Organizations on an API built with @auth0/auth0-api-js — verifying access tokens and requiring or restricting org_id.
+---
 
-**Minimum version:** 1.3.0 (organization-claim support was added in 1.3.0 — earlier 1.x releases do not have it).
+# @auth0/auth0-api-js — Organizations
 
-Framework-specific surface only. The protocol shape, `org_id`-reading guidance, tenant config,
-and common mistakes live in the shared Organizations reference. This SDK **verifies** access
-tokens on a resource API — it does not perform login. Organizations here means: verify and
-enforce the `org_id` claim on the incoming access token to prevent cross-tenant access.
+**Minimum version:** 1.7.0 for `organizationPolicy`. On older 1.x, call `verifyAccessToken` and compare `claims.org_id` yourself.
 
-## Verify the token and require org_id
-
-Create an `ApiClient` and call `verifyAccessToken`; require `org_id` via `requiredClaims` so a
-token missing the claim is rejected before your handler runs:
+`requiredClaims: ['org_id']` only checks that the claim is present, not its value; the organization policy checks both.
 
 ```ts
-import { ApiClient } from '@auth0/auth0-api-js';
+import { ApiClient, MissingOrganizationError, OrganizationNotAllowedError } from '@auth0/auth0-api-js';
 
-const apiClient = new ApiClient({ domain: process.env.AUTH0_DOMAIN, audience: process.env.AUTH0_AUDIENCE });
-
-const claims = await apiClient.verifyAccessToken({
-  accessToken,
-  requiredClaims: ['org_id'],
+const orgApi = new ApiClient({
+  domain: process.env.AUTH0_DOMAIN!,
+  audience: process.env.AUTH0_AUDIENCE!,
+  organizationPolicy: 'required',
+  organizationId: ['org_abc123'], // org IDs, not names; omit to accept any org
 });
-```
 
-## Enforce the specific org
-
-`requiredClaims` only asserts presence — also compare the value against the expected org (or a
-known set) and reject with 403 on a mismatch:
-
-```ts
-if (claims.org_id !== process.env.ACME_ORG_ID) {
-  // respond 403 — token belongs to another organization
+try {
+  const claims = await orgApi.verifyAccessToken({ accessToken });
+  const orgId = claims.org_id;
+} catch (e) {
+  // MissingOrganizationError / OrganizationNotAllowedError
 }
-const orgId = claims.org_id; // read from the verified claims, never from the raw token
 ```
 
-## Security / correctness
+## Gotchas
 
-- Keep domain/audience in env vars, never hardcoded in source.
-- Read `org_id` from the object `verifyAccessToken` returns — do **not** hand-decode the JWT
-  (splitting on dots, `Buffer.from` base64, importing `jose`/`jsonwebtoken`/`jwt-decode`).
-- Do not add `express-oauth2-jwt-bearer` or `jwks-rsa` — this SDK handles JWKS internally.
+- The policy applies to every `verifyAccessToken` call on that `ApiClient`. To restrict only some routes, use a separate client for them or check `claims.org_id` in the route.
+- Both errors extend `VerifyAccessTokenError` (401 `invalid_token`). If the API contract wants 403 for a wrong org, map `OrganizationNotAllowedError` yourself.
 
-All method names above are accurate for auth0-api-js 1.x — do not read `node_modules` to
-re-verify them.
+Tenant setup (application organization settings, connections, invitation prerequisites), the invitation link format, and `org_id`/`org_name` token semantics are SDK-independent and covered by the Auth0 agent skill's Organizations reference.

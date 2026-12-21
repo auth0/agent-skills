@@ -38,8 +38,9 @@ DPoP proof-of-possession, and exchanges tokens for downstream APIs
 - **`requiredClaims` only asserts presence, not value.** Passing
   `requiredClaims: ['org_id']` makes verification fail when the claim is absent,
   but it does **not** check what the claim equals. To pin a token to a specific
-  organization, tenant, or scope you must compare the returned claim value
-  yourself and reject on mismatch.
+  tenant or scope you must compare the returned claim value yourself and reject
+  on mismatch. For an organization, 1.7.0+ checks both with
+  `organizationPolicy: 'required'` and an `organizationId` allowlist.
 - **This SDK validates access tokens, never ID tokens.** ID tokens are for the
   client that logged the user in; APIs authorize with the access token. Reject
   anything that is not a properly `aud`-scoped access token for this API.
@@ -143,7 +144,7 @@ the token is invalid. Wrap the call and map the error to a `401`.
 ### 5. Enforce required claims and scopes
 
 `requiredClaims` makes verification fail when a claim is missing. Checking a
-claim's **value** (e.g. a specific scope or organization) is your code's job.
+claim's **value** (e.g. a specific scope) is your code's job.
 
 ```ts
 const claims = await apiClient.verifyAccessToken({

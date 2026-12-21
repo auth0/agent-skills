@@ -1,48 +1,24 @@
+---
+name: organizations
+description: Use when adding Auth0 Organizations to an Angular app built with @auth0/auth0-angular — org login, accepting invitation links, and reading org_id.
+---
+
 # @auth0/auth0-angular — Organizations
 
-**Minimum version:** 2.0.0 — organizations first landed in 1.4.0 and is supported across the entire 2.x line.
+**Minimum version:** 2.0.0.
 
-Framework-specific surface only. The protocol shape, invitation flow, `org_id`-reading
-guidance, tenant config, and common mistakes live in the shared Organizations reference. Public
-SPA client — no dedicated `organization` option; pass it inside `authorizationParams`.
-
-## Org-scoped login
-
-Configure on `AuthModule.forRoot({ authorizationParams: { organization: 'org_barkbook_acme' } })`
-(every login) or per call via the injected `AuthService`:
+Pass `organization` and `invitation` inside `authorizationParams`; the invitation route forwards the link's own `organization`.
 
 ```ts
-constructor(private auth: AuthService) {}
-
-login() {
-  this.auth.loginWithRedirect({ authorizationParams: { organization: 'org_barkbook_acme' } });
-}
-```
-
-## Accepting an invitation
-
-Read `invitation` + `organization` off the URL and forward **both**; forward the invite's own
-`organization`, not your default:
-
-```ts
-const params = new URLSearchParams(window.location.search);
-const invitation = params.get('invitation');
-const organization = params.get('organization');
-if (invitation && organization) {
-  this.auth.loginWithRedirect({ authorizationParams: { organization, invitation } });
-}
-```
-
-A module-level default `organization` is validated against the returned `org_id` and rejects
-cross-org invites — pass `organization` per login call for cross-org acceptance.
-
-## Reading the organization back
-
-```ts
-this.auth.idTokenClaims$.subscribe((claims) => {
-  const orgId = claims?.org_id;
+// provideAuth0({ ..., authorizationParams: { organization: 'org_abc123' } }) or AuthModule.forRoot({...}) sets a default; a per-call value overrides it
+this.auth.loginWithRedirect({
+  authorizationParams: invitation && organization ? { organization, invitation } : { organization: 'org_abc123' },
 });
+this.auth.user$.subscribe((user) => { const orgId = user?.org_id; });
 ```
 
-All method names above are accurate for auth0-angular 2.x — do not grep `node_modules` or read
-`.d.ts` files to re-verify them.
+## Gotchas
+
+- Read `invitation` and `organization` from the query string (`URLSearchParams` or `ActivatedRoute.snapshot.queryParamMap`), not route params (`snapshot.params`).
+
+Tenant setup (application organization settings, connections, invitation prerequisites), the invitation link format, and `org_id`/`org_name` token semantics are SDK-independent and covered by the Auth0 agent skill's Organizations reference.
