@@ -1,6 +1,8 @@
 ---
 name: token-vault
 description: Use when adding Token Vault (Connected Accounts / calling third-party APIs with the user's connection token) to a Next.js app built with @auth0/nextjs-auth0 — connecting a provider account and getting its access token server-side.
+metadata:
+  library_version: 4.35.0
 ---
 
 # @auth0/nextjs-auth0 — Token Vault
@@ -43,7 +45,8 @@ export async function GET() {
 ## Gotchas
 
 - Keep `offline_access` if you override the login scope. It is in the default scope and is required even with the access-token subject type.
-- `getAccessTokenForConnection` returns `{ token, expiresAt, scope? }`, not a string. It takes snake_case options (`login_hint`, `subject_token_type`); `connectAccount` takes camelCase `authorizationParams` and `returnTo`.
-- To start the connect flow from code instead of the link, `return await auth0.connectAccount({ connection, scopes, returnTo })` from a Route Handler; it returns the redirect `NextResponse`.
+- `getAccessTokenForConnection` returns `{ token, expiresAt }`, not a string. It takes snake_case options (`login_hint`, `subject_token_type`); `connectAccount` takes camelCase `authorizationParams` and `returnTo`.
+- To start the connect flow from code instead of the link, `return await auth0.connectAccount({ connection, scopes, returnTo }, req)` from a Route Handler (`req` is required when `APP_BASE_URL` is not static). It returns the redirect `NextResponse` and throws `ConnectAccountError` (`missing_session`, `failed_to_initiate`).
+- `/auth/callback` also completes the connect flow and calls `onCallback` with `ctx.responseType === 'connect_code'` (`ctx.connectedAccount` on success). The default hook answers a failed connect with a plain-text 500; a custom `onCallback` must handle this case and skip login-only logic for it.
 
-Tenant setup (grant types, refresh-token rotation, Custom API Client, My Account API and MRRT policy, connection settings), the exchange protocol values, and Token Vault error codes are SDK-independent and covered by the Auth0 agent skill's Token Vault reference.
+Tenant setup (grant types, refresh-token rotation, Custom API Client, My Account API and MRRT policy, connection settings), the exchange protocol values, and Token Vault error codes are SDK-independent and not covered here.
