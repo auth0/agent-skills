@@ -32,14 +32,14 @@ app.post('/transfer', requiresAuth(), requiresMfa, (req, res) => {
 
 ## Verify the returned session
 
-`afterCallback` confirms the new session contains MFA evidence before it is accepted. From 3.0.0, `req.oidc` inside `afterCallback` reflects the tokens from the current callback, so read the already-verified claims from `req.oidc.idTokenClaims`:
+Also add an `afterCallback` that throws when a step-up callback's ID token lacks MFA evidence, so that session is never saved. Decode the already-verified `session.id_token` (the `session` argument has no `claims` property) rather than reading `req.oidc.idTokenClaims`: `req.oidc` inside `afterCallback` is the previous session on 2.x, and on 3.x it still is when the user is already signed in, which is the step-up case.
 
 ```js
 const config = {
   afterCallback: (req, res, session) => {
-    const claims = req.oidc.idTokenClaims;
+    const claims = JSON.parse(Buffer.from(session.id_token.split('.')[1], 'base64url').toString());
     // afterCallback fires on every callback; only enforce for step-up transactions
-    if (claims?.acr === MFA_ACR) {
+    if (claims.acr === MFA_ACR) {
       const amr = claims.amr;
       if (!Array.isArray(amr) || !amr.includes('mfa')) {
         const err = new Error('MFA not completed');
@@ -51,8 +51,6 @@ const config = {
   },
 };
 ```
-
-On 2.x, `req.oidc` inside `afterCallback` still reflects the previous session, and the `session` argument is a plain token object with no `claims` property. Read the claims from the already-verified `session.id_token` payload instead (`JSON.parse(Buffer.from(session.id_token.split('.')[1], 'base64url').toString())`).
 
 ## Gotchas
 
