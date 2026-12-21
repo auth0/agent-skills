@@ -1,6 +1,8 @@
 ---
 name: token-vault
 description: Use when adding Token Vault (Connected Accounts / calling third-party APIs with the user's connection token) to a browser app built with @auth0/auth0-spa-js — linking a provider account from the browser.
+metadata:
+  library_version: 2.32.0
 ---
 
 # @auth0/auth0-spa-js — Token Vault
@@ -49,9 +51,9 @@ handleCallback().catch(console.error); // ConnectError / MyAccountApiError rejec
 
 ## Gotchas
 
-- `useRefreshTokens` and `useMrrt` are both required: the SDK gets the My Account API (`https://<domain>/me/`) token from the refresh token through MRRT. With refresh tokens but no `useMrrt`, the connect call throws `MissingRefreshTokenError`.
+- `useRefreshTokens` and `useMrrt` are both required: the SDK gets the My Account API (`https://<domain>/me/`) token from the refresh token through MRRT. With refresh tokens but no `useMrrt`, the connect call throws `MissingRefreshTokenError`, unless `useRefreshTokensFallback` is on: then the SDK falls back to silent authentication for the `/me/` audience, with the limits in the next bullet.
 - The provider redirect reloads the page and empties the default in-memory cache, so the connect callback has no refresh token to get the `/me/` token from and throws `MissingRefreshTokenError`. `useRefreshTokensFallback` lets the SDK fall back to silent authentication there; that doesn't work where the browser blocks third-party cookies unless the tenant uses a custom domain. `cacheLocation: 'localstorage'` avoids the fallback but exposes the refresh token to XSS.
 - `handleRedirectCallback()` returns a login result or a connect result; narrow on `response_type`. A provider-side failure throws `ConnectError`; a rejected My Account call (including from `connectAccountWithRedirect`) throws `MyAccountApiError`.
 - `useDpop` is optional for Connected Accounts. If the API or tenant requires DPoP, set `useDpop: true` and call your API with `auth0.createFetcher({ dpopNonceId: '<id>' }).fetchWithAuth(url)`, not `getTokenSilently()` plus a hand-built header. The API must then verify DPoP.
 
-Tenant setup (grant types, refresh-token rotation, Custom API Client, My Account API and MRRT policy, connection settings), the exchange protocol values, and Token Vault error codes are SDK-independent and covered by the Auth0 agent skill's Token Vault reference.
+Tenant setup (grant types, refresh-token rotation, Custom API Client, My Account API and MRRT policy, connection settings), the exchange protocol values, and Token Vault error codes are SDK-independent and not covered here.

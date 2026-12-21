@@ -1,60 +1,35 @@
+---
+name: custom-token-exchange
+description: Use when adding Custom Token Exchange (exchanging an external or legacy token for Auth0 tokens) to an app built with @auth0/auth0-spa-js — signing the user in with the exchanged token, or getting tokens without changing the session.
+metadata:
+  library_version: 2.32.0
+---
+
 # @auth0/auth0-spa-js — Custom Token Exchange
 
-**Minimum version:** 2.14.0 for `loginWithCustomTokenExchange`; the session-free `customTokenExchange` requires **2.20.0**. (The earlier `exchangeToken` alias is deprecated.)
+**Minimum version:** 2.14.0 (`loginWithCustomTokenExchange`); 2.20.0 for the session-free `customTokenExchange`.
 
-Framework-specific surface only. The protocol shape, the token-type rules, the security
-invariants, tenant config, and the common mistakes live in the shared Custom Token Exchange
-reference. Options are **snake_case**.
-
-## Exchange and establish a session
-
-`loginWithCustomTokenExchange` performs the exchange and stores the tokens + session, the way a
-login does:
+Options are snake_case. `loginWithCustomTokenExchange` caches the tokens, so `getUser()` and `isAuthenticated()` work afterwards.
 
 ```js
-const auth0 = await createAuth0Client({
-  domain: '<AUTH0_DOMAIN>',
-  clientId: '<AUTH0_CLIENT_ID>',
-  authorizationParams: { audience: 'https://your-api.example.com' },
-});
-
-const tokenResponse = await auth0.loginWithCustomTokenExchange({
-  subject_token: externalToken,
-  subject_token_type: 'urn:acme:legacy-token', // your own non-reserved URI
-  scope: 'openid profile email',
-  // audience defaults to the client config; pass it here to override
-  // organization: '<org_id_or_name>',
-});
-
-const user = await auth0.getUser(); // the user is now signed in
+// `auth0` is the app's existing client from createAuth0Client()
+async function signInWithPartnerToken(externalToken) {
+  await auth0.loginWithCustomTokenExchange({
+    subject_token: externalToken,                 // raw token
+    subject_token_type: 'urn:acme:legacy-token',  // must match the tenant profile
+    audience: 'https://api.example.com',          // optional; defaults to the client's audience
+    scope: 'openid profile email',
+  });
+  return auth0.getUser();                         // signed in
+}
+// Tokens only, no session change (2.20.0+): auth0.customTokenExchange({ ...same options })
 ```
 
-## Exchange without side effects
+## Gotchas
 
-`customTokenExchange` (spa-js **2.20.0+**) returns the same `TokenEndpointResponse` but does
-**not** touch the session — use it when you only need the tokens (e.g. one principal acting for
-another), not a signed-in state. With `useRefreshTokensWorker` enabled the worker strips any
-`refresh_token`; otherwise the raw response may include one, so discard it yourself:
+- Use `loginWithCustomTokenExchange` / `customTokenExchange`, not the deprecated `exchangeToken` alias.
+- The default in-memory cache is emptied by a page reload, and with `useRefreshTokens: true` the in-memory refresh token goes with it (`checkSession` swallows the `MissingRefreshTokenError`). The SDK can then only restore the user through `prompt=none` silent auth (`useRefreshTokensFallback` enables it when refresh tokens are on), which needs a live Auth0 browser session. Test a reload: if the user comes back signed out, run the exchange again on load, or opt into `cacheLocation: 'localstorage'` (higher XSS risk).
+- When the access token expires without a refresh token, `getTokenSilently` tries the same silent auth; on `login_required` the SDK clears the local session, so handle that by running the exchange again.
+- `customTokenExchange` stores nothing and returns the raw token response. Without the web worker (`useRefreshTokens` off, `cacheLocation: 'localstorage'`, or a custom `cache`) that includes any `refresh_token` the server issued: discard it. With the worker, it is dropped inside the worker.
 
-```js
-const tokenResponse = await auth0.customTokenExchange({
-  subject_token: externalToken,
-  subject_token_type: 'urn:acme:legacy-token',
-  audience: 'https://your-api.example.com',
-});
-```
-
-`CustomTokenExchangeOptions`: `subject_token`, `subject_token_type` (required); `audience`,
-`scope`, `organization` (optional).
-
-## Security
-
-SPA = public client: **no `client_secret`**. Let the SDK hold the session; never put the returned
-tokens or the `subject_token` in `localStorage`, `sessionStorage`, or a cookie yourself. Read
-`domain` / `clientId` / `audience` from config, not source literals.
-
-Use `loginWithCustomTokenExchange` / `customTokenExchange` — **not** the deprecated `exchangeToken`
-alias, and never hand-build the `/oauth/token` token-exchange POST. These names and options are
-accurate for auth0-spa-js 2.14.0+; do not grep `node_modules`/`.d.ts` or web-search to re-verify.
-
-Example: https://github.com/auth0/auth0-spa-js/blob/90a53b3069e68d6c4c5c09d8fd51a01cc073d323/examples/custom-token-exchange.md
+Tenant setup (client enablement, the Custom Token Exchange Action and profile), `subject_token_type` rules, and CTE error codes are SDK-independent and not covered here.
