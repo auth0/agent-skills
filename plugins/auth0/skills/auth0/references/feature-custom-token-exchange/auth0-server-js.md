@@ -1,51 +1,38 @@
+---
+name: custom-token-exchange
+description: Use when adding Custom Token Exchange (exchanging an external or legacy token for Auth0 tokens) to a server app built with @auth0/auth0-server-js — establishing a session from the exchanged token, or getting tokens without a session.
+metadata:
+  library_version: 1.18.0
+---
+
 # @auth0/auth0-server-js — Custom Token Exchange
 
-**Minimum version:** 1.6.0 (`loginWithCustomTokenExchange` / `customTokenExchange` on `ServerClient`).
+**Minimum version:** 1.6.0.
 
-Framework-specific surface only. The protocol shape, token-type rules, security invariants, tenant
-config, and common mistakes live in the shared Custom Token Exchange reference. This is the stateful
-server SDK that layers a StateStore over `@auth0/auth0-auth-js`. Options are **camelCase** (aliased
-to `ExchangeProfileOptions`). Both methods take an optional second `storeOptions` argument.
-
-## Exchange and establish a session
-
-`loginWithCustomTokenExchange` persists the resulting tokens to the StateStore — the user is
-effectively logged in, and `getUser()` / `getSession()` / `getAccessToken()` work afterward. It
-forces the `openid` scope (injecting it if absent):
+Options are camelCase. `loginWithCustomTokenExchange` writes the session to the StateStore and returns only `{ authorizationDetails }`; `customTokenExchange` returns the raw `TokenResponse` only, with no StateStore read or write.
 
 ```ts
-await serverClient.loginWithCustomTokenExchange({
-  subjectToken: externalToken,
-  subjectTokenType: 'urn:acme:legacy-token', // non-reserved URI
-  audience: 'https://api.example.com',
-  scope: 'openid profile email',
-});
+// `serverClient`: the app's ServerClient<StoreOptions>; pass the same storeOptions its login routes pass
+async function signInWithPartnerToken(externalToken: string, storeOptions: StoreOptions) {
+  await serverClient.loginWithCustomTokenExchange(
+    {
+      subjectToken: externalToken,
+      subjectTokenType: 'urn:acme:legacy-token',
+      audience: 'https://api.example.com',
+    },
+    storeOptions,
+  );
+  // session written; getUser()/getAccessToken() work.
+}
+// Tokens only: serverClient.customTokenExchange({ ... }, storeOptions)
 ```
 
-## Exchange without a session
+## Gotchas
 
-`customTokenExchange` performs no StateStore read or write — use it when you need downstream tokens
-but do not want to create or modify a session:
+- Pass the request's `storeOptions` to `loginWithCustomTokenExchange`, or the session isn't written to that request's store.
+- Pass `audience` explicitly. The exchange sends only `options.audience`, with no fallback to the client's `authorizationParams.audience`, and without it the token is stored under the label `'default'`.
+- Both methods need client credentials (`clientSecret`, `clientAssertionSigningKey` or mTLS); without them they throw `MissingClientAuthError`.
+- `loginWithCustomTokenExchange` doesn't use the client's configured scope. With no `scope` it requests `openid profile email offline_access`; a `scope` you pass only gets `openid` prepended, and `offline_access` is not added.
+- The SDK throws `TokenExchangeError` before any request when `subjectTokenType` is blank or not an absolute URI. This is a format check only.
 
-```ts
-const tokenResponse = await serverClient.customTokenExchange({
-  subjectToken: incomingAccessToken,
-  subjectTokenType: 'urn:acme:legacy-token',
-  audience: 'https://downstream-api.example.com',
-});
-// tokenResponse.accessToken
-```
-
-Both option types alias `ExchangeProfileOptions`: `subjectTokenType`, `subjectToken` (required);
-`audience`, `scope`, `requestedTokenType`, `organization`, `extra` (optional).
-
-## Security
-
-The `clientSecret` loads from the environment and stays server-side, never a source literal. The
-`subjectToken` is transport-only: do not log or persist it. Tokens are held in the StateStore, not
-ad hoc. Never hand-build the `/oauth/token` POST.
-
-These names and options are accurate for auth0-server-js 1.6.0+; do not grep `node_modules`/`.d.ts`
-or web-search to re-verify.
-
-Example: https://github.com/auth0/auth0-auth-js/blob/42bace58b5467791b023337c1eb88bb43226b70c/packages/auth0-server-js/EXAMPLES.md#login-using-custom-token-exchange
+Tenant setup (client enablement, the Custom Token Exchange Action and profile), Auth0's `subject_token_type` rules, and CTE error codes are SDK-independent and not covered here.
