@@ -1,10 +1,15 @@
 """Fail the PR when snyk-agent-scan reports blocking findings.
 
 Ignore entries (.snyk-agent-scan-ignore.json): code, reason, optional skills
-(list), and one of url / url_pattern / message_pattern. Snyk emits ONE issue per
-code per skill, so its message lists every location; an unanchored
-message_pattern keeps matching when new locations are added. Anchor
-message_pattern on the exact accepted text (e.g. "^...$") so any change re-blocks.
+(list), and one of url / url_pattern / message_pattern.
+
+url and url_pattern are searched in the issue message plus the JSON-serialized
+extra_data. message_pattern is searched in the issue message only, the
+human-readable text Snyk prints. Snyk emits one issue per code per skill and
+writes file locations to extra_data, not to the message, so message_pattern
+cannot pin locations. Anchor it on the complete accepted message
+("^...\\Z", special characters escaped) so any change to the finding text
+re-blocks.
 """
 import glob
 import json
@@ -42,7 +47,10 @@ def _search(entry, key, message):
         return False
 
 
-def ignored_reason(code, message, ignores, skill=None):
+def ignored_reason(code, message, ignores, skill=None, issue_message=None):
+    """issue_message: text for message_pattern (defaults to message)."""
+    if issue_message is None:
+        issue_message = message
     for entry in ignores:
         if entry.get('code') != code:
             continue
@@ -58,7 +66,7 @@ def ignored_reason(code, message, ignores, skill=None):
         if (url and isinstance(url, str) and re.search(
                 r'(?<![/\w])' + re.escape(url) + r'(?![a-zA-Z0-9_/\-]|\.[a-zA-Z0-9])', message)) \
                 or _search(entry, 'url_pattern', message) \
-                or _search(entry, 'message_pattern', message):
+                or _search(entry, 'message_pattern', issue_message):
             return entry.get('reason', 'no reason given')
     return None
 
@@ -114,12 +122,17 @@ def check_findings(report_glob='snyk-agent-scan-*.json', ignores=None):
                     failed = True
                     continue
                 code = issue.get('code')
-                if not isinstance(code, str) or not BLOCKING.match(code):
+                if not isinstance(code, str):
+                    print(f'ERROR: issue without a string code in {path}')
+                    failed = True
+                    continue
+                if not BLOCKING.match(code):
                     continue
                 msg = issue.get('message') or ''
                 extra = issue.get('extra_data') or {}
                 message = str(msg) + ' ' + json.dumps(extra)
-                reason = ignored_reason(code, message, ignores, skill=skill)
+                reason = ignored_reason(code, message, ignores, skill=skill,
+                                        issue_message=str(msg))
                 title = extra.get('title', code) if isinstance(extra, dict) else code
                 if reason:
                     print(f'IGNORED [{path}]: {code} ({title}) — {reason}')

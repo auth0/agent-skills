@@ -110,7 +110,7 @@ def test_no_reports_at_all_exits_0(ws):
 
 
 def test_real_w013_finding_is_blocked_by_real_ignore_file(ws):
-    """Spec I7: the live W013 finding is not pre-accepted in the ignore file."""
+    """The live W013 finding has no entry in the shipped ignore file."""
     shutil.copy(REAL_REPORT, ws / REAL_REPORT.name)
     code, out, _ = run(ws)
     assert code == 1
@@ -184,6 +184,29 @@ def test_real_w013_accepted_via_message_pattern(ws):
     _ignore(ws, {"code": "W013", "skills": ["auth0"], "message_pattern": r"auth0 acul config set", "reason": "accepted"})
     code, out, _ = run(ws)
     assert code == 0 and "IGNORED" in out
+
+
+def test_message_pattern_matches_message_not_extra_data(ws):
+    write_report(ws, report(issue("W011", "Third-party: `auth0 logs list`.", hidden="only-in-extra-data")))
+    _ignore(ws, {"code": "W011", "message_pattern": "only-in-extra-data", "reason": "x"})
+    assert run(ws)[0] == 1
+
+
+def test_anchored_message_pattern_rejects_appended_text(ws):
+    msg = "Third-party: `auth0 logs list`."
+    _ignore(ws, {"code": "W011", "message_pattern": r"^Third-party: `auth0 logs list`\.\Z", "reason": "x"})
+    write_report(ws, report(issue("W011", msg)))
+    assert run(ws)[0] == 0
+    write_report(ws, report(issue("W011", msg + " Also fetches new content.")))
+    assert run(ws)[0] == 1
+
+
+def test_non_string_issue_code_fails(ws):
+    bad = issue("W011", "m")
+    bad["code"] = None
+    write_report(ws, report(bad))
+    code, out, _ = run(ws)
+    assert code == 1 and "without a string code" in out
 
 
 def test_message_pattern_scoped_to_other_skill_does_not_leak(ws):
