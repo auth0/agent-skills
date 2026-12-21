@@ -1,6 +1,8 @@
 ---
 name: token-vault
 description: Use when adding Token Vault (Connected Accounts / calling third-party APIs with the user's connection token) to a React app built with @auth0/auth0-react — linking a provider account from the browser.
+metadata:
+  library_version: 2.32.0
 ---
 
 # @auth0/auth0-react — Token Vault
@@ -53,4 +55,4 @@ export function ConnectGoogleCalendar() {
 - A rejected connect request rejects the `connectAccountWithRedirect` promise (`MyAccountApiError`). A failure after the provider redirect shows up in `useAuth0().error`.
 - `useDpop` is optional for Connected Accounts. If the API or tenant requires DPoP, set `useDpop` and call your API through `createFetcher({ dpopNonceId: '<id>' }).fetchWithAuth(url)` from `useAuth0()`; a hand-built `Authorization` header carries no proof. The API must then verify DPoP.
 
-Tenant setup (grant types, refresh-token rotation, Custom API Client, My Account API and MRRT policy, connection settings), the exchange protocol values, and Token Vault error codes are SDK-independent and covered by the Auth0 agent skill's Token Vault reference.
+Tenant setup (grant types, refresh-token rotation, Custom API Client, My Account API and MRRT policy, connection settings), the exchange protocol values, and Token Vault error codes are SDK-independent and not covered here.
