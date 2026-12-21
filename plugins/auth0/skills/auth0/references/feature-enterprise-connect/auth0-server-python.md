@@ -35,10 +35,11 @@ async def start_login(request, response, email: str):
     # MissingRequiredArgumentError / InvalidArgumentError (auth0_server_python.error).
     return url
 
-async def callback(request, response):
+async def callback(request, response) -> str:  # returns the path to redirect to
     result = await auth0.complete_interactive_login(
         str(request.url), store_options={"request": request, "response": response})
     user = result["user"]  # dict: user["sub"], user.get("email"), user.get("org_id"); create the app's own session
+    return (result.get("app_state") or {}).get("return_to", "/dashboard")  # app_state is in the result only when passed at start; keep it a fixed same-origin path
 
 async def logout(request, response) -> str:  # enterprise sessions; clear the app session first
     return await auth0.logout(

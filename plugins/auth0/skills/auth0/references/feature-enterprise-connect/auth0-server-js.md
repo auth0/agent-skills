@@ -54,6 +54,7 @@ app.get('/logout', async (req, res, next) => { // enterprise sessions; clear the
 
 - `getSession`, `getUser` and `getAccessToken` throw `EnterpriseConnectNotSupportedError` in this mode; guard routes with the app's own session.
 - `startEnterpriseLogin` stores `returnTo` as-is: pass a fixed same-origin path, never a request parameter.
+- In a `CookieHandler` you write, `maxAge` arrives in **seconds** (the transaction cookie sets 3600) but Express's `res.cookie` expects **milliseconds**: pass `maxAge * 1000`. Unconverted, the transaction cookie expires in about 3 seconds and the callback throws `MissingTransactionError`.
 - Mark enterprise sessions in the app session so sign-out knows to call `auth0.logout`. Clearing only the app cookie leaves the enterprise IdP session alive.
 - A `DomainResolver` together with `enterpriseConnect` needs 1.18.0 or later.
 
