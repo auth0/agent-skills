@@ -24,13 +24,13 @@ The full signature is:
 RequestScopedMcpClient.get_token_on_behalf_of(*, audience: str, scope: str | None = None) -> TokenSet
 ```
 
-The returned `TokenSet` carries `access_token` and `expires_at`. Pass `token["access_token"]` to the downstream HTTP call.
+The returned `TokenSet` carries `access_token` and `expires_at`, plus `granted_scopes` when the token response carried a `scope`. Pass `token["access_token"]` to the downstream HTTP call.
 
 `with_required_scopes` checks the caller's scopes before the tool body runs and raises `InsufficientScopeError` if one is missing.
 
 ### When Auth0 grants fewer scopes than asked
 
-If the exchanged token comes back with fewer scopes than were requested, `get_token_on_behalf_of` raises `DownscopedTokenError`, so tool code never receives a token that is missing scopes it asked for.
+If the exchanged token comes back with fewer scopes than were requested, `get_token_on_behalf_of` raises `DownscopedTokenError`, so tool code never receives a token that is missing scopes it asked for. An already-expired result, or one without a usable expiry, raises `GetTokenByExchangeProfileError`, and client credentials runs the same downscope check (raising `DownscopedTokenError`) while Token Vault does not.
 
 The token store still caches the exchanged token under the scopes it was actually granted, so a later call that asks only for that narrower set is served from cache. A cache hit is safe because both scope-matching modes re-check the granted scopes against the request on every hit.
 
@@ -38,7 +38,7 @@ The check only runs when the token response carries a `scope` field. An absent `
 
 ### Leaving out `scope`
 
-`scope` is optional. Auth0 then returns a token with no `scope`, and in `non_strict` mode such a call never reuses a cached token.
+`scope` is optional. The downscope check runs only when `scope` was requested and the token response carries a `scope` field. In `non_strict` mode a call without `scope` never reuses a cached token.
 
 ### Caching
 
@@ -56,12 +56,15 @@ Organization policy is set with the `organization_policy` field on `Auth0FastMCP
 `organization_id` takes a single string or a list of strings.
 
 ```python
+import os
+
 from auth0_ai_fastmcp import Auth0FastMCP, Auth0FastMCPOptions
 
 auth0 = Auth0FastMCP(Auth0FastMCPOptions(
     domain="your-tenant.auth0.com",
     resource_url="https://your-mcp-server",
-    client_id="...", client_secret="...",
+    client_id=os.environ["OBO_CLIENT_ID"],
+    client_secret=os.environ["OBO_CLIENT_SECRET"],
     organization_policy="required",
     organization_id="org_abc",
 ))
@@ -73,7 +76,8 @@ To accept tokens from multiple organizations:
 auth0 = Auth0FastMCP(Auth0FastMCPOptions(
     domain="your-tenant.auth0.com",
     resource_url="https://your-mcp-server",
-    client_id="...", client_secret="...",
+    client_id=os.environ["OBO_CLIENT_ID"],
+    client_secret=os.environ["OBO_CLIENT_SECRET"],
     organization_policy="required",
     organization_id=["org_abc", "org_xyz"],
 ))

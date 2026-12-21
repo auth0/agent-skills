@@ -99,7 +99,7 @@ auth0 api patch "client-grants/YOUR_GRANT_ID" \
 
 **Error:** `MCP endpoint not found`
 
-**Fix:** The URL given to Claude Code has to end in `/mcp`, because that is where the server listens. Pointing Claude Code at `http://localhost:3002` alone fails.
+**Fix:** The URL given to Claude Code has to end in the MCP path (`/mcp` unless `mcp_path` is set), because that is where the server listens. Pointing Claude Code at `http://localhost:3002` alone fails.
 
 ```bash
 claude mcp add --transport http b2b-ecommerce http://localhost:3002/mcp

@@ -44,15 +44,18 @@ AUTH0_DOMAIN=your-tenant.us.auth0.com
 MCP_RESOURCE_URL=http://localhost:3002
 OBO_CLIENT_ID=
 OBO_CLIENT_SECRET=
+TOKEN_STORE_SECRET=
 ```
 
 `resource_url` is the base URL of the server without the MCP path (`/mcp` unless you set `mcp_path`), because FastMCP appends the MCP path itself. The audience defaults to that base URL plus the MCP path, so it is not set separately. If `resource_url` already includes the MCP path, the server advertises it twice, such as `/mcp/mcp`, and the client never gets a token the server accepts. See [Configuration](https://github.com/auth0/auth0-ai-python/blob/main/packages/auth0-ai-fastmcp/docs/Configuration.md) for the full explanation.
 
-`OBO_CLIENT_ID` and `OBO_CLIENT_SECRET` are needed only when tools call `get_token_on_behalf_of`, `get_client_credentials_token` or `get_token_for_connection`. See [`.env.example`](https://github.com/auth0/auth0-ai-python/blob/main/packages/auth0-ai-fastmcp/examples/b2b_ecommerce/.env.example) for the complete list of variables used by the example.
+`TOKEN_STORE_SECRET` is read by the example `server.py` for its token store and must be at least 32 characters, for example from `openssl rand -hex 32`. The example fails with a `KeyError` without it. `OBO_CLIENT_ID` and `OBO_CLIENT_SECRET` are needed only when tools call `get_token_on_behalf_of`, `get_client_credentials_token` or `get_token_for_connection`. See [`.env.example`](https://github.com/auth0/auth0-ai-python/blob/main/packages/auth0-ai-fastmcp/examples/b2b_ecommerce/.env.example) for the complete list of variables used by the example.
 
 ### 4. Configure Auth0FastMCP
 
 ```python
+import os
+
 from fastmcp import FastMCP
 from auth0_ai_fastmcp import Auth0FastMCP, Auth0FastMCPOptions
 
@@ -60,8 +63,8 @@ auth0 = Auth0FastMCP(Auth0FastMCPOptions(
     domain="your-tenant.auth0.com",
     resource_url="https://your-api.example.com",
     tool_scopes=["tool:do_thing"],
-    client_id="...",
-    client_secret="...",
+    client_id=os.environ["OBO_CLIENT_ID"],
+    client_secret=os.environ["OBO_CLIENT_SECRET"],
 ))
 ```
 
@@ -70,6 +73,8 @@ Use `Auth0FastMCPOptions` as the single configuration object. `tool_scopes` list
 `required_scopes` is optional and lists scopes that every request must carry. FastMCP turns away a request whose token lacks any of them with a `403`, `insufficient_scope` and the missing scope named, before any tool, resource or prompt runs. They are advertised in the metadata too, so the client requests them at login. Leave it unset if each tool checks its own scope.
 
 The runnable [server.py](https://github.com/auth0/auth0-ai-python/blob/main/packages/auth0-ai-fastmcp/examples/b2b_ecommerce/server.py) reads the values from environment variables and also sets `token_store`, `scope_matching`, `organization_policy` and `organization_id`. Every field is listed in [Configuration](https://github.com/auth0/auth0-ai-python/blob/main/packages/auth0-ai-fastmcp/docs/Configuration.md).
+
+`Auth0FastMCP(...)` fetches the OIDC discovery document in its constructor, so a wrong `domain` fails at startup, not on the first request. Passing `organization_id` with `organization_policy="allow"` (the default) raises `ConfigurationError` at startup, so set `organization_policy="required"` with it.
 
 Caching of exchanged tokens is on only when a `token_store` is passed. See Token Caching.
 
@@ -80,7 +85,7 @@ mcp = FastMCP(name="My Server", auth=auth0.provider)
 mcp.add_middleware(auth0.middleware)
 ```
 
-Both lines are required. `auth=auth0.provider` checks the incoming token, and `mcp.add_middleware(auth0.middleware)` puts the caller into the request context for every request, so tools, resources, prompts and list requests such as `tools/list` can all read it. Without the middleware, a tool fails with `UnauthenticatedError: No MCP client in the current request context.` and a gated tool fails with `UnauthenticatedError: No principal in the current request context.` Without `auth=auth0.provider`, every request except `initialize`, `ping` and `server/discover` fails with `UnauthenticatedError: No verified access token on this request`.
+Both lines are required. `auth=auth0.provider` checks the incoming token, and `mcp.add_middleware(auth0.middleware)` puts the caller into the request context for every request, so tools, resources, prompts and list requests such as `tools/list` can all read it. Without the middleware, a tool fails with `UnauthenticatedError: No MCP client in the current request context.` and a gated tool fails with `UnauthenticatedError: No principal in the current request context.` Without `auth=auth0.provider`, every request except `initialize`, `ping` and `server/discover` fails with `UnauthenticatedError: No verified access token on this request`. These are server-side exceptions, so search the server log for the exact text. They are not fastmcp `ToolError`s, so the client sees `Error calling tool '<name>': ...`, or only a generic message when `mask_error_details` is on.
 
 The provider also serves the RFC 9728 `/.well-known/oauth-protected-resource/mcp` metadata that tells the MCP client how to log in. A request with a missing or bad token gets a `401` with a `WWW-Authenticate` header and never reaches a tool. So does a token that passes verification but has no usable `sub`, `exp` or client id (`azp` or `client_id`), or has an `org_id` that is not a string or a `permissions` claim that is not a list of strings.
 
@@ -170,7 +175,7 @@ Add these scopes to `tool_scopes` too, so the MCP client requests them at login.
 
 ## Quick Reference
 
-**Auth0FastMCPOptions fields** (full list in [Configuration](https://github.com/auth0/auth0-ai-python/blob/main/packages/auth0-ai-fastmcp/docs/Configuration.md)):
+**Auth0FastMCPOptions fields** (all 12, details in [Configuration](https://github.com/auth0/auth0-ai-python/blob/main/packages/auth0-ai-fastmcp/docs/Configuration.md)):
 - `domain` - Auth0 tenant domain as a bare host, no scheme, path, query or whitespace
 - `resource_url` - base URL of this server, without the MCP path
 - `audience` - optional, this server's API identifier. Defaults to `resource_url` plus `mcp_path` and must equal it when set
@@ -178,6 +183,10 @@ Add these scopes to `tool_scopes` too, so the MCP client requests them at login.
 - `tool_scopes` - scopes advertised in the metadata. A tool is gated by `with_required_scopes`, not by being listed here. `required_scopes` are advertised too
 - `client_id` and `client_secret` - client for token exchanges, needed only for `get_token_on_behalf_of`, `get_client_credentials_token` and `get_token_for_connection`
 - `required_scopes` - optional, scopes every request must carry, enforced by FastMCP with a `403`
+- `token_store` - optional, turns on caching of exchanged tokens
+- `scope_matching` - `strict` (default) or `non_strict`, how a cached token is matched to a request
+- `organization_policy` - `allow` (default) or `required`
+- `organization_id` - organization the server is locked to, one id or a list
 
 **Auth0FastMCP properties:**
 - `.provider` - pass it as `FastMCP(auth=auth0.provider)`
@@ -188,6 +197,7 @@ Add these scopes to `tool_scopes` too, so the MCP client requests them at login.
 - `AUTH0_DOMAIN` - Auth0 tenant domain, no `https://`
 - `MCP_RESOURCE_URL` - base URL of this server, without the MCP path
 - `OBO_CLIENT_ID` and `OBO_CLIENT_SECRET` - OBO client credentials
+- `TOKEN_STORE_SECRET` - at least 32 characters, used by the example token store
 
 **Docs in the package:**
 - [README](https://github.com/auth0/auth0-ai-python/blob/main/packages/auth0-ai-fastmcp/README.md)

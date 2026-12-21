@@ -12,18 +12,6 @@ SDK-specific errors only. Tenant setup errors are in the hub.
 
 ---
 
-## Claude Code reports `MCP endpoint not found`
-
-**Error:** `MCP endpoint not found`
-
-**Fix:** The URL given to Claude Code has to end in the server's MCP path, which is `/mcp` unless you set `mcp_path` in the configuration. Pointing Claude Code at `http://localhost:3002` alone fails.
-
-```bash
-claude mcp add --transport http b2b-ecommerce http://localhost:3002/mcp
-```
-
----
-
 ## A request with a missing or bad token gets a `401`
 
 **Error:** The response is a `401` with a `WWW-Authenticate` header.
@@ -50,7 +38,7 @@ claude mcp add --transport http b2b-ecommerce http://localhost:3002/mcp
 
 ## A tool call fails because the token lacks the tool's scope
 
-**Error:** The server raises `InsufficientScopeError`. The MCP client may only see a generic `Error calling tool '<name>': Missing one or more required scopes.`
+**Error:** The server raises `InsufficientScopeError`. With the `auth0_ai_fastmcp` import the client sees the plain `Missing one or more required scopes.`, even with `mask_error_details` on. Only the `auth0_ai_mcp` helpers get the `Error calling tool '<name>': ...` prefix or the masking.
 
 **Fix:** A user needs a matching `tool:*` scope to call each tool, and `with_required_scopes` raises `InsufficientScopeError` if one is missing. When the user's token lacks the tool's scope, the call is turned away before any downstream token is requested. Make sure the token carries the scope for that tool. See "A new scope never shows up in the token" if the scope is missing from the token. The `scope` claim has to be a space-separated string. A list-typed `scope` claim is read as no scopes, so every scope check fails.
 
@@ -60,7 +48,7 @@ claude mcp add --transport http b2b-ecommerce http://localhost:3002/mcp
 
 **Error:** The `get_token_on_behalf_of` call raises when Auth0 grants fewer scopes than the tool asked for.
 
-**Fix:** The call raises so a tool never quietly runs with too little access. Give the OBO client a grant on that service with exactly the scopes its tools ask for. A cached token is checked the same way every time it is reused.
+**Fix:** The call raises `DownscopedTokenError` so a tool never quietly runs with too little access. Give the OBO client a grant on that service with exactly the scopes its tools ask for. A cached token is checked the same way every time it is reused.
 
 ---
 
@@ -68,9 +56,13 @@ claude mcp add --transport http b2b-ecommerce http://localhost:3002/mcp
 
 **Error:** The client gets `Token exchange failed (<error code>)`, for example `Token exchange failed (federated_connection_refresh_token_not_found)`.
 
-**Fix:** A tool, resource or prompt let an `ApiError` or `DownscopedTokenError` escape, so the middleware replaced Auth0's message with the error code. The server log has the full error and traceback. To show the user a better message, catch `ApiError` in the handler, check `exc.code`, and raise your own `ToolError` (`ResourceError` or `PromptError` for a resource or prompt) from it. The middleware leaves that message as it is.
+**Fix:** A tool, resource or prompt let an `ApiError` or `DownscopedTokenError` escape, so the middleware replaced Auth0's message with the error code. The server log has the full error and traceback. To show the user a better message, catch `ApiError` in the handler, check `exc.code`, and raise your own `ToolError` from `fastmcp.exceptions` (`ResourceError` or `PromptError` for a resource or prompt) from it. Do not use the `ToolError` from the `mcp` SDK, because FastMCP masks that one. The middleware leaves that message as it is.
 
 ```python
+from auth0_ai_mcp import ApiError, require_caller_mcp_client
+from fastmcp.exceptions import ToolError
+
+client = require_caller_mcp_client()
 try:
     token = await client.get_token_for_connection(connection="google-oauth2")
 except ApiError as exc:

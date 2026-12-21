@@ -110,7 +110,7 @@ SDK, so check the `@capacitor/browser` rows before it.
 
 Rows are most-specific first: `auth0-server-python` is the framework-agnostic
 server core, so check for a co-installed web framework before falling back to the
-bare-SDK row. `auth0-ai-fastmcp` and `auth0-ai-mcp` build on `auth0-api-python`, so they come first, in that order.
+bare-SDK row. `auth0-ai-fastmcp` builds on `auth0-ai-mcp`, which builds on `auth0-api-python`, so check them in that order.
 
 | Package | Framework |
 |---|---|
