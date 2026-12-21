@@ -301,8 +301,6 @@ present and consistent.
 
 ## Step 3: Detect tooling
 
-Read the project file tree and the request.
-
 | Project has... | Load |
 |---|---|
 | `terraform/` directory OR any `*.tf` files | `tooling-terraform/index.md` |
@@ -381,7 +379,7 @@ Read: references/tooling-{tooling}/index.md
 Read: references/feature-dpop/index.md
 Read: references/tooling-{tooling}/index.md
 If a SPA framework is detected (vue/react/angular/spa-js): Read references/framework-{framework}/index.md
-DPoP is SPA-only (no SSR: Next.js/Nuxt) — feature-dpop/index.md states the exclusion.
+DPoP is SPA-only (no SSR: Next.js/Nuxt).
 ```
 
 ### feature:custom-token-exchange
