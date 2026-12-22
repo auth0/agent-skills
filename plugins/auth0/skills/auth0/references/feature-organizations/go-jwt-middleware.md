@@ -1,6 +1,8 @@
 ---
 name: organizations
 description: Use when enforcing Auth0 Organizations on a Go API built with go-jwt-middleware — reading and requiring org_id on validated access tokens.
+metadata:
+  library_version: 3.4.1
 ---
 
 # go-jwt-middleware — Organizations
@@ -27,5 +29,6 @@ mux.Handle("GET /api/org/members", middleware.CheckJWT(requireOrg(acmeOrgID, htt
 ## Gotchas
 
 - Fail closed: an unset expected org and an absent `org_id` are both `""`, so reject empty on either side.
+- Compare `RegisteredClaims.OrgID`, never `OrgName` alone: names can be renamed and reused; `OrgName` is at most an extra check.
 
-Tenant setup (application organization settings, connections, invitation prerequisites), the invitation link format, and `org_id`/`org_name` token semantics are SDK-independent and covered by the Auth0 agent skill's Organizations reference.
+Tenant setup (application organization settings, connections, invitation prerequisites), the invitation link format, and `org_id`/`org_name` token semantics are SDK-independent and not covered here.
