@@ -23,6 +23,9 @@ Get the exact calls from the per-SDK reference. **`Read:` the file for the detec
 | SDK | What it covers | Read this file |
 |---|---|---|
 | `auth0-ai-mcp` (Python) | Turning the cache on, the store interface, the indexed store | `Read: references/feature-mcp-token-caching/auth0-ai-mcp-python.md` |
+| `auth0-ai-fastmcp` (Python) | Turning the cache on. Then the store interface and the indexed store from the `auth0-ai-mcp` leaf | `Read: references/feature-mcp-token-caching/auth0-ai-fastmcp-python.md`, then `Read: references/feature-mcp-token-caching/auth0-ai-mcp-python.md` |
+| `@auth0/ai-mcp` (Node.js) | Turning the cache on, the key and revocation window, the stores, the indexed store | `Read: references/feature-mcp-token-caching/auth0-ai-mcp-js.md` |
+| `@auth0/ai-fastmcp` (Node.js) | Turning the cache on and the encrypted store. Then the key and revocation window, the stores and `non_strict` from the `@auth0/ai-mcp` leaf | `Read: references/feature-mcp-token-caching/auth0-ai-fastmcp-js.md`, then `Read: references/feature-mcp-token-caching/auth0-ai-mcp-js.md` |
 
 ---
 
@@ -36,7 +39,7 @@ Scope-matching modes (`strict` and `non_strict`) apply to OBO tokens only.
 
 ## Scope-matching modes
 
-The `scope_matching` option decides when a saved token is good enough to hand back.
+The `scope_matching` option (Python) or `scopeMatching` option (Node.js) decides when a saved token is good enough to hand back.
 
 | | `strict` (default) | `non_strict` |
 |---|---|---|
