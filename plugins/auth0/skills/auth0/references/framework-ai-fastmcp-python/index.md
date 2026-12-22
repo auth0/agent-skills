@@ -63,8 +63,8 @@ auth0 = Auth0FastMCP(Auth0FastMCPOptions(
     domain=os.environ["AUTH0_DOMAIN"],
     resource_url=os.environ["MCP_RESOURCE_URL"],
     tool_scopes=["tool:do_thing"],
-    client_id=os.environ["OBO_CLIENT_ID"],
-    client_secret=os.environ["OBO_CLIENT_SECRET"],
+    client_id=os.environ.get("OBO_CLIENT_ID"),
+    client_secret=os.environ.get("OBO_CLIENT_SECRET"),
 ))
 ```
 

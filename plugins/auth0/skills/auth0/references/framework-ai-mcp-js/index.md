@@ -163,16 +163,12 @@ If a call fails, see Common Errors.
 
 **Client with an organization policy:**
 ```ts
-import { createMcpClient } from '@auth0/ai-mcp';
+import { createMcpClient, resolveMcpClientOptions } from '@auth0/ai-mcp';
 
-const client = createMcpClient({
-  domain: 'your-tenant.us.auth0.com',
-  audience: 'https://mcp.example.com/mcp',
-  clientId: process.env.AUTH0_CLIENT_ID,
-  clientSecret: process.env.AUTH0_CLIENT_SECRET,
+const client = createMcpClient(resolveMcpClientOptions({
   organizationPolicy: 'required',
   requestTimeoutMs: 5_000,
-});
+}));
 ```
 
 **Imports:**
