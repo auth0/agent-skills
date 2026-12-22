@@ -1,10 +1,15 @@
-# react-native-auth0 — MFA (API-driven, Flexible Factors Grant)
+---
+name: mfa
+description: Use when adding MFA to a React Native app built with react-native-auth0 — detecting mfa_required, enrolling, challenging, and verifying factors through the mfa client.
+---
 
-**Minimum version:** 5.10.0+. The `mfa` sub-client API landed in v5.10.0; the legacy direct step-up methods `authorizeWithOTP`, `authorizeWithOOB`, `authorizeWithRecoveryCode`, and `sendMultifactorChallenge` (exposed on the hook, NOT on `mfa`) were deprecated in v5.11.0 in favour of the `mfa.*` client. Early Access — enable the MFA grant type in Dashboard → Applications → Advanced Settings → Grant Types (contact your Auth0 rep first).
+# react-native-auth0 — MFA
 
-Framework-specific surface only. The shared mechanic, tenant config, `amr`/error tables, and MFA API endpoints live in the shared MFA reference.
+**Minimum version:** 5.10.0 (the `mfa` sub-client landed in 5.10.0). Early Access: enable the MFA grant type in Dashboard → Applications → Advanced Settings → Grant Types.
 
-**Detect `mfa_required`.** Catch the `AuthError` thrown by `loginWithPasswordRealm()`. There is no dedicated class for the `mfa_required` condition on the native path — inspect the error directly. The condition is signalled by `error.code === 'mfa_required'` (or `error.json.error === 'mfa_required'`), and the `mfa_token` is at `error.json.mfa_token`:
+API-driven MFA (Flexible Factors Grant) through the `mfa` client on `useAuth0()`.
+
+## Flow
 
 ```typescript
 import { useAuth0 } from 'react-native-auth0';
@@ -12,77 +17,38 @@ import { useAuth0 } from 'react-native-auth0';
 const { loginWithPasswordRealm, mfa } = useAuth0();
 
 try {
-  await loginWithPasswordRealm({
-    username: email,
-    password,
+  await loginWithPasswordRealm({ username: email, password,
     realm: 'Username-Password-Authentication',
-    audience: 'https://api.example.com',
-    scope: 'openid profile email',
-  });
-  // loginWithPasswordRealm persists credentials automatically before it resolves.
+    audience: 'https://api.example.com', scope: 'openid profile email' });
 } catch (error: any) {
   if (error?.code === 'mfa_required' || error?.json?.error === 'mfa_required') {
     const mfaToken: string = error.json.mfa_token;
-    // proceed to challenge or enroll
+    const auths = await mfa.getAuthenticators({ mfaToken });
+    const active = auths.find(a => a.active);
+    if (!active) {
+      const enrollment = await mfa.enroll({ mfaToken, factorType: 'otp' }); // barcodeUri, secret
+      const credentials = await mfa.verify({ mfaToken, otp: userEnteredCode });
+    } else if (active.authenticatorType === 'otp') {
+      const credentials = await mfa.verify({ mfaToken, otp: userEnteredCode }); // OTP: no challenge
+    } else {
+      const challenge = await mfa.challenge({ mfaToken, authenticatorId: active.id });
+      const credentials = await mfa.verify({ mfaToken, oobCode: challenge.oobCode!, bindingCode: userEnteredCode });
+    }
   }
 }
 ```
 
-**MFA client:** `const { mfa } = useAuth0()` (or `auth0.mfa` on the class). All MFA operations go through this sub-client.
+- `mfa.getAuthenticators({ mfaToken, factorsAllowed? })` → entries with `id`, `authenticatorType`, `active`, `oobChannel?`.
+- `mfa.challenge({ mfaToken, authenticatorId })` → `{ challengeType, oobCode?, bindingMethod? }`.
+- `mfa.enroll({ mfaToken, factorType: 'otp' | 'sms' | 'voice' | 'email' | 'push', ... })`: `'sms'`/`'voice'` require `phoneNumber` (E.164), `'email'` requires `email`, `'otp'`/`'push'` take neither → TOTP `{ barcodeUri, secret, recoveryCodes? }`; OOB `{ oobCode }`. On iOS/Android `'voice'` enrolls an SMS factor (only web enrolls a distinct voice factor); use `'sms'` when SMS is intended.
+- `mfa.verify` → `Credentials`: `{ mfaToken, otp }`, `{ mfaToken, oobCode, bindingCode? }`, or `{ mfaToken, recoveryCode }`.
 
-- **List authenticators:** `mfa.getAuthenticators({ mfaToken, factorsAllowed? })` → `MfaAuthenticator[]`. Each entry: `{ id, authenticatorType, active: boolean, oobChannel? }`. If `active === true`, the factor is enrolled and ready to challenge; if none are active, proceed to enroll.
-- **Challenge an enrolled authenticator:** `mfa.challenge({ mfaToken, authenticatorId })` → `{ challengeType, oobCode?, bindingMethod? }`. Always challenge before verifying an enrolled out-of-band factor — the challenge is what delivers the code.
-- **Enroll a new authenticator:** `mfa.enroll({ mfaToken, factorType: 'otp' | 'sms' | 'email' | 'push', phoneNumber?, email? })` → enrollment challenge. TOTP: `{ barcodeUri, secret, recoveryCodes? }`; OOB: `{ oobCode }`.
-- **Verify → `Credentials`:**
-  - OTP: `mfa.verify({ mfaToken, otp })`
-  - OOB: `mfa.verify({ mfaToken, oobCode, bindingCode? })`
-  - Recovery code: `mfa.verify({ mfaToken, recoveryCode })`
+## Gotchas
 
-Enrolled factor — always `challenge` before `verify`. For OOB (SMS/email/push) the challenge delivers the code to the user, so skipping it leaves nothing to submit:
+- **Never use the deprecated hook methods** `authorizeWithOTP`, `authorizeWithOOB`, `authorizeWithRecoveryCode`, `sendMultifactorChallenge` (deprecated in 5.11 and removed in 6.0.0; use `mfa.*`), and never call the raw `/mfa/*` endpoints (for example `/mfa/associate`) with fetch.
+- Challenge an enrolled out-of-band factor (SMS, voice, email, push) before `verify`; the challenge delivers the code. Verify an enrolled `otp` factor directly with `mfa.verify({ mfaToken, otp })`: on iOS/Android `mfa.challenge` only requests out-of-band challenges. A just-enrolled factor needs no separate challenge.
+- `mfa.verify` via the hook persists the returned credentials. To persist explicitly, use the hook's `saveCredentials()`, never AsyncStorage or other local storage.
+- `oobCode` is ephemeral: hold it in component state only for the exchange.
+- `amr` and `acr` are not on the hook's user object (`user.amr` is `undefined`); they are only in `idTokenProtocolClaims`.
 
-```typescript
-const { mfa } = useAuth0();
-
-// 1. List enrolled authenticators
-const authenticators = await mfa.getAuthenticators({ mfaToken });
-
-const activeAuthenticator = authenticators.find(a => a.active);
-
-if (!activeAuthenticator) {
-  // No active factor — enroll first (TOTP example)
-  const enrollment = await mfa.enroll({ mfaToken, factorType: 'otp' });
-  // enrollment.barcodeUri is the QR code URI to render
-  // enrollment.secret is the manual entry key
-  // After user scans and enters their first OTP:
-  const credentials = await mfa.verify({ mfaToken, otp: userEnteredCode });
-} else {
-  // 2. Challenge the enrolled factor
-  const challenge = await mfa.challenge({
-    mfaToken,
-    authenticatorId: activeAuthenticator.id,
-  });
-
-  // 3. Verify with the code from the challenge
-  let credentials;
-  if (challenge.challengeType === 'otp') {
-    credentials = await mfa.verify({ mfaToken, otp: userEnteredCode });
-  } else {
-    // OOB (SMS / email / push)
-    credentials = await mfa.verify({
-      mfaToken,
-      oobCode: challenge.oobCode!,
-      bindingCode: userEnteredCode,
-    });
-  }
-
-  // mfa.verify() via the hook persists the returned Credentials automatically before it resolves —
-  // no manual save needed. To persist explicitly (e.g. when driving the raw client), use the hook's
-  // top-level saveCredentials(credentials); there is no credentialsManager on the hook.
-}
-```
-
-**Security:** `oobCode` is ephemeral — keep it in component state only for the duration of the challenge/verify exchange, never persisted. The hook persists the final `Credentials` for you when you use `mfa.verify()` (or `loginWithPasswordRealm()`); if you persist explicitly, use the hook's top-level `saveCredentials()`, never local storage or AsyncStorage.
-
-**Do NOT use** the deprecated direct step-up methods on the hook (`authorizeWithOTP`, `authorizeWithOOB`, `authorizeWithRecoveryCode`, `sendMultifactorChallenge`) — deprecated in v5.11.0 in favour of the `mfa.*` client.
-
-**Note on `amr`/`acr`:** these claims are not exposed on the `Auth0User` object returned by the hook. They are available only in `idTokenProtocolClaims` if you need them. Do not check `user.amr` — it will be `undefined`.
+Tenant MFA setup, the step-up protocol values (`acr_values`, `max_age=0`), `amr` claim values, and MFA error codes are SDK-independent and covered by the Auth0 agent skill's MFA reference.

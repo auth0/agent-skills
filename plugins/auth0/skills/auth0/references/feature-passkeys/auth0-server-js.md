@@ -1,51 +1,35 @@
+---
+name: passkeys
+description: Use when adding passkey sign-up/sign-in to a server-rendered JavaScript app built with @auth0/auth0-server-js — Universal Login passkeys, or startSignup / startLogin / complete for passkeys in the app's own UI.
+---
+
 # @auth0/auth0-server-js — Passkeys
 
-**Minimum version:** `1.7.0` (where the `passkey` API on `ServerClient` shipped). For a working confidential-client flow use **`>=1.12.1`** — that release bumped the `@auth0/auth0-auth-js` peer dep to `^1.12.1`, which carries the fix that actually sends client credentials on `register`/`challenge`.
+**Minimum version:** 1.17.0 (`passkey.startSignup` / `startLogin` / `complete`; the lower-level `register` / `challenge` / `getToken` exist since 1.7.0).
 
-Framework-specific surface only. The shared 3-step mechanic, the tenant configuration (custom domain + passkey grant + connection auth method), the feature-level protocol symbols, and the MFA-interplay error semantics live in `feature-passkeys/index.md` — do not restate them here.
-
-`auth0-server-js` is **low-level**: the server issues the challenge and runs the token exchange; the WebAuthn ceremony (`navigator.credentials.*`) runs in the browser and the credential is posted back to your server. On success `passkey.getToken()` persists the session to the configured `StateStore`.
-
-## Signup / Login
+With Universal Login passkeys enabled on the connection, the existing login redirect needs no change. For passkey sign-up/sign-in inside the app's own UI, use `serverClient.passkey`: the server starts the flow, the browser runs the WebAuthn ceremony, and the server completes it and persists the session.
 
 ```ts
-import { ServerClient } from "@auth0/auth0-server-js";
+// POST /passkey/signup/start   (login: serverClient.passkey.startLogin({ realm: 'Username-Password-Authentication' }, storeOptions))
+const { authnParamsPublicKey, verificationRequired } = await serverClient.passkey.startSignup(
+  { email, realm: 'Username-Password-Authentication' },
+  storeOptions,   // the same store options your login routes pass; the start call writes the passkey transaction cookie
+);
+res.json({ authnParamsPublicKey, verificationRequired });
 
-const serverClient = new ServerClient({
-  domain: "{yourCustomDomain}",   // custom domain, not *.auth0.com
-  clientId: "{yourClientId}",
-  clientSecret: "{yourClientSecret}",  // confidential client required
-  stateStore, transactionStore,        // your stores
-});
+// browser: base64url-decode challenge / user.id / credential ids → navigator.credentials.create() (login: .get())
+//          → POST the base64url-serialized credential
 
-// Signup registration challenge — options REQUIRED (≥1 of email/username/phoneNumber)
-// → PasskeyRegisterResponse { authSession, authnParamsPublicKey: PasskeyCreationOptions }
-const { authSession, authnParamsPublicKey } = await serverClient.passkey.register({ email: "user@example.com" });
-
-// Login challenge (options optional)
-// → PasskeyChallengeResponse { authSession, authnParamsPublicKey: PasskeyRequestOptions }
-const login = await serverClient.passkey.challenge(/* options? */);
-
-// --- browser runs navigator.credentials.create() / .get() with authnParamsPublicKey ---
-
-// Token exchange on the passkey grant; persists tokens to the StateStore
-await serverClient.passkey.getToken({ authSession, credential /*, realm?, scope?, audience?, organization? */ });
+// POST /passkey/complete   (one route finishes both signup and login)
+await serverClient.passkey.complete({ credential: req.body.credential }, storeOptions); // session persisted like an interactive login
 ```
 
-- `passkey.register(options)` → `PasskeyRegisterResponse { authSession, authnParamsPublicKey: PasskeyCreationOptions }`. Options are **required** — at least one of `email` / `username` / `phoneNumber`.
-- `passkey.challenge(options?)` → `PasskeyChallengeResponse { authSession, authnParamsPublicKey: PasskeyRequestOptions }`.
-- `passkey.getToken({ authSession, credential, realm?, scope?, audience?, organization? })` → exchanges the credential, persists tokens to the `StateStore`, and resolves to `PasskeyGetTokenResult { authorizationDetails? }` (RAR only, not the token set).
+## Gotchas
 
-`PasskeyCreationOptions` / `PasskeyRequestOptions` are the SDK's own WebAuthn-shaped interfaces (e.g. `challenge` is a base64url `string`), re-exported from `auth0-auth-js` — not the DOM `PublicKeyCredential*Options` lib types.
+- Finish a `startSignup` / `startLogin` flow with `complete()` only. `register` / `challenge` / `getToken` are the lower-level set and don't mix with it.
+- `challenge` and `user.id` (and credential ids) in `authnParamsPublicKey` are base64url strings. Decode them to `ArrayBuffer`s before `navigator.credentials.*`, or use `PublicKeyCredential.parseCreationOptionsFromJSON()` / `parseRequestOptionsFromJSON()`.
+- On a confidential client, the start calls (and `register` / `challenge`) accept only `clientSecret`, not `clientAssertionSigningKey` or mTLS. `complete()` works with any of them.
+- Set `scope` / `audience` in server code, never from the request.
+- Identifier verification at sign-up is Early Access. If `verificationRequired` is returned, pass a code for each listed identifier as `verification: { email: code }` to `complete()`. On `PasskeyGetTokenError` with `isRetryable` (a wrong code), collect new codes only for the identifiers in `error.verificationRequired` and call `complete()` again with the same credential. Don't call `startSignup` again: it starts a new flow and sends new codes.
 
-## Error handling
-
-`passkey.getToken()` throws `PasskeyGetTokenError`; when `error.cause.error === 'mfa_required'` narrow with `isMfaRequiredError(error)`, read `cause.mfa_token` / `cause.mfa_requirements` (no session is persisted), and continue via `serverClient.mfa` (see the hub's MFA-interplay section, then `feature-mfa`).
-
-## SDK-specific gotchas
-
-- **Configure the `ServerClient` with `clientSecret`.** `register` / `challenge` accept **only** a client secret — they reject private-key-JWT (`clientAssertionSigningKey`) and mTLS, so a confidential client must set `clientSecret`. (A *public* client can call `register` / `challenge` with `clientId` alone; the public-client rejection is only at the `getToken` step, whose exchange also accepts private-key-JWT or mTLS.)
-- `authnParamsPublicKey` is the SDK's WebAuthn options object — hand it to the browser as-is; do not reshape it. (base64url reshaping applies only to the credential *response*, not to `authnParamsPublicKey`.)
-- Persist `authSession` across the challenge→exchange round trip (it ties the credential to the challenge).
-- `serverClient.mfa` is available with a static `domain`; in resolver (multi-tenant) mode the `mfa` getter throws `InvalidConfigurationError` — the passkey methods themselves work in both modes.
-- The `domain` must be the verified custom domain.
+Tenant passkey setup (custom domain, passkey grant, connection settings, device settings), the shared protocol and the My Account enrollment prerequisites are SDK-independent and covered by the Auth0 agent skill's passkeys reference.

@@ -239,7 +239,7 @@ All of this lives in the one `auth0` skill — just describe what you need (e.g.
 
 Run `auth0 docs search "ionic vue"` for the latest Auth0 docs on this topic.
 
-- [Auth0 Ionic Vue Quickstart](https://auth0.com/docs/quickstart/native/ionic-vue/interactive)
+- [Auth0 Ionic Vue Quickstart](https://auth0.com/docs/quickstart/native/ionic-vue)
 - [Auth0 Vue SDK GitHub](https://github.com/auth0/auth0-vue)
 - [Auth0 Vue SDK API Reference](https://auth0.github.io/auth0-vue/)
 - [Ionic Vue Capacitor Sample App](https://github.com/auth0-samples/auth0-ionic-samples/tree/main/vue)

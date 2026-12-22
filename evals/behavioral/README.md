@@ -30,12 +30,14 @@ behavioral/
 └── cases/
     ├── flask.json        # { slug, origin_skill, evals[], graders[] }
     ├── express-jwt.json
-    └── ...               # 19 cases; 13 have machine graders, 6 (branding,
+    └── ...               # 20 cases; 14 have machine graders, 6 (branding,
                           # custom-domains, cli, acul, audit, healthcheck) are
                           # expectations-only → manual transcript review
 ```
 
 ## Running
+
+Requires Node.js 22 or later (execa 10 does not support older versions).
 
 ```bash
 cd evals/behavioral
@@ -89,6 +91,12 @@ Notes on the negative graders:
 - **Generated lockfiles** (`package-lock.json`, `Podfile.lock`, `*.lock`, …) are
   excluded from the source scan entirely — they pin the full transitive graph,
   so substrings there don't reflect the authored code.
+- **Template files are invisible.** `SOURCE_EXTENSIONS` in `graders.mjs` covers
+  `.html` but not view-engine templates (`.ejs`, `.hbs`, `.pug`, `.liquid`, …),
+  so a grader can't assert anything about a rendered template's contents. Target
+  the server source instead — e.g. the `fastify` case checks the *argument* passed
+  to `reply.view()` in `server.js` rather than looking for `views/profile.ejs`
+  on disk. Add the extension to the set if you need template assertions.
 - `not_contains*` / `not_matches` graders are auto-invalidated if no positive
   grader passed, so an empty workspace can't score by writing nothing.
 
@@ -126,8 +134,8 @@ Two things to fix first if you do port them:
   Either have the eval prompt write the report into the cwd (grading the `.html`
   copy works today) or teach the engine about the artifact directory and `.md`.
 - Two of the original audit graders fail a *spec-correct* run. `not_contains:
-  "fit score"` false-positives on the legitimate `a4aa_fit_score` and "Capability
-  Fit Score" the report is supposed to contain — use `not_matches` on
+  "fit score"` is too broad for a report that legitimately contains scores such as
+  `a4aa_readiness_score` and "Capability Coverage Score" — use `not_matches` on
   `sales fit score|firmographic` instead. And `matches: "<tenant_domain>|..."` is
   backwards: it asserts placeholder tokens are still present, while the audit
   reference's own final lint requires zero placeholders remain, so it only passes

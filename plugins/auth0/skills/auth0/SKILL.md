@@ -1,10 +1,10 @@
 ---
 name: auth0
-description: Use when adding, fixing, or improving how an app authenticates users or protects an API, or when using or configuring any Auth0 feature — signing users in and out, sessions and tokens, guarding routes and endpoints, MFA, passwordless passkey login (WebAuthn), SSO, Organizations, RBAC, custom domains, Universal Portals for hosted account and organization self-service, or Universal Login branding. Also use to audit a tenant's health, security, and plan fit (CheckMate), to debug why an auth flow fails, to migrate from another auth provider, or to set up the Vercel native integration. Covers any web, mobile, or backend framework and every Auth0 SDK, tool, and API. Use even if the user never mentions Auth0.
+description: Use when adding, fixing, or improving how an app authenticates users or protects an API, or when using or configuring any Auth0 feature — signing users in and out, sessions and tokens, guarding routes and endpoints, MFA, passwordless passkey login (WebAuthn), letting a user's personal AI agent use an app (Personal Agent Protocol, Poppy), SSO, Organizations, RBAC, custom domains, Universal Portals for hosted account and organization self-service, or Universal Login branding. Also use to audit a tenant's health, security, and plan fit (CheckMate), to debug why an auth flow fails, to migrate from another auth provider, or to set up the Vercel native integration. Covers any web, mobile, or backend framework and every Auth0 SDK, tool, and API. Use even if the user never mentions Auth0.
 license: Apache-2.0
 metadata:
   author: Auth0 <support@auth0.com>
-  version: '2.8.0'
+  version: '2.10.0'
   openclaw:
     emoji: "\U0001F510"
     homepage: https://github.com/auth0/agent-skills
@@ -25,6 +25,10 @@ metadata:
 # Auth0
 
 Detect intent → detect framework → detect tooling → load 2–3 reference files.
+
+Never put a secret value in the terminal: no `cat .env*`, `env | grep`, or a secret typed into a command (including a `grep` or `node -e` check that compares a secret's value). Refer to env var names instead, and check a `.env` file by key names only.
+
+Never hard-code a literal fallback for the Auth0 domain, client ID, audience, or secrets (for example `process.env.AUTH0_DOMAIN || 'dev-…'`); read them from configuration and fail if missing.
 
 ---
 
@@ -47,6 +51,7 @@ lookup key: in **Step 4** it appears verbatim as a section heading
 | Build fully custom login/signup screens with your own code or framework, beyond what theme settings allow. *Auth0: Advanced Customization for Universal Login (ACUL).* | **feature:acul** |
 | Change how the login page looks — logo, colors, fonts, background, overall theme. *Auth0: branding, Universal Login customization.* | **feature:branding** |
 | Bind tokens to the client so a stolen or leaked token can't be reused/replayed from another machine. *Auth0: DPoP (Demonstrating Proof-of-Possession), sender-constrained tokens.* | **feature:dpop** |
+| Let a user's personal AI agent discover an app, call its APIs, or join a browser session with the user's consent. *Personal Agent Protocol (PAP), Poppy.* | **feature:personal-agent-protocol** |
 | Trade an external or partner token (legacy system, partner, or another IdP) for Auth0 tokens with no interactive login. Not for an MCP tool calling an API with the caller's own Auth0 token (see On-Behalf-Of below). *Auth0: Custom Token Exchange (CTE), RFC 8693, subject_token.* | **feature:custom-token-exchange** |
 | Call a third-party API (Google, GitHub, Slack) as the signed-in user. *Auth0: Token Vault, Connected Accounts.* | **feature:token-vault** |
 | Let a tool in an MCP server call another API as the signed-in user, with its own narrower token for that API. *Auth0: On-Behalf-Of (OBO) token exchange for MCP servers.* | **feature:mcp-on-behalf-of** |
@@ -299,9 +304,9 @@ Read the project file tree and the request — a project-context decision, not a
 | Project has... | Load |
 |---|---|
 | `terraform/` directory OR any `*.tf` files | `tooling-terraform/index.md` |
-| Auth0 MCP server active in this agent session | `tooling-mcp/index.md` |
+| Auth0 MCP server active in this agent session (`auth0_*` tools present), the user did not ask for the CLI, and the task is not MFA, Universal Login branding, Organizations, custom domains, or ACUL (the MCP server does not cover those) | `tooling-mcp/index.md` |
 | A request for the Auth0 Vercel Marketplace/native integration, or to connect Auth0 to a Vercel project | `tooling-vercel/index.md` |
-| Anything else (default) | `tooling-cli/index.md` |
+| User explicitly asked for the CLI, or anything else (default) | `tooling-cli/index.md` |
 
 ---
 
@@ -321,6 +326,7 @@ Use references/tooling-{tooling}/index.md for all Auth0 tenant configuration ste
 ### feature:mfa
 ```
 Read: references/feature-mfa/index.md
+Then Read the detected SDK's MFA leaf from the hub's "Example code snippets" table — it has the exact API and gotchas; don't implement from the hub or framework-{framework}/index.md alone.
 Read: references/tooling-{tooling}/index.md
 ```
 
@@ -382,6 +388,13 @@ DPoP is SPA-only (no SSR: Next.js/Nuxt) — feature-dpop/index.md states the exc
 ### feature:custom-token-exchange
 ```
 Read: references/feature-custom-token-exchange/index.md
+Read: references/tooling-{tooling}/index.md
+If framework detected: Read references/framework-{framework}/index.md
+```
+
+### feature:personal-agent-protocol
+```
+Read: references/feature-personal-agent-protocol/index.md
 Read: references/tooling-{tooling}/index.md
 If framework detected: Read references/framework-{framework}/index.md
 ```
@@ -452,7 +465,7 @@ Read: references/feature-audit/index.md
 Read: references/feature-audit-pricing/index.md
 Read: references/feature-audit-remediation/index.md
 Read: references/tooling-{tooling}/index.md
-If a scan can run, do the audit workflow first, then score and recommend a plan. If not, score capability fit and recommend anyway. Never quote Enterprise pricing.
+If a scan can run, do the audit workflow first, then score and recommend a plan. If not, score capability coverage and recommend anyway. Never quote Enterprise pricing.
 ```
 
 ### upgrade-sdk

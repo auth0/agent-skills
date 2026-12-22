@@ -52,7 +52,7 @@ When a prerequisite depends on something the user must do outside the CLI (e.g. 
 
 For each item, when in **Guided** mode:
 1. **Build the CLI command(s).** Multiple commands are fine — e.g. updating callbacks + origins + grant types on an app may need 1-3 calls.
-2. **Show the diff.** Print the current value (fetch with `auth0 api get ...`) and the proposed change side-by-side. Never show only the proposed payload.
+2. **Show the diff.** Print the current value (for applications use `auth0 apps show <id> --json`, which leaves `client_secret` out; if you must use `auth0 api get clients/<id>`, filter it through `jq` to the fields you show, so a secret is never printed) and the proposed change side-by-side. Never show only the proposed payload.
 3. **Print the exact command(s)** about to run, including JSON payloads.
 4. **Ask via `AskUserQuestion`**: Implement now / Queue / Skip. Only proceed on Implement now.
 5. **Execute via Bash**, capture stdout/stderr.
@@ -90,11 +90,19 @@ Options:
 - **Not yet — queue for after upgrade** → write all After Upgrading items to `state/queue.json` with `status: "pending_upgrade"`, print the upgrade link `https://manage.auth0.com/dashboard/<region>/<tenant>/billing`, end
 - **Skip remaining** → write items with `status: "skipped"` (with optional rationale), end
 
-**When the recommended plan is "Enterprise — contact sales," don't ask this question** — there is no self-service upgrade to confirm. Write the plan-gated items with `status: "pending_enterprise"`, point the user at Auth0 sales instead of the billing link, and end. On a later run, treat `pending_enterprise` exactly like `pending_upgrade`: re-check whether the plan now covers each item, run the ones it does through Loop B, and leave the rest queued. Never present a `pending_enterprise` item as something the user can unlock themselves.
+**When the recommended plan is "Enterprise plan (custom pricing)," don't ask this question** — there is no self-service upgrade to confirm. Write the plan-gated items with `status: "pending_enterprise"`, point the user at https://auth0.com/pricing instead of the billing link, and end. On a later run, treat `pending_enterprise` exactly like `pending_upgrade`: re-check whether the plan now covers each item, run the ones it does through Loop B, and leave the rest queued. Never present a `pending_enterprise` item as something the user can unlock themselves.
 
 ### Loop B — After Upgrading
 
 Always uses the Guided per-item flow regardless of mode (plan-gated changes are too consequential to batch). If any command fails with a plan-feature error, surface it and ask whether to queue.
+
+## Write gates, by mode
+
+Remediation changes the customer's tenant, so every write sits behind a user confirmation that shows the exact command and the target:
+- **Guided**: one confirmation per item (step 4 above), after the current value, the proposed change and the exact command have been shown.
+- **Express**: one confirmation for the batch, after the consolidated preview lists every command. Only the commands in that preview run. Risky items are excluded from the batch and get the Guided flow.
+- **Loop B and audit-only**: Loop B is always Guided. Audit mode applies nothing.
+- Phase 2 of the audit (creating the CheckMate app and its read-only grant) has its own confirmation, described in the audit reference.
 
 ## Never-without-confirmation list (applies to all modes)
 

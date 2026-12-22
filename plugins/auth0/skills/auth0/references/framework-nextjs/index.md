@@ -253,7 +253,7 @@ Visit `http://localhost:3000` and test the login flow.
 
 Run `auth0 docs search "nextjs"` for the latest Auth0 docs on this topic.
 
-- [Auth0 Next.js SDK Documentation](https://auth0.com/docs/libraries/nextjs)
+- [Auth0 Next.js SDK Documentation](https://auth0.github.io/nextjs-auth0/)
 - [Auth0 Next.js Quickstart](https://auth0.com/docs/quickstart/webapp/nextjs)
 - [SDK GitHub Repository](https://github.com/auth0/nextjs-auth0)
 
@@ -402,7 +402,6 @@ export const auth0 = new Auth0Client({
 
 ## References
 
-- [Auth0 Next.js SDK Documentation](https://auth0.com/docs/libraries/nextjs-auth0)
 - [Auth0 Next.js SDK GitHub](https://github.com/auth0/nextjs-auth0)
 - [Auth0 Next.js Quickstart](https://auth0.com/docs/quickstart/webapp/nextjs)
 - [Next.js Middleware Documentation](https://nextjs.org/docs/app/building-your-application/routing/middleware)
@@ -715,10 +714,11 @@ if ! command -v auth0 &> /dev/null; then
     brew install auth0
   else
     # Download and review the install script before executing
-    curl -sSfL https://raw.githubusercontent.com/auth0/auth0-cli/main/install.sh -o /tmp/auth0-install.sh
-    echo "⚠️  Review the install script at /tmp/auth0-install.sh before running"
-    sh /tmp/auth0-install.sh -b /usr/local/bin
-    rm /tmp/auth0-install.sh
+    AUTH0_INSTALL_SCRIPT="$(mktemp)"
+    curl -sSfL https://raw.githubusercontent.com/auth0/auth0-cli/main/install.sh -o "$AUTH0_INSTALL_SCRIPT"
+    echo "⚠️  Review the install script at $AUTH0_INSTALL_SCRIPT before running"
+    sh "$AUTH0_INSTALL_SCRIPT" -b /usr/local/bin
+    rm "$AUTH0_INSTALL_SCRIPT"
   fi
 fi
 

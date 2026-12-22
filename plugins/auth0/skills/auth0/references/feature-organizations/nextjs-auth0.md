@@ -1,76 +1,24 @@
-# @auth0/nextjs-auth0 v4 — Organizations
+---
+name: organizations
+description: Use when adding Auth0 Organizations to a Next.js app built with @auth0/nextjs-auth0 — org login, accepting invitation links, and reading org_id.
+---
 
-**Minimum version:** 4.0.0. This SDK is **v4** — middleware + `Auth0Client` from
-`@auth0/nextjs-auth0/server`, routes under `/auth/*`. The v3 patterns (`handleAuth`,
-`withPageAuthRequired`, `/api/auth/*`, `AUTH0_ISSUER_BASE_URL`) are gone.
+# @auth0/nextjs-auth0 — Organizations
 
-Framework-specific surface only. The protocol shape, invitation flow, `org_id`-reading
-guidance, tenant config, and common mistakes live in the shared Organizations reference.
+**Minimum version:** 4.0.0.
 
-Two things are different here from the SPA SDKs:
+Read `node_modules/@auth0/nextjs-auth0/skills/organizations/SKILL.md` from the installed package first (shipped from 4.31.1). If it is absent (older installed version), read the same path at the matching GitHub release tag of auth0/nextjs-auth0.
 
-- The v4 key is **`authorizationParameters`** (full word), not the v3 `authorizationParams`.
-- There is **no `organization` env var** — `AUTH0_ORGANIZATION` does not exist. Set it on the
-  client or as a login-URL query param.
+## If the package guidance is unavailable
 
-## Org-scoped login
+- Default org: `new Auth0Client({ authorizationParameters: { organization: 'org_abc123' } })` (from `@auth0/nextjs-auth0/server`). Per login: `/auth/login?organization=…&invitation=…`; these query params are forwarded to `/authorize` and override the client default.
+- Invitations: the Application Login URI route redirects to `/auth/login?invitation=…&organization=…`, forwarding the link's own `organization`.
+- `session.user.org_id` is available by default (`const session = await auth0.getSession()`). `org_name` is dropped from the session unless a `beforeSessionSaved` hook keeps it.
+- The SDK reads no organization env var. If you want one, define your own and pass it into `authorizationParameters`.
 
-Client-wide default on the `Auth0Client` constructor:
+## Gotchas
 
-```ts
-// lib/auth0.ts
-import { Auth0Client } from '@auth0/nextjs-auth0/server';
+- The SDK does not check the returned `org_id` against the requested org. If the app serves only known orgs, check `session.user.org_id` yourself.
+- In `beforeSessionSaved`, `session.user` already holds every ID-token claim, including `org_name`; keep it from there (`beforeSessionSaved: async (session) => session` keeps all claims). Never decode `idToken`.
 
-export const auth0 = new Auth0Client({
-  authorizationParameters: { organization: 'org_barkbook_acme' },
-});
-```
-
-…or per login as a query param the middleware forwards to `/authorize`:
-
-```tsx
-<a href="/auth/login?organization=org_barkbook_acme">Log in</a>
-```
-
-## Accepting an invitation
-
-Point the user at `/auth/login` with the `invitation` and `organization` query params. The v4
-middleware (`middleware.ts` or `proxy.ts` — both are valid in Next.js 16) **forwards these to
-`/authorize` automatically**; no manual extraction is needed:
-
-```tsx
-// invite link: /auth/login?invitation={ticket}&organization={org_id}
-<a href={`/auth/login?invitation=${invitation}&organization=${organization}`}>Accept invite</a>
-```
-
-"Forwarded automatically" does not mean "nothing to build": you must still create the
-invitation-acceptance entry point (a link or landing route) that carries the incoming
-`invitation` and `organization` params into `/auth/login`. Do not reject a valid invitation
-because its `organization` differs from your default — forward the invite's own org.
-
-## Reading the organization back
-
-`org_id` is on `session.user` automatically in v4 — **no JWT decode**. Read it server-side:
-
-```ts
-import { auth0 } from '@/lib/auth0';
-
-const session = await auth0.getSession(); // Server Component, Server Action, or Route Handler
-const orgId = session?.user.org_id;
-const orgName = session?.user.org_name; // human-readable name, when the tenant sets one
-```
-
-To show a human-readable organization name, read `org_name` from the session (present when the
-tenant assigns names) rather than hardcoding a display string mapped from the `org_id`. Use
-`org_id` for any membership/authorization check.
-
-## Security
-
-This is a confidential server-side client. Do **not** expose Auth0 tokens or `org_id` to the
-browser — do not return them from Server Components as props to Client Components, do not embed
-them in client state, and do not send them in a JSON response. Keep the client ID/secret/domain
-in env vars, never in source.
-
-Do **not** use the SPA APIs here (`loginWithRedirect`, `getIdTokenClaims`, `useOrganization`) —
-this is a server SDK. All names above are accurate for nextjs-auth0 v4 — do not grep
-`node_modules` or read `.d.ts` files to re-verify them.
+Tenant setup (application organization settings, connections, invitation prerequisites), the invitation link format, and `org_id`/`org_name` token semantics are SDK-independent and covered by the Auth0 agent skill's Organizations reference.

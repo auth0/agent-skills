@@ -1,7 +1,8 @@
 # OpenAI / Codex plugin
 
-This repository packages the unified `auth0` skill as a skills-only OpenAI
-plugin. ChatGPT and Codex use the same universal plugin format and directory.
+This repository packages the unified `auth0` skill as an OpenAI plugin that also
+bundles the hosted Auth0 MCP Server (`plugins/auth0/mcp.json`). ChatGPT and Codex
+use the same universal plugin format and directory.
 
 ## Package layout
 
@@ -9,6 +10,7 @@ plugin. ChatGPT and Codex use the same universal plugin format and directory.
 plugins/auth0/
 ├── .codex-plugin/
 │   └── plugin.json
+├── mcp.json
 └── skills/
     └── auth0/
         ├── SKILL.md
@@ -49,7 +51,8 @@ A manifest and repository marketplace do not publish the plugin. To list Auth0 i
 the universal ChatGPT and Codex directory:
 
 1. Open the [OpenAI plugin submission portal](https://platform.openai.com/plugins).
-2. Create a **Skills only** submission.
+2. Create the submission. The package now bundles an MCP server, so it is no
+   longer a **Skills only** package; pick the submission type that matches.
 3. Upload the tested `plugins/auth0` bundle.
 4. Provide Auth0 listing, legal, support, and brand metadata.
 5. Add starter prompts and five positive plus three negative test cases.

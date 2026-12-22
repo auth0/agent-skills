@@ -59,6 +59,8 @@ regression and a flipped coin.
 
 ## Running
 
+Requires Node.js 22 or later (execa 10 does not support older versions).
+
 ```bash
 cd evals/activation
 npm install                              # once, for execa

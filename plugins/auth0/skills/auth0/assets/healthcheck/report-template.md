@@ -1,7 +1,7 @@
 <!--
   Locked markdown report template for the plan-aware health check (feature-healthcheck reference).
   Phase 5 (report generation) substitutes every placeholder token with the same data feeding report-template.html.
-  Two sections: Part A Security & Config Hygiene (universal) + Part B Capability Fit (tier-aware).
+  Two sections: Part A Security & Config Hygiene (universal) + Part B Capability Coverage (tier-aware).
   Omit any conditional block the data does not support. No placeholder token may survive to output.
 -->
 
@@ -14,7 +14,7 @@
 |  |  |
 |---|---|
 | **Security & Config Hygiene** | **{{hygiene_score}}** — {{hygiene_band}} (confidence {{hygiene_confidence}}) |
-| **Capability Fit** | **{{fit_score}}** — {{fit_band}} (confidence {{fit_confidence}}) |
+| **Capability Coverage** | **{{coverage_score}}** — {{coverage_band}} (confidence {{coverage_confidence}}) |
 
 | Field | Value |
 |---|---|
@@ -56,9 +56,9 @@
 
 ---
 
-## Part B — Capability Fit
+## Part B — Capability Coverage
 
-*For your use case ({{detected_use_case}}) on {{current_plan}}. Score: {{fit_score}} — {{fit_band}}.*
+*For your use case ({{detected_use_case}}) on {{current_plan}}. Score: {{coverage_score}} — {{coverage_band}}.*
 
 ### Feature-Gap Matrix
 
@@ -79,9 +79,8 @@
   SELF-SERVICE: a bold "Recommended Plan: <plan> — <exact cost>" line (append the A4AA add-on
   suffix only when gated), a personalized rationale paragraph, then an "After Upgrading" list.
 
-  ENTERPRISE (no price): a bold "Enterprise — contact sales" line, the enterprise rationale plus
-  a "Triggered by: <triggers>" note, the Talk-to-Sales brief, and the contact link
-  https://auth0.com/contact-us (plus the custom AE link if one is set).
+  ENTERPRISE (no price): a bold "Enterprise plan (custom pricing)" line followed by a [Auth0 pricing](https://auth0.com/pricing) link, the enterprise rationale plus
+  a "Triggered by: <triggers>" note.
 
   ALREADY-ENTERPRISE (optimize; no upsell): a bold "You're on Enterprise — optimize what you
   already own" line, then the optimization actions list.

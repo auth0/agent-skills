@@ -21,7 +21,7 @@ To quote pricing for a customer, follow these steps in order:
 5. **Look up the base price** in the fetched page, using the appropriate B2C or B2B table.
 6. **Add any add-ons:** Check whether the customer needs AI Agents, additional M2M tokens, Enterprise SSO connections, or Enterprise MFA, and take each add-on price from the fetched page.
 7. **Calculate total cost:** Total = Base Price + sum of all applicable add-on prices.
-8. **"Contact us" or "Not available" components:** If any component reads "Contact us", direct the customer to Auth0 sales for a custom quote. If it reads "Not available", that plan or add-on does not exist at their MAU tier — do not recommend it and do not total it; move up a plan or send them to sales.
+8. **"Contact us" or "Not available" components:** If any component reads "Contact us", note the plan is custom-priced and point to https://auth0.com/pricing. If it reads "Not available", that plan or add-on does not exist at their MAU tier — do not recommend it and do not total it; move up a plan or move to the Enterprise plan (custom pricing; see https://auth0.com/pricing).
 
 ---
 
@@ -367,5 +367,5 @@ below.
 - Yearly billing = 11× the monthly price (equivalent to 1 month free)
 - * Custom domains require credit card verification
 - ** Subject to system limitations
-- Enterprise plan pricing is custom; contact Auth0 sales
+- Enterprise plan pricing is custom; see https://auth0.com/pricing
 - The Free plan is identical for B2C and B2B: up to 25,000 MAUs, no credit card required
