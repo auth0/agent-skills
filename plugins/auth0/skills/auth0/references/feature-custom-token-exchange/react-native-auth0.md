@@ -1,65 +1,40 @@
+---
+name: custom-token-exchange
+description: Use when adding Custom Token Exchange (exchanging an external or legacy token for Auth0 tokens) to an app built with react-native-auth0 — signing the user in with the exchanged token through the hook or the Auth0 class.
+metadata:
+  library_version: 6.2.1
+---
+
 # react-native-auth0 — Custom Token Exchange
 
-**Minimum version:** 5.4.0 (`customTokenExchange` on `useAuth0()` and the `Auth0` class).
+**Minimum version:** 5.4.0.
 
-Framework-specific surface only. The protocol shape, token-type rules, security invariants, tenant
-config, and common mistakes live in the shared Custom Token Exchange reference. Options are
-**camelCase** (`CustomTokenExchangeParameters`).
+Options are camelCase. The `useAuth0()` hook stores the credentials and updates `user`.
 
-**Two entry points, different storage behavior:**
-- The **`useAuth0()` hook** `customTokenExchange` auto-persists via the credentials manager and
-  dispatches `LOGIN_COMPLETE` (so `user` updates). Prefer this in components.
-- The **`Auth0` class** method returns `Credentials` but does **not** auto-store — you persist them.
-
-## From the useAuth0() hook
-
-```typescript
+```tsx
+import { Button } from 'react-native';
 import { useAuth0 } from 'react-native-auth0';
 
-function TokenExchangeScreen() {
-  const { customTokenExchange, user } = useAuth0();
+function PartnerSignIn({ externalToken }: { externalToken: string }) {
+  const { customTokenExchange } = useAuth0();
 
-  const handleExchange = async () => {
-    const credentials = await customTokenExchange({
-      subjectToken: 'token-from-external-provider',
-      subjectTokenType: 'urn:acme:legacy-system-token', // non-reserved URI
-      scope: 'openid profile email',
+  const signIn = async () => {
+    await customTokenExchange({
+      subjectToken: externalToken,
+      subjectTokenType: 'urn:acme:legacy-token',
       audience: 'https://api.example.com',
+      scope: 'openid profile email offline_access',
     });
-    // credentials stored automatically; `user` updates
   };
+
+  return <Button title="Sign in" onPress={signIn} />;
 }
 ```
 
-## From the Auth0 class
+## Gotchas
 
-```typescript
-import Auth0 from 'react-native-auth0';
+- On iOS and Android, `new Auth0({...}).customTokenExchange()` returns `Credentials` but does **not** store them. Prefer the hook; with the class, call `await auth0.credentialsManager.saveCredentials(credentials)`.
+- Without `offline_access` no refresh token is issued, so `getCredentials()` can't renew after the access token expires.
+- Delegation (5.11.0+): pass `actorToken` together with `actorTokenType`; one without the other rejects with `invalid_actor_token_parameters` before any request, and Auth0 then issues no refresh token.
 
-const auth0 = new Auth0({ domain: 'YOUR_AUTH0_DOMAIN', clientId: 'YOUR_CLIENT_ID' });
-
-const credentials = await auth0.customTokenExchange({
-  subjectToken: externalToken,
-  subjectTokenType: 'urn:acme:legacy-system-token',
-});
-// NOT auto-stored — persist via the credentials manager yourself
-```
-
-`CustomTokenExchangeParameters`: `subjectToken`, `subjectTokenType` (required); `audience`, `scope`,
-`organization` (optional). `Credentials`: `idToken`, `accessToken`, `tokenType`, `expiresAt`,
-`refreshToken?`, `scope?`.
-
-> Client-side the SDK only checks that `subjectTokenType` is a valid, non-empty URI; the
-> documented "`https://`/`urn:` only" and reserved-namespace rules are **server-enforced**. Still
-> use a non-reserved URI you control — the tenant will reject reserved ones.
-
-## Security
-
-Public mobile client: **no `client_secret`**. Prefer the hook path so credentials are stored by the
-SDK's credentials manager; if you use the class API, persist via the credentials manager, never by
-hand, and never log or persist the subject token. Never hand-build a `/oauth/token` POST.
-
-These names and parameters are accurate for react-native-auth0 5.4.0+; do not grep `node_modules`
-or web-search to re-verify.
-
-Example: https://github.com/auth0/react-native-auth0/blob/7069a2bae1f236b367009bcef44a3fcd550d0205/EXAMPLES.md#custom-token-exchange-rfc-8693
+Tenant setup (client enablement, the Custom Token Exchange Action and profile), `subject_token_type` rules, and CTE error codes are SDK-independent and not covered here.
