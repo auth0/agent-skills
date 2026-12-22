@@ -86,7 +86,7 @@ Examples are dot-separated finding titles (top 3-5 per row), e.g. "No custom dom
 
 | FEATURE AREA | THE ENTERPRISE CHALLENGE | THE SOLUTION | STRATEGIC IMPACT |
 |---|---|---|---|
-| **Brand Trust & UX** | Enterprise clients authenticate through `{{tenant_domain}}` — a generic Auth0 domain — breaking the {{customer_name}} brand at login and invitation acceptance. | **Custom Domains** | Keep enterprise users entirely within your brand. Critical for sales credibility and user trust. |
+| **Brand Trust & UX** | Enterprise clients authenticate through `{{tenant_domain}}` — a generic Auth0 domain — breaking the {{customer_name}} brand at login and invitation acceptance. | **Custom Domains** | Keep enterprise users entirely within your brand. Critical for brand credibility and user trust. |
 | **Per-Organization Management** | {{product_1}} and {{product_2}} serve distinct enterprise accounts with no way to isolate branding, members, or access per customer on the current plan. | **Auth0 Organizations** | Onboard enterprise clients cleanly with per-org branding, member management, and connection settings — scales with your go-to-market. |
 | **Enterprise SSO** | {{customer_name}}'s enterprise clients — {{customer_user_segments}} — already have corporate identity providers (Azure AD, Okta, Google Workspace). Currently they must create separate credentials to access {{product_suite_short}}, adding friction that blocks enterprise procurement. | **Enterprise Connections (SAML / OIDC)** | Let enterprise clients log in with their existing corporate credentials. Removes a common procurement blocker and eliminates the need for a separate set of credentials for your platform. |
 | **Account Security** | No MFA is configured on any application. Enterprise procurement increasingly requires it as a baseline, especially for platforms handling {{data_sensitivity_descriptor}}. | **MFA (WebAuthn / Authenticator App)** | Reduces account takeover risk significantly. Addresses common enterprise procurement requirements{{gdpr_clause}}. |
@@ -145,8 +145,8 @@ Include only the rows whose triggers are met. Rewrite the cell text to reference
 |---|---|
 | [B2B Best Practices](https://auth0.com/docs/manage-users/organizations) | [Auth0 Organizations](https://auth0.com/docs/manage-users/organizations) |
 | [Custom Domains](https://auth0.com/docs/customize/custom-domains) | [Enterprise Connections](https://auth0.com/docs/authenticate/identity-providers/enterprise-identity-providers) |
-| [Configure WebAuthn as MFA](https://auth0.com/docs/secure/multi-factor-authentication/multi-factor-authentication-factors/webauthn) | [Log Streaming](https://auth0.com/docs/customize/log-streams) |
-| [Token Vault (A4AA)](https://auth0.com/ai/docs/get-tokens-for-tools) | [CIBA (A4AA)](https://auth0.com/ai/docs/asynchronous-authorization) |
+| [Configure WebAuthn as MFA](https://auth0.com/docs/secure/multi-factor-authentication/fido-authentication-with-webauthn/configure-webauthn-security-keys-for-mfa) | [Log Streaming](https://auth0.com/docs/customize/log-streams) |
+| [Token Vault (A4AA)](https://auth0.com/docs/secure/call-apis-on-users-behalf/token-vault) | [CIBA (A4AA)](https://auth0.com/ai/docs/get-started/asynchronous-authorization) |
 | [Authorization Code + PKCE](https://auth0.com/docs/get-started/authentication-and-authorization-flow/authorization-code-flow-with-pkce) | |
 
 > Include only the rows whose corresponding Section 3 row is included.

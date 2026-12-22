@@ -299,7 +299,7 @@ authoritative: you do not need to read `.d.ts` files, the SDK README, or anythin
 
 Run `auth0 docs search "react native"` for the latest Auth0 docs on this topic.
 
-- [Auth0 React Native SDK Documentation](https://auth0.com/docs/libraries/react-native-auth0)
+- [Auth0 React Native SDK Documentation](https://auth0.github.io/react-native-auth0/)
 - [Auth0 React Native Quickstart](https://auth0.com/docs/quickstart/native/react-native)
 - [SDK GitHub Repository](https://github.com/auth0/react-native-auth0)
 
@@ -363,7 +363,6 @@ Run `auth0 docs search "react native"` for the latest Auth0 docs on this topic.
 
 ## References
 
-- [React Native Auth0 SDK Documentation](https://auth0.com/docs/libraries/auth0-react-native)
 - [React Native Auth0 SDK GitHub](https://github.com/auth0/react-native-auth0)
 - [Auth0 React Native Quickstart](https://auth0.com/docs/quickstart/native/react-native)
 - [React Native Deep Linking](https://reactnative.dev/docs/linking)

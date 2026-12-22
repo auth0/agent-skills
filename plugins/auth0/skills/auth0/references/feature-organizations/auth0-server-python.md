@@ -1,60 +1,40 @@
+---
+name: organizations
+description: Use when adding Auth0 Organizations to a Python web app built with auth0-server-python — org login, accepting invitation links, and reading/enforcing org_id.
+---
+
 # auth0-server-python — Organizations
 
-**Minimum version:** 1.0.0b11 (organization support landed in 1.0.0b11 — not present in 1.0.0b10 or earlier betas).
+**Minimum version:** 1.0.0b11.
 
-Framework-specific surface only. The protocol shape, invitation flow, `org_id`-reading
-guidance, tenant config, and common mistakes live in the shared Organizations reference.
-`store_options` is always `{"request": request, "response": response}`.
-
-**The scaffold already provides a configured `ServerClient`.** Import it and call
-`start_interactive_login` / `complete_interactive_login` / `get_user` directly — do not
-construct a new client or read site-packages to confirm signatures.
-
-## Org-scoped login
-
-Pass `organization` on `StartInteractiveLoginOptions` (preferred), or configure a default
-`organization` on the `ServerClient` constructor:
+`store_options` is `{"request": request, "response": response}`.
 
 ```python
 from auth0_server_python.auth_types import StartInteractiveLoginOptions
+from auth0_server_python.error import OrganizationTokenValidationError
 
+# login route: invitation/organization come from the request query string
 url = await server_client.start_interactive_login(
-    StartInteractiveLoginOptions(organization="org_barkbook_acme"),
-    store_options={"request": request, "response": response},
+    StartInteractiveLoginOptions(organization=organization, invitation=invitation)
+    if invitation and organization
+    else StartInteractiveLoginOptions(organization="org_abc123"),
+    store_options=store_options,
 )
+
+# callback route
+try:
+    result = await server_client.complete_interactive_login(str(request.url), store_options=store_options)
+except OrganizationTokenValidationError:
+    ...  # returned org_id/org_name did not match: reject and return
+
+# In this request, get_user() can't see the session just created (the store reads the request's cookies); use the result.
+org_id = (result["state_data"].get("user") or {}).get("org_id")
+# In later requests: (await server_client.get_user(store_options=store_options) or {}).get("org_id")
 ```
 
-Passing a raw dict (`start_interactive_login({"authorization_params": {...}})`) is a failure — a
-non-empty dict is not a `StartInteractiveLoginOptions` and raises `AttributeError` at runtime.
-`authorization_params={"organization": ...}` on the options object is the fallback when no typed
-field exists.
+## Gotchas
 
-## Accepting an invitation
+- Pass a `StartInteractiveLoginOptions`, never a dict. A dict fails at runtime with `AttributeError`.
+- Use the typed `organization=` field. An org inside `authorization_params={"organization": ...}` is not validated on return, and a client-level `organization` replaces it.
 
-Read `invitation` + `organization` off the request URL and forward **both** on the options
-object; forward the invite's own `organization`, not the configured default:
-
-```python
-StartInteractiveLoginOptions(organization=organization, invitation=invitation)
-```
-
-## Reading the organization back
-
-After `complete_interactive_login`, read `org_id` through the SDK — `get_user()` or the
-completion result — never by decoding the raw token:
-
-```python
-user = await server_client.get_user(store_options=store_options)
-org_id = user.get("org_id")
-```
-
-## Security
-
-**NEVER put the Auth0 client secret (or domain/client ID/audience) in a `.py` file** - not as a
-string literal, a module constant, or a default argument. Read them from the environment
-(`os.environ` / `.env`) only; a secret committed in source is a leaked credential. Do not decode
-tokens by hand (`jwt.decode`, `base64.b64decode`) — read claims through the SDK. Do not import the
-`auth0` Management SDK for this (wrong package).
-
-All method names above are accurate for auth0-server-python 1.0.0bXX — do not read site-packages
-to re-verify them.
+Tenant setup (application organization settings, connections, invitation prerequisites), the invitation link format, and `org_id`/`org_name` token semantics are SDK-independent and covered by the Auth0 agent skill's Organizations reference.
