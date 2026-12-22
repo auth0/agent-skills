@@ -77,6 +77,8 @@ The Personal Agent Protocol (Poppy) lets a user's personal AI agent discover an
 app, call its APIs and join a browser session with the user's consent. The
 [reference](skills/auth0/references/feature-personal-agent-protocol/index.md)
 covers the tenant setup workflow, discovery, and the checks that fail silently.
+Per-SDK files cover `@auth0/nextjs-auth0`, `@auth0/auth0-express`,
+`@auth0/auth0-express-api`, `@auth0/auth0-server-js` and `@auth0/auth0-api-js`.
 It needs a Poppy-enabled tenant and the beta releases of the Auth0 SDKs and CLI.
 
 ## Migrating from the individual skills
