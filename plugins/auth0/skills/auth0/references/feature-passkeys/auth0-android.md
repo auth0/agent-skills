@@ -1,6 +1,8 @@
 ---
 name: passkeys
 description: Use when adding passkey sign-up/sign-in or passkey enrollment to an Android app built with Auth0.Android — signup, login, and adding a passkey to a signed-in account with Credential Manager.
+metadata:
+  library_version: 4.3.2
 ---
 
 # Auth0.Android — Passkeys
@@ -36,9 +38,9 @@ val authentication = AuthenticationAPIClient(account)
 val challenge = authentication.passkeyChallenge("{realm}").await()
 val result = credentialManager.getCredential(
     context, GetCredentialRequest(listOf(GetPublicKeyCredentialOption(Gson().toJson(challenge.authParamsPublicKey)))))
-val authResponse = Gson().fromJson(
-    (result.credential as PublicKeyCredential).authenticationResponseJson, PublicKeyCredentials::class.java)
-val credentials = authentication.signinWithPasskey(challenge.authSession, authResponse, "{realm}")
+// The String overload takes the raw Credential Manager JSON; no Gson parsing needed
+val credentials = authentication.signinWithPasskey(
+    challenge.authSession, (result.credential as PublicKeyCredential).authenticationResponseJson, "{realm}")
     .setScope("openid profile email offline_access")
     .validateClaims()
     .await()
@@ -57,11 +59,13 @@ val method = myAccount.enroll(
 
 ## Gotchas
 
-- Chain `.validateClaims()` on every `signinWithPasskey`. Without it the SDK skips ID-token validation and only logs a warning.
-- There is no signup-completion call. After `signupWithPasskey` and `createCredential`, finish with `signinWithPasskey(signupChallenge.authSession, <created.registrationResponseJson parsed into PublicKeyCredentials, as in enrollment>, "{realm}")`, not the login challenge.
+- Chain `.validateClaims()` on every `signinWithPasskey`. Without it the SDK skips ID-token validation and only logs an error.
+- There is no signup-completion call. After `signupWithPasskey` and `createCredential`, finish with `signinWithPasskey(signupChallenge.authSession, created.registrationResponseJson, "{realm}")` (the raw JSON `String` overload), not the login challenge.
 - Never `saveCredentials` the `/me/` token; it replaces the user's login credentials. `awaitApiCredentials` stores it per audience.
-- Passkey sign-in requests `openid profile email` by default, which issues no refresh token. Call `.setScope("openid profile email offline_access")` if the user may enroll later, or `awaitApiCredentials` fails with `NO_REFRESH_TOKEN`.
+- `signinWithPasskey` sends no `scope` unless you call `.setScope(...)` (its KDoc claims a default, but the code does not apply one). Always set it, e.g. `"openid profile email offline_access"`. Without `offline_access` there is no refresh token, and `awaitApiCredentials` fails with `NO_REFRESH_TOKEN`.
+- `awaitApiCredentials` exchanges the login refresh token for the `/me/` audience. That only works if the application's Multi-Resource Refresh Token (MRRT) policy includes `https://YOUR_CUSTOM_DOMAIN/me/` with `create:me:authentication_methods`, and the application has a My Account API client grant.
+- Configure the SDK with the tenant's custom domain (`com_auth0_domain` / `Auth0.getInstance`). Auth0 rejects `/passkey/challenge` and `/passkey/register` calls made to the default `{tenant}.auth0.com` domain.
 - Set the app's package name and SHA-256 fingerprint in the application's Device Settings; Auth0 hosts `assetlinks.json`.
-- With identifier verification on the connection (4.2.0+), the signup challenge has `verificationRequired`. Pass `verification = mapOf(PasskeyVerificationMethod.EMAIL to code)` and `verificationRequired = challenge.verificationRequired.orEmpty()` to `signinWithPasskey`.
+- With identifier verification on the connection (4.2.0+), the signup challenge has `verificationRequired`. Collect the OTP codes before calling `createCredential`, then pass `verification = mapOf(PasskeyVerificationMethod.EMAIL to code)` and `verificationRequired = challenge.verificationRequired.orEmpty()` to `signinWithPasskey`. If it fails with `isPasskeyVerificationRetryable == true` (wrong code), re-collect the codes for `error.passkeyVerificationRequired` and call `signinWithPasskey` again with the same credential and `error.passkeyAuthSession`; don't create a new passkey. Any other error means restart from `signupWithPasskey`.
 
-Tenant passkey setup (custom domain, passkey grant, connection settings, device settings), the shared protocol and the My Account enrollment prerequisites are SDK-independent and covered by the Auth0 agent skill's passkeys reference.
+Remaining tenant passkey setup (passkey grant, connection settings) and the shared protocol are SDK-independent and not covered here.
