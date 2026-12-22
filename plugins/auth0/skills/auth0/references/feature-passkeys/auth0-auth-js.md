@@ -1,6 +1,8 @@
 ---
 name: passkeys
 description: Use when adding passkey sign-up/sign-in to a backend built with @auth0/auth0-auth-js — issuing the passkey challenge and exchanging the credential for tokens.
+metadata:
+  library_version: 1.19.0
 ---
 
 # @auth0/auth0-auth-js — Passkeys
@@ -22,6 +24,6 @@ const tokens = await authClient.passkey.getTokenByPasskey({ authSession, credent
 
 - `getTokenByPasskey` returns the raw token set and stores nothing. Keep it server-side; never return it in a response or log it.
 - `register` / `challenge` accept only `clientSecret` on a confidential client (not private-key JWT or mTLS).
-- Identifier verification at sign-up is Early Access (1.17.0+). When `register` returns `verificationRequired`, pass the codes as `verification: { email, phone }` to `getTokenByPasskey`.
+- Identifier verification at sign-up needs 1.17.0+. When `register` returns `verificationRequired`, pass the codes as `verification: { email, phone }` to `getTokenByPasskey`. A wrong code throws `PasskeyGetTokenError` with `isRetryable: true`: ask again for `err.verificationRequired` and retry with the same `credential` and `err.authSession`. Branch on `isRetryable`, not on status or message. When it is `false`, check `isMfaRequiredError` before restarting from `register`.
 
-Tenant passkey setup (custom domain, passkey grant, connection settings, device settings), the shared protocol and the My Account enrollment prerequisites are SDK-independent and covered by the Auth0 agent skill's passkeys reference.
+Tenant passkey setup (custom domain, passkey grant, connection settings, device settings), the shared protocol and the My Account enrollment prerequisites are SDK-independent and not covered here.

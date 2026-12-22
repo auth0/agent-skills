@@ -1,6 +1,8 @@
 ---
 name: token-vault
 description: Use when adding Token Vault (Connected Accounts / calling third-party APIs with the user's connection token) to an app built with @auth0/auth0-auth-js — exchanging an Auth0 refresh token or access token for the provider token.
+metadata:
+  library_version: 1.19.0
 ---
 
 # @auth0/auth0-auth-js — Token Vault
@@ -41,4 +43,4 @@ async function getGoogleToken(auth0RefreshToken: string) {
 - A failure throws `TokenExchangeError`; `statusCode` 401 means no connected account, an invalid or expired subject token, or bad client credentials.
 - `expiresAt` is Unix seconds, and the SDK doesn't cache.
 
-Tenant setup (grant types, refresh-token rotation, Custom API Client, My Account API and MRRT policy, connection settings), the exchange protocol values, and Token Vault error codes are SDK-independent and covered by the Auth0 agent skill's Token Vault reference.
+Tenant setup (grant types, refresh-token rotation, Custom API Client, My Account API and MRRT policy, connection settings), the exchange protocol values, and Token Vault error codes are SDK-independent and not covered here.
