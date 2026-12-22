@@ -1,167 +1,84 @@
 # Auth0 Passkeys
 
-Let users sign up and log in with a **passkey** (WebAuthn) instead of a password — the passkey is the *primary* credential, not a second factor. Also covers letting an already-authenticated user **add** a passkey to their account (My Account API). For adding a first password login to an app, use the framework's quickstart; passkeys layer their own grant on top of an existing connection.
+Let users sign up and log in with a **passkey** (WebAuthn) as a primary sign-in method, or let a signed-in user **add** a passkey to their account (My Account API). A passkey is offered alongside the password on a database connection. Existing passwords stay valid, and the connection must keep password authentication enabled.
 
 ## When to use / when NOT to use
 
-**Use when** the app must:
-
-- Let users **sign up** with a passkey (no password created).
-- Let users **log in** with an existing passkey.
-- Let a signed-in user **enroll an additional passkey** as a self-service account action.
+**Use when** the app must let users sign up with a passkey, log in with one, or enroll an additional passkey as a self-service account action.
 
 **Do NOT use this reference when:**
 
-- The request is a passkey/WebAuthn/security key **as a second factor** on top of a password login — that is the `feature-mfa` reference (the `hwk` factor and the MFA API enroll/challenge/verify flow). Passkeys here replace the password; MFA layers on top of it.
-- The task is deploying a **hosted self-service portal** for passkey management rather than building the flow in-app — that is `feature-universal-portals` (My Account portal).
-- The task is only tenant provisioning with no application behavior — defer to `tooling-*`.
+- A passkey or security key is a **second factor** on top of a password login: use `feature-mfa`.
+- The task is a **hosted self-service portal** for passkey management: use `feature-universal-portals`.
+- The task is only tenant provisioning with no application behavior: defer to `tooling-*`.
 
-## Concepts
+## Pick a mode
 
-- **Passkey / WebAuthn** — a FIDO2 credential (platform biometric or roaming security key) bound to a relying party. Replaces the password entirely.
-- **Relying Party ID (`rpId`)** — the domain the passkey is bound to. This is why a **custom domain is mandatory** (below).
-- **Attestation vs assertion** — *signup/registration* produces an attestation (`navigator.credentials.create()`); *login* produces an assertion (`navigator.credentials.get()`).
-- **Passkey grant** — the OAuth grant `urn:okta:params:oauth:grant-type:webauthn` the app exchanges a verified credential for tokens on. Must be enabled on the application.
+- **Web apps** (SPA, Next.js, server-rendered JS, Python) have two documented modes:
+  - **Universal Login passkeys:** enable passkeys on the connection and the hosted login page offers them. The app's existing login redirect needs no passkey code, and `screen_hint` only picks the login or signup screen. Use this mode when the app needs no passkey UI of its own; nextjs-auth0 recommends it.
+  - **SDK passkey API:** use it when the user asks to add passkey sign-up or sign-in to the app itself (passkey buttons or forms, embedded or custom login). If the app already redirects to Universal Login and passkeys are already enabled on the connection, the hosted page already offers them, so a request to add passkey sign-up or sign-in means this mode. Every SDK in the table below has one; never claim it doesn't.
+  - A `*.auth0.com` domain or a `localhost` URL in the app's config doesn't change the mode, so the code mustn't branch on it either: no domain check that hides the passkey calls or falls back to a Universal Login redirect. Build the requested flow and tell the user that the passkey APIs need the SDK initialized with the custom domain, and the app served from the rpId domain.
+- **Native apps** (iOS, Android, React Native): use the SDK's native passkey API.
 
-## SDK integration
+## How the in-app flow works
 
-Passkeys need setup in two independent places:
+1. **Challenge:** ask Auth0 for a WebAuthn challenge (signup or login). It returns an `authSession` and the public-key options.
+2. **Ceremony:** the platform creates (signup, enrollment) or gets (login) the credential: `navigator.credentials.create()` / `.get()` on web, `ASAuthorizationController` on Apple platforms, `CredentialManager` on Android. On web, when you call the Auth0 API directly or use a server SDK, the challenge's binary fields are base64url strings; decode them first. Browser SDK methods that return a ready-to-use `publicKey` need no decoding (the leaf says which).
+3. **Token exchange:** send the credential and `authSession` back on the passkey grant to get tokens or a session.
 
-1. **Tenant / connection** — the passkey authentication method is enabled on the database connection, the passkey grant is enabled on the application, and a **custom domain** is configured. See "Tenant configuration".
-2. **Application** — the app runs the passkey flow with its SDK. See "Example code snippets".
-
-### The mechanic — a 3-step flow
-
-Every SDK wraps the same shape:
-
-1. **Challenge** — ask Auth0 for a WebAuthn challenge (signup or login). Returns an `authSession` plus the public-key options the browser/authenticator needs.
-2. **Ceremony** — the platform runs WebAuthn: `navigator.credentials.create()` (signup) or `.get()` (login) on web; `ASAuthorizationController` on Apple platforms; `CredentialManager` on Android. This produces a signed credential.
-3. **Token exchange** — send the credential + `authSession` back to Auth0 on the passkey grant; on success you get tokens (or an established session).
-
-**Two SDK shapes — pick by what the detected SDK exposes:**
-
-- **High-level** (`auth0-react`, `auth0-vue`, `auth0-angular`, native SDKs) — one `passkey.signup()` / `passkey.login()` (or platform equivalent) runs all three steps for you and returns tokens.
-- **Low-level** (`auth0-spa-js`, `auth0-server-js`, `auth0-auth-js`, `auth0-server-python`, `nextjs-auth0`) — you call the challenge method, run the browser ceremony yourself, then call the token-exchange method.
-
-Before writing code, read the detected SDK's file (see "Example code snippets").
-
-### Scope — do this, then stop
-
-The deliverable is the **application code**, written from the detected SDK's leaf file. Write it early; do not spend the task investigating.
-
-- **Trust the per-SDK file's method/option names — they are verified against the installed SDK.** Do NOT grep `node_modules`, read `.d.ts`/`.d.cts`/site-packages/SDK source, run the SDK's test suite, write throwaway probes, **fetch the SDK's GitHub/source or any web page, run a filesystem-wide search (`find /`), or cross-check against the Auth0-docs MCP** to confirm a signature. The leaf is authoritative; when it names a symbol, use it. Write the code; inspect the installed package only if a specific line fails to compile, and then only that line.
-- **The minimum version in each SDK file is informational.** The scaffold already pins a compatible release; don't read `package.json`/`node_modules` to confirm it unless a `verify — X+` row tells you to.
-- You're done when the app code is in place (and, for a JS/TS app, `npm run build` passes if quick). Stop there.
+The exchange can fail with `mfa_required` and an `mfa_token`, and no session exists yet: continue with `feature-mfa`. A post-login Action can skip MFA for passkey logins.
 
 ## Tenant configuration
 
-Passkeys require three things set before any flow works; all three are independent of the app code:
-
-```bash
-# 1. A custom domain MUST exist and be verified — passkeys are bound to the rpId
-#    (the domain). They will NOT work on the default *.auth0.com domain.
-auth0 domains list
-# create + verify one if none: see the tooling-* reference for the full flow.
-
-# 2. Enable the passkey authentication method on the database connection
-#    (Dashboard: Authentication > Database > {connection} > Authentication Methods > Passkey).
-#    The signup identifier (email / username / phone) must match the connection's
-#    Attributes configuration.
-
-# 3. Enable the passkey (WebAuthn) grant on the application
-auth0 apps update <CLIENT_ID> --grants "authorization_code,refresh_token,urn:okta:params:oauth:grant-type:webauthn"
-```
-
-The full connection-attribute config, the passkey policy, and the Terraform/MCP coverage are owned by the loaded `tooling-*` reference (DEFER ACROSS).
-
-## Feature-level symbols
-
-Protocol-level concepts common to every SDK — what a grader asserts and what the app must get right. The concept is shared, but a few names vary by SDK (called out in the row); match the spelling the SDK's own leaf file uses:
-
-| Symbol | Meaning |
-|---|---|
-| `urn:okta:params:oauth:grant-type:webauthn` | The passkey grant the credential is exchanged for tokens on |
-| `authSession` | Opaque session string returned by the challenge; passed back to the token exchange |
-| `authnParamsPublicKey` / `authParamsPublicKey` / `publicKey` | The WebAuthn public-key options (challenge, rpId, user) the authenticator consumes — web/server SDKs spell it `authnParamsPublicKey`, the native SDKs (Auth0.Android, react-native-auth0) spell it `authParamsPublicKey` (no "n"), raw REST uses `publicKey` |
-| `clientDataJSON` | Part of the browser credential response (both create and get) |
-| `attestationObject` | Registration (signup) credential response field |
-| `authenticatorData` + `signature` + `userHandle` | Assertion (login) credential response fields |
-
-The resulting refresh token records the authentication method (AMR). Passkey logins surface WebAuthn AMR values defined by RFC 8176 — `swk` (proof-of-possession of a software-secured key, e.g. a platform passkey), `hwk` (hardware-secured key / security key), `pop` (proof of possession). These come from the IANA AMR registry, not an Auth0-specific list.
-
-SDK-specific symbols (the exact method/option names) are **not** listed here — get them from the SDK's own leaf file.
-
-## Passkey API endpoints
-
-The language-neutral REST floor every SDK wraps (the authoritative reference is the [native passkeys API](https://auth0.com/docs/native-passkeys-api)):
-
-| Operation | Endpoint | Key params | Authorized by |
-|---|---|---|---|
-| Signup / registration challenge | `POST /passkey/register` | `client_id`, `realm` (optional; connection), `user_profile` `{ email, name? }` | Public client (`client_id`) |
-| Login / authentication challenge | `POST /passkey/challenge` | `client_id`, `realm` (optional) | Public client (`client_id`) |
-| Token exchange | `POST /oauth/token` | `grant_type=urn:okta:params:oauth:grant-type:webauthn`, `client_id`, `auth_session`, `authn_response`, plus optional `realm`/`scope`/`audience` | Client credentials in the request body |
-| Enroll — begin (My Account) | `POST /me/v1/authentication-methods` body `{ "type": "passkey" }` | returns `auth_session` + `authn_params_public_key` | Bearer token, scope `create:me:authentication_methods`, audience `https://{yourDomain}/me/` |
-| Enroll — verify (My Account) | `POST /me/v1/authentication-methods/{id}/verify` | `auth_session`, `authn_response` | Same Bearer token |
-
-Both challenge endpoints return `authn_params_public_key` (the WebAuthn `PublicKeyCredential*Options`) plus an `auth_session`. The connection is passed as `realm`, not a separate `connection` field. An `organization` parameter on `/passkey/challenge` is not documented — treat multi-org passkey login as SDK-specific where a leaf exposes it.
+- **Connection:** read the connection first (the `GET` returns `options` only with the `read:connections_options` scope; if `options` is missing, stop and report the missing scope instead of rebuilding it), then `PATCH` the **full** `options` object (it is replaced, and needs `update:connections_options`), changing only what was asked: `options.authentication_methods.passkey.enabled: true`, and `options.passkey_options.progressive_enrollment_enabled` if existing users should be nudged. Leave `local_enrollment_enabled` and `challenge_ui` alone unless asked. Prerequisites such as Identifier First and no custom login page are covered by `tooling-*`.
+- **Custom domain:** required for the passkey APIs (in-app web UI and native apps), which don't work on `*.auth0.com`. For Universal Login passkeys it is recommended, because passkeys stop working if the domain later changes. Check with `auth0 domains list`; creating one is covered by `tooling-*`.
+- **Relying party ID (rpId):** the domain passkeys are bound to; by default the custom domain. It can be set to a parent domain in Tenant Settings so one passkey works across subdomains; changing it makes existing passkeys unusable.
+- **Passkey grant (passkey APIs only):** enable it on the application, via Dashboard > Applications > {app} > Advanced Settings > Grant Types > **Passkey** (grant type `urn:okta:params:oauth:grant-type:webauthn`).
+  - CLI: read the current list with `auth0 api get "clients/<CLIENT_ID>" -q "fields=grant_types"`, then `auth0 api patch "clients/<CLIENT_ID>" --data '{"grant_types":[<existing grants>,"urn:okta:params:oauth:grant-type:webauthn"]}'`. The PATCH replaces the whole array, so keep the existing grants.
+  - `auth0 apps update --grants` has no value for this grant, so it can't set it.
+- **Web (in-app UI):** serve the app from the rpId domain or a subdomain of it (plain `localhost` fails the ceremony), and add that origin to Allowed Web Origins and Allowed Origins (CORS).
+- **Native:**
+  - Set Dashboard > Application > Advanced Settings > **Device Settings** (iOS: Team ID and App ID; Android: package name and SHA-256 signing-certificate fingerprint).
+  - Auth0 then hosts `apple-app-site-association` and `assetlinks.json` on the custom domain.
+  - iOS also needs the Associated Domains entitlement `webcredentials:<custom domain>`.
+- **Client credentials:** `/passkey/register` and `/passkey/challenge` accept only `client_secret` on a confidential client (not private-key JWT or mTLS). The token exchange accepts public clients, but some server SDKs still require client credentials (see the leaf).
 
 ## Enrollment (My Account API)
 
-Letting an *already-authenticated* user add a passkey uses the My Account API (the two enroll rows above), not the passkey grant:
+Adding a passkey for a signed-in user needs the My Account API activated on the tenant and an access token for `https://{yourCustomDomain}/me/` with scope `create:me:authentication_methods`. The SDK helpers that mint that token from the session's refresh token need `offline_access` and an MRRT policy on the application for that audience and scope.
 
-- Requires an access token with the `create:me:authentication_methods` scope, minted for the `https://{yourDomain}/me/` audience.
-- Requires a **Multi-Resource Refresh Token (MRRT)** policy so the app can obtain that token alongside its API token.
-- Two steps: `POST /me/v1/authentication-methods {type:"passkey"}` for the challenge → run the WebAuthn *registration* ceremony → `POST /me/v1/authentication-methods/{id}/verify`.
+Use the SDK's own My Account client, never hand-rolled `/me/v1` calls, and never store the `/me/` token as the user's login credentials.
 
-Only some SDKs expose enrollment directly (`nextjs-auth0`, `react-native-auth0`, `Auth0.swift`); their leaf files document it. For the others, enrollment is a hosted-portal concern — see `feature-universal-portals`.
+## Identifier verification
 
-## MFA interplay and errors
-
-A passkey login can still hit MFA if the tenant/connection requires a second factor. The token exchange surfaces this as an `mfa_required` error (or an `MfaRequiredError` in the SDK) carrying an `mfa_token` — continue with the MFA flow documented in `feature-mfa` (do not re-implement it here).
-
-| Error | Cause | Handling |
-|---|---|---|
-| `mfa_required` / `MfaRequiredError` | The tenant requires a second factor after the passkey | Continue with the MFA API flow (`feature-mfa`) using the `mfa_token` |
-| passkey challenge / registration error | User cancelled, no authenticator, or rpId/domain mismatch | Surface a retry; confirm the custom domain matches the rpId |
-| `login_required` on a later silent token call | The passkey flow created no session cookie and refresh tokens were not enabled | Configure `useRefreshTokens` (SPA SDKs) — see the leaf |
+Identifier verification at signup (one-time codes for email or phone) is Early Access and needs tenant enablement. Implement it only when the connection requires it; the leaf names the SDK hook and its minimum version.
 
 ## Example code snippets
 
-**Before writing passkey code:** find the detected SDK's row below and **`Read:` the file in its Reference column** (path relative to the skill root). That file has the SDK's exact method/option names, return-type shapes, and the minimum version. It is the trusted source — implement directly from it and do NOT re-verify signatures by grepping `node_modules`, reading `.d.ts`/source, fetching GitHub, or web-searching. No matching row (an SDK not listed)? Passkeys are not supported there via a dedicated SDK API — fall back to hosted Universal Login passkeys.
+If the installed SDK package ships its own passkey guidance, prefer it (for example `node_modules/@auth0/nextjs-auth0/skills/passkeys/SKILL.md` or `guides/passkeys.md`). When the package can't be read (compiled SDKs), use the guidance at the matching GitHub release tag. Otherwise, find the detected SDK's row below and **Read** its file; it has exact method/option names and the minimum version. No matching row? Use the mechanics above with the Authentication API.
 
-**Min version** is the earliest release where the passkey API shipped; `verify — X+` marks a version to confirm against the installed package.
-
-| SDK | Min version | Flow(s) | Reference (Read this file) |
-|---|---|---|---|
-
-| `@auth0/auth0-react` | 2.18.0 | signup, login | `references/feature-passkeys/auth0-react.md` |
-| `@auth0/auth0-vue` | 2.8.0 | signup, login | `references/feature-passkeys/auth0-vue.md` |
-| `@auth0/auth0-angular` | 2.10.0 | signup, login | `references/feature-passkeys/auth0-angular.md` |
-| `@auth0/auth0-spa-js` | 2.21.0 | signup, login | `references/feature-passkeys/auth0-spa-js.md` |
-| `@auth0/nextjs-auth0` | 4.22.0 | signup, login, enrollment | `references/feature-passkeys/nextjs-auth0.md` |
-| `@auth0/auth0-server-js` | 1.7.0 | signup, login | `references/feature-passkeys/auth0-server-js.md` |
-| `@auth0/auth0-auth-js` | 1.7.0 | signup, login | `references/feature-passkeys/auth0-auth-js.md` |
-| `auth0-server-python` | 1.0.0b13 | signup, login | `references/feature-passkeys/auth0-server-python.md` |
-| `Auth0.swift` (iOS/macOS/visionOS) | 2.12.0 · 2.13.0 (enrollment) | signup, login, enrollment | `references/feature-passkeys/auth0-swift.md` |
-| `Auth0.Android` | 3.2.0 | signup, login | `references/feature-passkeys/auth0-android.md` |
-| `react-native-auth0` | 5.7.0 (native) · 5.11.0 (web) | signup, login, enrollment | `references/feature-passkeys/react-native-auth0.md` |
-
-## Common mistakes
-
-| Mistake | Why it breaks | Correct approach |
+| SDK | Flow(s) | Reference (Read this file) |
 |---|---|---|
-| No custom domain (using `*.auth0.com`) | Passkeys are bound to the rpId; the default domain cannot be a relying party | Configure and verify a custom domain first |
-| Passkey grant not enabled on the app | The token exchange is rejected | Enable `urn:okta:params:oauth:grant-type:webauthn` on the application |
-| SPA SDK without `useRefreshTokens` | Passkey flow creates no session cookie, so `getAccessTokenSilently()` later fails `login_required` | Configure `useRefreshTokens: true` (+ Refresh Token Rotation) on SPA SDKs |
-| Using a public client for the server token exchange | Server SDK passkey token exchange requires client authentication | Use a confidential client (`clientSecret` / private-key JWT / mTLS) per the leaf |
-| Treating a passkey as a second factor | Passkeys here are the primary credential; the MFA reference covers the second-factor case | For step-up, use `feature-mfa`; for passwordless primary login, use this reference |
-| Reusing a signup challenge for login (or vice-versa) | Registration and assertion are different ceremonies | Use the signup challenge with `create()` and the login challenge with `get()` |
-| Returning the token-exchange result (raw tokens / server-side session state) in the HTTP response, or logging it | Leaks Auth0 access / ID / refresh tokens to the client | Let the SDK persist the session in its state store; respond with success/redirect only and read claims server-side |
-| Swapping in `@auth0/auth0-react` / `@auth0/auth0-spa-js` (or hand-rolled `/me/v1` fetches) for the **web build of a React Native app** | A different session/token model from react-native-auth0; splits the flow across two SDKs | Keep react-native-auth0 (`5.11.0`+ for web) on every platform; branch only the WebAuthn ceremony (`navigator.credentials` on web). See `react-native-auth0.md` → "react-native-web — one SDK, branch only the ceremony" |
+| `@auth0/auth0-react` | signup, login | `references/feature-passkeys/auth0-react.md` |
+| `@auth0/auth0-vue` | signup, login | `references/feature-passkeys/auth0-vue.md` |
+| `@auth0/auth0-angular` | signup, login | `references/feature-passkeys/auth0-angular.md` |
+| `@auth0/auth0-spa-js` | signup, login | `references/feature-passkeys/auth0-spa-js.md` |
+| `@auth0/nextjs-auth0` | signup, login, enrollment | `references/feature-passkeys/nextjs-auth0.md` |
+| `@auth0/auth0-server-js` | signup, login | `references/feature-passkeys/auth0-server-js.md` |
+| `@auth0/auth0-auth-js` | signup, login | `references/feature-passkeys/auth0-auth-js.md` |
+| `auth0-server-python` | signup, login | `references/feature-passkeys/auth0-server-python.md` |
+| `Auth0.swift` (iOS/macOS/visionOS) | signup, login, enrollment | `references/feature-passkeys/auth0-swift.md` |
+| `Auth0.Android` | signup, login, enrollment | `references/feature-passkeys/auth0-android.md` |
+| `react-native-auth0` (including react-native-web) | signup, login, enrollment | `references/feature-passkeys/react-native-auth0.md` |
+
+## Gotchas
+
+- SPA SDKs and react-native-web: a passkey login sets no session cookie, so without refresh tokens (and Refresh Token Rotation) later silent token calls fail with `login_required`. Keep the default in-memory cache even though the login then doesn't survive a page reload; use `cacheLocation: 'localstorage'` only if the user asks for persistence, since it exposes the tokens to XSS.
+- Never return the token-exchange result (raw tokens or SDK session state) in a response or log it.
 
 ## References
 
 Run `auth0 docs search "passkeys"` for the latest Auth0 docs on this topic.
 
 [Auth0 passkeys documentation](https://auth0.com/docs/authenticate/database-connections/passkeys)
-[WebAuthn / passkey grant](https://auth0.com/docs/native-passkeys-for-mobile-applications)
+[Passkey APIs](https://auth0.com/docs/authenticate/database-connections/passkeys/passkey-apis)

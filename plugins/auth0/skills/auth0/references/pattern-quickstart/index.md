@@ -29,7 +29,7 @@ tree, or open GitHub or other sites. Retry a read only if it fails or finds
 nothing. If a step is missing, say so in your reply, make the simplest choice,
 and carry on.
 
-The Node SDKs have no quickstart; Step 3b of the router names their reference.
+The Node SDKs and `ai-mcp-python` have no quickstart; Step 3b of the router names their reference.
 
 Quickstarts show `clientId` and `domain` inline. Don't copy them into source
 files. Put them in `.env`, `app.json`, `strings.xml` or `Auth0.plist`, and read
