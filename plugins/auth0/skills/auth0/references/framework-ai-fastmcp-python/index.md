@@ -30,7 +30,7 @@ poetry add auth0-ai-fastmcp
 
 The full walkthrough with every Auth0 CLI command is in the example README under [What you need on the tenant](https://github.com/auth0/auth0-ai-python/blob/main/packages/auth0-ai-fastmcp/examples/b2b_ecommerce/README.md#what-you-need-on-the-tenant). Follow it instead of rewriting the commands. In short, the tenant needs:
 
-- An API for the MCP server itself. Its identifier must be `resource_url` plus `mcp_path` (`/mcp` by default), which is the audience step 4 derives.
+- An API for the MCP server itself. Its identifier must be `resource_url` plus the MCP path, which is the audience step 4 derives.
 - The `tool:*` scopes added to that API, one per gated tool.
 - If tools call downstream APIs, one API per downstream service and an OBO client with grants to them. See On-Behalf-Of.
 - A client for the MCP client that logs users in, with a grant to the MCP API that includes all the tool scopes.
@@ -87,7 +87,7 @@ mcp.add_middleware(auth0.middleware)
 
 Both lines are required. `auth=auth0.provider` checks the incoming token, and `mcp.add_middleware(auth0.middleware)` puts the caller into the request context for every request, so tools, resources, prompts and list requests such as `tools/list` can all read it. Without the middleware, a tool fails with `UnauthenticatedError: No MCP client in the current request context.` and a gated tool fails with `UnauthenticatedError: No principal in the current request context.` Without `auth=auth0.provider`, every request except `initialize`, `ping` and `server/discover` fails with `UnauthenticatedError: No verified access token on this request`. These are server-side exceptions, so search the server log for the exact text. They are not fastmcp `ToolError`s, so the client sees `Error calling tool '<name>': ...`, or only a generic message when `mask_error_details` is on.
 
-The provider also serves the RFC 9728 `/.well-known/oauth-protected-resource/mcp` metadata that tells the MCP client how to log in. A request with a missing or bad token gets a `401` with a `WWW-Authenticate` header and never reaches a tool. So does a token that passes verification but has no usable `sub`, `exp` or client id (`azp` or `client_id`), or has an `org_id` that is not a string or a `permissions` claim that is not a list of strings.
+The provider also serves the RFC 9728 `/.well-known/oauth-protected-resource/mcp` metadata that tells the MCP client how to log in. A request with a missing or bad token gets a `401` with a `WWW-Authenticate` header and never reaches a tool. The `scope` in that header lists every scope from `tool_scopes` and `required_scopes`, which is what the client asks for at login. So does a token that passes verification but has no usable `sub`, `exp` or client id (`azp` or `client_id`), or has an `org_id` that is not a string or a `permissions` claim that is not a list of strings.
 
 ### 6. Gate a tool
 
@@ -112,7 +112,7 @@ The same client also has `get_client_credentials_token(audience=..., scope=...)`
 
 ### 7. Test
 
-Start the server and add it to the MCP client. The URL has to end in the MCP path, which is `/mcp` unless you set `mcp_path`, because that is where the server listens. This example uses Claude Code and the port from the example server.
+Start the server and add it to the MCP client. The URL has to end in the MCP path, because that is where the server listens. This example uses Claude Code and the port from the example server.
 
 ```bash
 claude mcp add --transport http b2b-ecommerce http://localhost:3002/mcp
@@ -157,13 +157,13 @@ Add these scopes to `tool_scopes` too, so the MCP client requests them at login.
 
 | Mistake | Fix |
 |---------|-----|
-| Forgetting `mcp.add_middleware(auth0.middleware)` | Add it after creating `FastMCP`. Without it, tools fail with `UnauthenticatedError` about the request context. |
-| Creating `FastMCP` without `auth=auth0.provider` | Pass it. Otherwise every request except `initialize`, `ping` and `server/discover` fails with `UnauthenticatedError: No verified access token on this request`. |
-| Setting `resource_url` to the full MCP URL | Use the base URL without the MCP path (`/mcp` unless you set `mcp_path`). Otherwise every request gets a `401` because the audience ends in the MCP path twice, such as `/mcp/mcp`, and no longer matches the API in Auth0. See step 3. |
-| Pointing the MCP client at the base URL | Use the URL ending in the MCP path (`/mcp` unless you set `mcp_path`). Otherwise the client reports `MCP endpoint not found`. |
-| Leaving a gated tool's scope out of `tool_scopes` | Add it to `tool_scopes` so the client requests it at login. |
-| A new `tool:*` scope never shows up in the token | Adding a scope to the MCP API does not add it to existing grants. Update the login client's grant with the full scope list. |
-| Mixing up `tool:*` scopes and downstream scopes | They are two separate layers. `tool:*` scopes gate the tool and downstream scopes go to `get_token_on_behalf_of`. |
+| Forgetting `mcp.add_middleware(auth0.middleware)` | Add it after creating `FastMCP`. See step 5. |
+| Creating `FastMCP` without `auth=auth0.provider` | Pass it. See step 5. |
+| Setting `resource_url` to the full MCP URL | Use the base URL without the MCP path. See step 3. |
+| Pointing the MCP client at the base URL | Use the URL ending in the MCP path. See step 7. |
+| Leaving a gated tool's scope out of `tool_scopes` | Add it to `tool_scopes`. See step 4. |
+| A new `tool:*` scope never shows up in the token | Existing grants do not pick up new scopes. Update the login client's grant with the full scope list. |
+| Mixing up `tool:*` scopes and downstream scopes | `tool:*` scopes gate the tool, downstream scopes go to `get_token_on_behalf_of`. See step 6. |
 | Calling `get_token_on_behalf_of`, `get_client_credentials_token` or `get_token_for_connection` without `client_id` and `client_secret` | Set both in `Auth0FastMCPOptions`. |
 
 ## Related References

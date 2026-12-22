@@ -18,31 +18,7 @@ async def cancel_and_refund_order(order_id: str, amount: str) -> str:
     ...
 ```
 
-The full signature is:
-
-```python
-RequestScopedMcpClient.get_token_on_behalf_of(*, audience: str, scope: str | None = None) -> TokenSet
-```
-
-The returned `TokenSet` carries `access_token` and `expires_at`, plus `granted_scopes` when the token response carried a `scope`. Pass `token["access_token"]` to the downstream HTTP call.
-
-`with_required_scopes` checks the caller's scopes before the tool body runs and raises `InsufficientScopeError` if one is missing.
-
-### When Auth0 grants fewer scopes than asked
-
-If the exchanged token comes back with fewer scopes than were requested, `get_token_on_behalf_of` raises `DownscopedTokenError`, so tool code never receives a token that is missing scopes it asked for. An already-expired result, or one without a usable expiry, raises `GetTokenByExchangeProfileError`, and client credentials runs the same downscope check (raising `DownscopedTokenError`) while Token Vault does not.
-
-The token store still caches the exchanged token under the scopes it was actually granted, so a later call that asks only for that narrower set is served from cache. A cache hit is safe because both scope-matching modes re-check the granted scopes against the request on every hit.
-
-The check only runs when the token response carries a `scope` field. An absent `scope` field means the grant matched the request, which is the normal case per RFC 6749 section 5.1, so nothing is rejected in that case.
-
-### Leaving out `scope`
-
-`scope` is optional. The downscope check runs only when `scope` was requested and the token response carries a `scope` field. In `non_strict` mode a call without `scope` never reuses a cached token.
-
-### Caching
-
-By default there is no cache and every call to `get_token_on_behalf_of` performs a fresh exchange. Passing a `token_store` to `Auth0FastMCPOptions` adds a cache in front of the exchange.
+The signature, the returned `TokenSet`, `DownscopedTokenError` and `GetTokenByExchangeProfileError`, the `scope` rules and caching behave the same as for `auth0-ai-mcp`, so the hub sends you to the `auth0-ai-mcp` (Python) On-Behalf-Of leaf for them. Here, caching is turned on with `token_store` on `Auth0FastMCPOptions`.
 
 ---
 

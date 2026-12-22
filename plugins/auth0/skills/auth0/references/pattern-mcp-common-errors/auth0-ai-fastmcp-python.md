@@ -4,22 +4,6 @@ SDK-specific errors only. Tenant setup errors are in the hub.
 
 ---
 
-## A new tool's scope is never requested at login
-
-**Error:** The MCP client does not ask for the new tool's scope when the user logs in.
-
-**Fix:** Add the scope to the list the server advertises, which is `tool_scopes` on `Auth0FastMCPOptions`. The MCP client learns which scopes to ask for from that list.
-
----
-
-## A request with a missing or bad token gets a `401`
-
-**Error:** The response is a `401` with a `WWW-Authenticate` header.
-
-**Fix:** This is the expected response when the token is missing or bad. The request is stopped before it reaches a tool, so check the token that is being sent. The `scope` in the header lists every scope from `tool_scopes` and `required_scopes`, which is what the client asks for at login.
-
----
-
 ## Every request gets a `503` when Auth0 is down
 
 **Error:** The response is a `503` with `Retry-After: 5` and no `WWW-Authenticate` header, and the log shows `Auth0 could not be reached to verify the token`.
@@ -81,22 +65,6 @@ except ApiError as exc:
 
 ---
 
-## OBO tokens are not cached
-
-**Error:** Every `get_token_on_behalf_of` call goes to Auth0 and costs a network round trip.
-
-**Fix:** Pass a `token_store` in the configuration. Caching is on when a `token_store` is passed and off without one.
-
----
-
-## Cached tokens are lost after a restart
-
-**Error:** Tokens that were cached before a restart are gone.
-
-**Fix:** The in-memory store keeps every token only until the process stops, so a restart loses them. See Token Caching for what a shared, production store needs.
-
----
-
 ## `ConfigurationError` at startup with `non_strict` scope matching
 
 **Error:** `ConfigurationError` at startup
@@ -111,24 +79,19 @@ except ApiError as exc:
 
 **Error:** Every request gets a `401`. The server advertises a `/mcp/mcp` resource, so the audience becomes that value and no longer matches the API registered in Auth0.
 
-**Fix:** Make sure `MCP_RESOURCE_URL` does not end in the MCP path, which is `/mcp` unless you set `mcp_path`. FastMCP appends the MCP path (`/mcp` by default, or your `mcp_path`) to `resource_url` and advertises the result, and the MCP client asks Auth0 for a token for that value, which is also the audience. The API identifier in Auth0 must be that value, for example `https://your-api.example.com/mcp` for `resource_url="https://your-api.example.com"` with the default path.
+**Fix:** Make sure `MCP_RESOURCE_URL` does not end in the MCP path. FastMCP appends the MCP path to `resource_url` and advertises the result, and that value is the audience, so the API identifier in Auth0 must equal it, for example `https://your-api.example.com/mcp` for `resource_url="https://your-api.example.com"`.
 
 ### Tools fail with `UnauthenticatedError`
 
 **Error:** `UnauthenticatedError: No MCP client in the current request context.` or `UnauthenticatedError: No principal in the current request context.`
 
-**Fix:** Register the middleware as well as the provider. `auth=auth0.provider` checks the incoming token, and `mcp.add_middleware(auth0.middleware)` puts the caller into the request context for tools, resources and prompts.
-
-```python
-mcp = FastMCP(name="My Server", auth=auth0.provider)
-mcp.add_middleware(auth0.middleware)
-```
+**Fix:** Register the middleware as well as the provider, with `mcp.add_middleware(auth0.middleware)` after creating `FastMCP(auth=auth0.provider)`. The middleware puts the caller into the request context for tools, resources and prompts.
 
 ### Every request fails with `UnauthenticatedError: No verified access token on this request`
 
 **Error:** `UnauthenticatedError: No verified access token on this request`, raised by the middleware before any tool, resource or prompt runs.
 
-**Fix:** The middleware found no verified token on the request. Only `initialize`, `ping` and `server/discover` run without one. This usually means `FastMCP` was created without `auth=auth0.provider`, so no token was checked. Pass the provider as shown above.
+**Fix:** The middleware found no verified token on the request. Only `initialize`, `ping` and `server/discover` run without one. This usually means `FastMCP` was created without `auth=auth0.provider`, so no token was checked. Pass the provider.
 
 ### Requests get a `403` because of `required_scopes`
 
