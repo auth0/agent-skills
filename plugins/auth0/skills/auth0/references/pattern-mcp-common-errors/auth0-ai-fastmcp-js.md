@@ -16,7 +16,7 @@ SDK-specific errors only. Tenant setup errors are in the hub.
 
 **Error:** The client does not ask for the scope, and the tool answers `Missing required scope: <scope>`.
 
-**Fix:** A scope that only one tool checks is not published. List it in `metadata.scopesSupported` of `createFastMcpAuth`. Scopes in the server-wide `requiredScopes` are published automatically. Also add the scope to the MCP API and to the client's grant (a grant update replaces the whole list), then sign in again.
+**Fix:** A scope that only one tool checks is not published. List it in `metadata.scopesSupported` of `createFastMcpAuth`. Scopes in the server-wide `requiredScopes` are published automatically, unless you set `metadata.scopesSupported`, which replaces them, so list those too. Also add the scope to the MCP API and to the client's grant (a grant update replaces the whole list), then sign in again.
 
 ---
 

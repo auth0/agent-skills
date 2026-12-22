@@ -8,7 +8,7 @@ SDK-specific errors only. Tenant setup errors are in the hub.
 
 **Error:** The MCP client does not ask for the new tool's scope when the user logs in, and the tool answers `isError`.
 
-**Fix:** Add the scope to `metadata.scopesSupported` of the handler. The client learns which scopes to ask for from the protected resource metadata and the challenge. Scopes in `requiredScopes` are published automatically, per-tool scopes are not. Also add the scope to the MCP API and to the client's grant (a grant update replaces the whole list), then sign in again.
+**Fix:** Add the scope to `metadata.scopesSupported` of the handler. The client learns which scopes to ask for from the protected resource metadata and the challenge. Scopes in `requiredScopes` are published automatically, per-tool scopes are not, and setting `metadata.scopesSupported` replaces that default, so list the `requiredScopes` there too. Also add the scope to the MCP API and to the client's grant (a grant update replaces the whole list), then sign in again.
 
 ---
 
@@ -112,4 +112,4 @@ SDK-specific errors only. Tenant setup errors are in the hub.
 
 **Error:** Sign-in fails with `Unknown client` or `userinfo audience is not allowed for this client`.
 
-**Fix:** The tenant needs Client ID Metadata Document Registration on and Resource Parameter Compatibility Profile set to `compatibility`, both under Settings, Advanced. See [MCP clients and tenant settings](https://github.com/auth0/auth0-ai-js/blob/main/packages/ai-mcp/docs/McpClients.md).
+**Fix:** The tenant needs Client ID Metadata Document Registration on and Resource Parameter Compatibility Profile set to `compatibility`, both under Settings, Advanced. Both apply to the whole tenant, and CIMD registration lets any client register itself by URL, so confirm with the user before changing them, especially on a production tenant. See [MCP clients and tenant settings](https://github.com/auth0/auth0-ai-js/blob/main/packages/ai-mcp/docs/McpClients.md).

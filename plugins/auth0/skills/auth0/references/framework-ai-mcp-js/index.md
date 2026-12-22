@@ -20,7 +20,7 @@ Secure a Node.js MCP server built on the official MCP TypeScript SDK (`@modelcon
 ### 1. Install
 
 ```bash
-npm install @auth0/ai-mcp@beta @modelcontextprotocol/server zod
+npm install --save-exact @auth0/ai-mcp @modelcontextprotocol/server zod
 ```
 
 `@modelcontextprotocol/server` is an optional peer dependency that only the `@auth0/ai-mcp/mcp-sdk` entry point loads, so install it when you use that entry point. `@auth0/auth0-api-js` comes with the package, and the token store types and the `AuthError` and `InvalidConfigurationError` classes are re-exported from `@auth0/ai-mcp`, so import them from there.
@@ -36,18 +36,22 @@ The tenant needs the following. The exact CLI commands are in the "Set up your t
 
 ### 3. Configure environment
 
+Create `.env`:
+
 ```bash
 # Tenant domain, no https://, no trailing slash
-export AUTH0_DOMAIN=your-tenant.us.auth0.com
+AUTH0_DOMAIN=your-tenant.us.auth0.com
 
 # The MCP server's own API identifier, which is also its public URL. Clients request a
 # token for exactly this value, and the server publishes it as the protected resource.
-export AUTH0_AUDIENCE=http://localhost:3000/mcp
+AUTH0_AUDIENCE=http://localhost:3000/mcp
 
 # Only for tools that exchange tokens: a Custom API client tied to AUTH0_AUDIENCE
-export AUTH0_CLIENT_ID=
-export AUTH0_CLIENT_SECRET=
+AUTH0_CLIENT_ID=
+AUTH0_CLIENT_SECRET=
 ```
+
+Keep `.env` out of git, and start the server with `node --env-file=.env` (Node.js 20.6 or later).
 
 `createNodeMcpHandler`, `createMcpSdkHandler` and `createMcpHandler` read these four variables when you do not pass `client`. `createMcpClient` itself reads nothing from the environment: to build a client from it, use `createMcpClient(resolveMcpClientOptions({ ... }))`. A missing domain or audience throws `InvalidConfigurationError` at startup.
 
@@ -127,7 +131,7 @@ For how the exchange works, see On-Behalf-Of.
    ```
 
 2. Fetch `http://localhost:3000/.well-known/oauth-protected-resource/mcp` and check that `resource` is the audience and `authorization_servers` is `https://<domain>/`.
-3. Call a tool with an access token issued for the audience (a machine-to-machine client with a grant to the MCP API works for a first test), or add the server to an MCP client:
+3. Call a tool with an access token issued for the audience (a machine-to-machine client with a grant to the MCP API checks token verification only, because it has no user `sub` and so cannot test On-Behalf-Of, and the grant should be removed afterwards), or add the server to an MCP client:
 
    ```bash
    claude mcp add --transport http my-server http://localhost:3000/mcp
@@ -201,11 +205,5 @@ import { createNodeMcpHandler, createMcpSdkHandler } from '@auth0/ai-mcp/mcp-sdk
 - `AUTH0_CLIENT_ID` and `AUTH0_CLIENT_SECRET` - the client used for token exchanges
 
 **Docs in the package:**
-- [Handler and adapters](https://github.com/auth0/auth0-ai-js/blob/main/packages/ai-mcp/docs/Handler.md)
-- [Token verification](https://github.com/auth0/auth0-ai-js/blob/main/packages/ai-mcp/docs/TokenVerification.md)
-- [Scope enforcement](https://github.com/auth0/auth0-ai-js/blob/main/packages/ai-mcp/docs/ScopeEnforcement.md)
-- [On Behalf Of](https://github.com/auth0/auth0-ai-js/blob/main/packages/ai-mcp/docs/OnBehalfOf.md)
-- [Token caching](https://github.com/auth0/auth0-ai-js/blob/main/packages/ai-mcp/docs/TokenCaching.md)
-- [Organization policy](https://github.com/auth0/auth0-ai-js/blob/main/packages/ai-mcp/docs/OrganizationPolicy.md)
 - [Errors](https://github.com/auth0/auth0-ai-js/blob/main/packages/ai-mcp/docs/Errors.md)
 - [Example server](https://github.com/auth0/auth0-ai-js/tree/main/examples/ai-mcp-server)

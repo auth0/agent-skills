@@ -21,7 +21,7 @@ Secure a Node.js MCP server built on FastMCP with Auth0 using `@auth0/ai-fastmcp
 ### 1. Install
 
 ```bash
-npm install @auth0/ai-fastmcp @auth0/ai-mcp fastmcp zod
+npm install --save-exact @auth0/ai-fastmcp @auth0/ai-mcp fastmcp zod
 ```
 
 This is the install line of the package README. `@auth0/ai-fastmcp` declares `@auth0/ai-mcp` as a peer at `*`, which does not match a prerelease version, so if only prereleases are published for the packages, install exact versions (for example `@auth0/ai-mcp@1.0.0-beta.1`) and check the dist-tags with `npm view @auth0/ai-fastmcp dist-tags`.
@@ -38,23 +38,29 @@ The tenant needs the following. The exact CLI commands are in the "Set up your t
   auth0 apis create --name "Orders MCP" --identifier "http://localhost:3000/mcp" --signing-alg RS256 --scopes "read:orders,write:orders,refund:orders"
   ```
 
+  An API identifier cannot be changed after it is created, so this `http://localhost` API is for development only. Create a separate `https` API for production.
+
 - The tool scopes added to that API, one per gated tool.
 - The MCP client registered on the tenant, with a client grant to the MCP API that lists every tool scope.
 - For tools that call downstream APIs, an OBO client and one API per downstream service. See On-Behalf-Of for the setup.
 
 ### 3. Configure environment
 
+Create `.env`:
+
 ```bash
 # Tenant domain, no https://, no trailing slash
-export AUTH0_DOMAIN=your-tenant.us.auth0.com
+AUTH0_DOMAIN=your-tenant.us.auth0.com
 
 # The MCP server's own API identifier, which is also its public URL
-export AUTH0_AUDIENCE=http://localhost:3000/mcp
+AUTH0_AUDIENCE=http://localhost:3000/mcp
 
 # Only for tools that exchange tokens: a Custom API client tied to AUTH0_AUDIENCE
-export AUTH0_CLIENT_ID=
-export AUTH0_CLIENT_SECRET=
+AUTH0_CLIENT_ID=
+AUTH0_CLIENT_SECRET=
 ```
+
+Keep `.env` out of git, and start the server with `node --env-file=.env` (Node.js 20.6 or later).
 
 `createFastMcpAuth()` with no argument reads these four variables. A missing domain or audience throws `InvalidConfigurationError` when you call it. To keep the settings in code pass `domain`, `audience`, `clientId` and `clientSecret`; what you leave out is still read from the environment. To share a client with other code pass `client` from `createMcpClient`. Passing `client` together with an inline client option throws.
 
@@ -115,7 +121,7 @@ server.addTool({
 
 `requiredScopes` on `withAuth0Execute` checks the `scope` claim of the caller's incoming token (never `permissions`). All listed scopes are required. A missing one gives a tool result with `isError: true`, `_meta.error` of `insufficient_scope` and text `Missing required scope: refund:orders`, with HTTP 200. To hide a tool instead, use FastMCP's `canAccess: requireScopes("admin:all")`.
 
-Per-tool scopes are not published automatically. List every scope a tool needs in `metadata.scopesSupported` (as above), otherwise an MCP client asks for none and every gated tool answers `Missing required scope`. A server-wide `requiredScopes` on `createFastMcpAuth` is published on its own.
+Per-tool scopes are not published automatically. List every scope a tool needs in `metadata.scopesSupported` (as above), otherwise an MCP client asks for none and every gated tool answers `Missing required scope`. A server-wide `requiredScopes` on `createFastMcpAuth` is published on its own, unless you set `metadata.scopesSupported`, which replaces it, so list those scopes there too.
 
 For how the exchange works, see On-Behalf-Of.
 

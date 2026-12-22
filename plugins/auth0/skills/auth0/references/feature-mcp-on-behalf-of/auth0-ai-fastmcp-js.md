@@ -26,7 +26,7 @@ server.addTool({
 });
 ```
 
-Inside any wrapped function, `getCallerMcpClientOrThrow().getTokenOnBehalfOf(...)` (from `@auth0/ai-mcp`) does the same without the session argument. A tool that is not wrapped has no request context, so the accessors return `undefined`.
+Inside any wrapped function, `getCallerMcpClientOrThrow().getTokenOnBehalfOf(...)` (from `@auth0/ai-mcp`) does the same without the session argument. A tool that is not wrapped has no request context. In that case `getCallerPrincipal()` and `getCallerMcpClient()` return `undefined`, and `getCallerMcpClientOrThrow()` throws `UnauthenticatedError`.
 
 `getTokenOnBehalfOf({ audience, scope? })` resolves to an object with `accessToken`, `expiresAt` (epoch seconds), `scope` (may be absent), `grantedScopes` (always present), and `tokenType` and `issuedTokenType` when present. Decide what a token covers with `grantedScopes`: an empty `scope` string means nothing was granted.
 
@@ -75,3 +75,5 @@ const auth = createFastMcpAuth({
 ```
 
 Once a token passes verification, `session.principal.orgId` holds the organization from the `org_id` claim. It is `null` for tokens with no organization.
+
+With `"allow"`, a token from any organization on the tenant is accepted. A server that holds data for several organizations must check `session.principal.orgId` in its tools before it returns org data.

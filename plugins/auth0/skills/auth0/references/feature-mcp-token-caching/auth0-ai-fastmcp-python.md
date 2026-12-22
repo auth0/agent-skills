@@ -9,12 +9,14 @@ Framework-specific surface only. The cache key, the scope-matching modes and the
 To turn caching on, pass a concrete `AbstractTokenStore` implementation to `Auth0FastMCPOptions` as `token_store`.
 
 ```python
+import os
+
 from auth0_ai_fastmcp import Auth0FastMCP, Auth0FastMCPOptions
 
 # store is your AbstractTokenStore implementation, domain and resource_url are your tenant and server values.
 auth0 = Auth0FastMCP(Auth0FastMCPOptions(
     domain=domain, resource_url=resource_url,
-    client_id="...", client_secret="...",
+    client_id=os.environ["OBO_CLIENT_ID"], client_secret=os.environ["OBO_CLIENT_SECRET"],
     token_store=store,
     scope_matching="strict",
 ))

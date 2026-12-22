@@ -60,8 +60,8 @@ from fastmcp import FastMCP
 from auth0_ai_fastmcp import Auth0FastMCP, Auth0FastMCPOptions
 
 auth0 = Auth0FastMCP(Auth0FastMCPOptions(
-    domain="your-tenant.auth0.com",
-    resource_url="https://your-api.example.com",
+    domain=os.environ["AUTH0_DOMAIN"],
+    resource_url=os.environ["MCP_RESOURCE_URL"],
     tool_scopes=["tool:do_thing"],
     client_id=os.environ["OBO_CLIENT_ID"],
     client_secret=os.environ["OBO_CLIENT_SECRET"],

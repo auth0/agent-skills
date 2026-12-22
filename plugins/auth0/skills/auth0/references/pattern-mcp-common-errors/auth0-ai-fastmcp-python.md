@@ -24,7 +24,7 @@ SDK-specific errors only. Tenant setup errors are in the hub.
 
 **Error:** The server raises `InsufficientScopeError`. With the `auth0_ai_fastmcp` import the client sees the plain `Missing one or more required scopes.`, even with `mask_error_details` on. Only the `auth0_ai_mcp` helpers get the `Error calling tool '<name>': ...` prefix or the masking.
 
-**Fix:** A user needs a matching `tool:*` scope to call each tool, and `with_required_scopes` raises `InsufficientScopeError` if one is missing. When the user's token lacks the tool's scope, the call is turned away before any downstream token is requested. Make sure the token carries the scope for that tool. See "A new scope never shows up in the token" if the scope is missing from the token. The `scope` claim has to be a space-separated string. A list-typed `scope` claim is read as no scopes, so every scope check fails.
+**Fix:** A user needs the scope configured for a tool to call it, and `with_required_scopes` raises `InsufficientScopeError` if one is missing. When the user's token lacks the tool's scope, the call is turned away before any downstream token is requested. Make sure the token carries the scope for that tool. See "A new scope never shows up in the token" if the scope is missing from the token. The `scope` claim has to be a space-separated string. A list-typed `scope` claim is read as no scopes, so every scope check fails.
 
 ---
 
@@ -43,7 +43,7 @@ SDK-specific errors only. Tenant setup errors are in the hub.
 **Fix:** A tool, resource or prompt let an `ApiError` or `DownscopedTokenError` escape, so the middleware replaced Auth0's message with the error code. The server log has the full error and traceback. To show the user a better message, catch `ApiError` in the handler, check `exc.code`, and raise your own `ToolError` from `fastmcp.exceptions` (`ResourceError` or `PromptError` for a resource or prompt) from it. Do not use the `ToolError` from the `mcp` SDK, because FastMCP masks that one. The middleware leaves that message as it is.
 
 ```python
-from auth0_ai_mcp import ApiError, require_caller_mcp_client
+from auth0_ai_mcp import ApiError, DownscopedTokenError, require_caller_mcp_client
 from fastmcp.exceptions import ToolError
 
 client = require_caller_mcp_client()
@@ -53,6 +53,8 @@ except ApiError as exc:
     if exc.code == "federated_connection_refresh_token_not_found":
         raise ToolError("Connect your Google account first") from exc
     raise
+except DownscopedTokenError as exc:
+    raise ToolError("Not permitted to use that account") from exc
 ```
 
 ---

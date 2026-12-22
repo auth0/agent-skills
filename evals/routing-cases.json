@@ -320,6 +320,46 @@
       "expect_refs": ["pattern-common-errors/index.md", "pattern-mcp-common-errors/index.md", "framework-ai-mcp-js/index.md"]
     },
     {
+      "id": "integrate-ai-mcp-js-from-package-json",
+      "intent": "integrate",
+      "framework": "ai-mcp-js",
+      "detected_from": ["@auth0/ai-mcp"],
+      "tooling": "cli",
+      "expect_refs": ["framework-ai-mcp-js/index.md", "tooling-cli/index.md"]
+    },
+    {
+      "id": "integrate-ai-fastmcp-js-from-fastmcp-dependency",
+      "intent": "integrate",
+      "framework": "ai-fastmcp-js",
+      "detected_from": ["fastmcp"],
+      "tooling": "cli",
+      "expect_refs": ["framework-ai-fastmcp-js/index.md", "tooling-cli/index.md"]
+    },
+    {
+      "id": "integrate-ai-mcp-js-from-mcp-server-dependency",
+      "intent": "integrate",
+      "framework": "ai-mcp-js",
+      "detected_from": ["@modelcontextprotocol/server"],
+      "tooling": "cli",
+      "expect_refs": ["framework-ai-mcp-js/index.md", "tooling-cli/index.md"]
+    },
+    {
+      "id": "integrate-ai-fastmcp-python-from-prompt",
+      "_comment": "Tier 3: the prompt says to protect a FastMCP server in a Python project, so the language picks the Python reference.",
+      "intent": "integrate",
+      "framework": "ai-fastmcp-python",
+      "tooling": "cli",
+      "expect_refs": ["framework-ai-fastmcp-python/index.md", "tooling-cli/index.md"]
+    },
+    {
+      "id": "integrate-ai-fastmcp-js-from-prompt",
+      "_comment": "Tier 3: the prompt says to protect a FastMCP server in a Node.js project, so the language picks the JavaScript reference.",
+      "intent": "integrate",
+      "framework": "ai-fastmcp-js",
+      "tooling": "cli",
+      "expect_refs": ["framework-ai-fastmcp-js/index.md", "tooling-cli/index.md"]
+    },
+    {
       "id": "integrate-ai-fastmcp-js-from-package-json",
       "intent": "integrate",
       "framework": "ai-fastmcp-js",
