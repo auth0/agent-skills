@@ -11,6 +11,9 @@ Errors raised by the SDK itself, such as middleware responses and scope errors, 
 | SDK | What it covers | Read this file |
 |---|---|---|
 | `auth0-ai-mcp` (Python) | Middleware responses, scope checks, exchange and cache errors | `Read: references/pattern-mcp-common-errors/auth0-ai-mcp-python.md` |
+| `auth0-ai-fastmcp` (Python) | Middleware and provider responses, scope checks, exchange and cache errors | `Read: references/pattern-mcp-common-errors/auth0-ai-fastmcp-python.md` |
+| `@auth0/ai-mcp` (Node.js) | Handler responses, scope checks, exchange and DPoP errors | `Read: references/pattern-mcp-common-errors/auth0-ai-mcp-js.md` |
+| `@auth0/ai-fastmcp` (Node.js) | Authenticate and tool responses, scope checks, exchange errors | `Read: references/pattern-mcp-common-errors/auth0-ai-fastmcp-js.md` |
 
 ---
 
@@ -98,7 +101,7 @@ auth0 api patch "client-grants/YOUR_GRANT_ID" \
 
 **Error:** `MCP endpoint not found`
 
-**Fix:** The URL given to Claude Code has to end in `/mcp`, because that is where the server listens. Pointing Claude Code at `http://localhost:3002` alone fails.
+**Fix:** The URL given to Claude Code has to end in the MCP path (`/mcp` unless `mcp_path` is set), because that is where the server listens. Pointing Claude Code at `http://localhost:3002` alone fails.
 
 ```bash
 claude mcp add --transport http b2b-ecommerce http://localhost:3002/mcp

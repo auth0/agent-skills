@@ -34,10 +34,9 @@ Never hard-code a literal fallback for the Auth0 domain, client ID, audience, or
 
 ## Step 1: Detect intent
 
-Match the request against the **What the developer wants** column — it describes
-the goal in plain language, not just the Auth0 term. The **Intent** you pick is a
-lookup key: in **Step 4** it appears verbatim as a section heading
-(`### feature:mfa`) listing which reference files to load.
+Match the request against the **What the developer wants** column (goals in plain
+language). The **Intent** you pick is a lookup key: **Step 4** has a section
+heading with it verbatim (`### feature:mfa`) listing the reference files to load.
 
 | What the developer wants (plain language + Auth0 term) | Intent |
 |---|---|
@@ -68,15 +67,15 @@ lookup key: in **Step 4** it appears verbatim as a section heading
 
 ### If nothing clearly matches
 
-Pick the closest goal. If the goal is genuinely unclear, ask the developer what they're trying to accomplish - don't guess an intent.
+Pick the closest goal. If it is genuinely unclear, ask what they're trying to accomplish; don't guess an intent.
 
 ---
 
 ## Step 2: Detect framework
 
-> **Skip this step for the `tooling` intent** — a CLI-first request has no
-> framework. Go to Step 3, load the tooling reference; only ask about a
-> framework if the developer later pivots to integrating auth into an app.
+> **Skip this step for the `tooling` intent**: a CLI-first request has no
+> framework. Go to Step 3; ask about a framework only if the developer later
+> pivots to integrating auth into an app.
 
 Work top-down. **Stop at the first tier that yields a framework.**
 
@@ -85,10 +84,13 @@ Work top-down. **Stop at the first tier that yields a framework.**
 ### Node.js / JavaScript / TypeScript — check `package.json` → `dependencies`
 
 Rows are most-specific first: an Ionic/Capacitor project also carries the base
-SDK, so check the `@capacitor/browser` rows before it.
+SDK, so the `@capacitor/browser` rows come first.
 
 | Package | Framework |
 |---|---|
+| `@auth0/ai-fastmcp` | `ai-fastmcp-js` |
+| `@auth0/ai-mcp` + `fastmcp` | `ai-fastmcp-js` |
+| `@auth0/ai-mcp` | `ai-mcp-js` |
 | `@capacitor/browser` + `@auth0/auth0-angular` | `ionic-angular` |
 | `@capacitor/browser` + `@auth0/auth0-react` | `ionic-react` |
 | `@capacitor/browser` + `@auth0/auth0-vue` | `ionic-vue` |
@@ -115,10 +117,12 @@ SDK, so check the `@capacitor/browser` rows before it.
 
 Rows are most-specific first: `auth0-server-python` is the framework-agnostic
 server core, so check for a co-installed web framework before falling back to the
-bare-SDK row. `auth0-ai-mcp` builds on `auth0-api-python`, so it is checked first.
+bare-SDK row. `auth0-ai-fastmcp` builds on `auth0-ai-mcp`, which builds on `auth0-api-python`, so check them in that order.
 
 | Package | Framework |
 |---|---|
+| `auth0-ai-fastmcp` | `ai-fastmcp-python` |
+| `auth0-ai-mcp` + `fastmcp` | `ai-fastmcp-python` |
 | `auth0-ai-mcp` | `ai-mcp-python` |
 | `auth0-server-python` + `flask` | `flask` |
 | `auth0-server-python` (no Flask web framework) | `server-python` |
@@ -157,7 +161,7 @@ bare-SDK row. `auth0-ai-mcp` builds on `auth0-api-python`, so it is checked firs
 | `auth0/login` + `AuthorizationGuard` | `laravel-api` |
 
 > If `auth0/auth0-php` is installed but no `SdkConfiguration` strategy is set
-> yet (fresh project), fall through to variant disambiguation below.
+> (fresh project), fall through to variant disambiguation below.
 
 ### Go — check `go.mod`
 
@@ -197,8 +201,11 @@ variant is resolved in "Variant disambiguation" below. As in Tier 1, check the
 | `expo` in `package.json` | `expo` |
 | `react-native` (no `expo`) | `react-native` |
 | `react` (no meta-framework above) | `react` (SPA) — see note |
+| `fastmcp` in `package.json` | `ai-fastmcp-js` |
+| `@modelcontextprotocol/server` in `package.json` | `ai-mcp-js` |
 | `express` in `package.json` | `express` (variant below) |
 | `fastify` in `package.json` | `fastify` (variant below) |
+| `fastmcp` in `requirements.txt`/`pyproject.toml` | `ai-fastmcp-python` |
 | `mcp` in `requirements.txt`/`pyproject.toml` with no `fastmcp`, and the project serves tools (not only an MCP client) | `ai-mcp-python` |
 | `flask` in `requirements.txt`/`pyproject.toml` | `flask` |
 | `fastapi` in `requirements.txt`/`pyproject.toml` | `fastapi-api` (variant below) |
@@ -217,8 +224,7 @@ variant is resolved in "Variant disambiguation" below. As in Tier 1, check the
 | `*.csproj` ASP.NET (web app or API) | `aspnetcore` (variant below) |
 
 > **`react` note:** a plain React project maps to `react` for an SPA using the
-> React SDK, or `spa-js` if the app is framework-agnostic vanilla JS. If unclear,
-> ask before loading.
+> React SDK, or `spa-js` for framework-agnostic vanilla JS. If unclear, ask.
 
 ### Tier 3 — Framework from the prompt
 
@@ -242,7 +248,8 @@ request. **Stop at the first match.**
 | Express (web app / server-rendered) | `express` |
 | Express API / protect API routes | `express-jwt` |
 | Fastify (web) / Fastify API | `fastify` / `fastify-api` |
-| `auth0-ai-mcp` / protecting a Python MCP server with Auth0 (official `mcp` SDK, FastAPI or Starlette) | `ai-mcp-python` |
+| `auth0-ai-fastmcp` / `@auth0/ai-fastmcp` / protecting a FastMCP server with Auth0 (pick by language) | `ai-fastmcp-python` / `ai-fastmcp-js` |
+| `auth0-ai-mcp` / `@auth0/ai-mcp` / protecting an MCP server with Auth0 (official `mcp` SDK, FastAPI, Starlette; Node `@modelcontextprotocol/server`; pick by language) | `ai-mcp-python` / `ai-mcp-js` |
 | Flask | `flask` |
 | FastAPI (web app) / FastAPI API | `server-python` / `fastapi-api` |
 | `auth0-server-python` / framework-agnostic Python server SDK / Python OIDC web server with no dedicated reference (Django, Starlette, Sanic, Quart, aiohttp) | `server-python` |
@@ -264,8 +271,8 @@ request. **Stop at the first match.**
 > **React Router note:** map to `react-router` only with a framework-mode signal
 > (v7+ framework mode, `react-router.config.ts`, `@react-router/dev`,
 > `app/routes.ts`, or `@auth0/auth0-react-router`). A plain "React Router"
-> mention — or loaders/actions alone, which data-mode SPAs also use — may be a
-> library-mode SPA, which maps to `react`. If unclear, ask before loading.
+> mention, or loaders/actions alone (data-mode SPAs use them too), may be a
+> library-mode SPA: map to `react`. If unclear, ask.
 
 ### Variant disambiguation (web app vs API)
 
@@ -281,8 +288,8 @@ pin the variant, choose **intent-first**:
 | laravel | `laravel` | `laravel-api` | API-only (token guard), no Blade UI |
 | aspnetcore | `aspnetcore-auth` | `aspnetcore-api` | Web API / JWT bearer, no cookie login UI |
 
-If intent is still ambiguous (both a UI and protected endpoints, or unclear),
-**state what you detected and ask the developer** web app vs API before loading.
+If still ambiguous (a UI and protected endpoints, or unclear), **state what you
+detected and ask** web app vs API before loading.
 
 ### If nothing matched
 
@@ -299,8 +306,6 @@ present and consistent.
 
 ## Step 3: Detect tooling
 
-Read the project file tree and the request — a project-context decision, not a product preference.
-
 | Project has... | Load |
 |---|---|
 | `terraform/` directory OR any `*.tf` files | `tooling-terraform/index.md` |
@@ -312,15 +317,13 @@ Read the project file tree and the request — a project-context decision, not a
 
 ## Step 4: Load reference files
 
-Find the section below whose heading matches the **Intent** you picked in
-Step 1, then read the reference files it lists.
+Read the files listed under the heading that matches your **Intent**.
 
 ### integrate
 ```
 Read: references/framework-{framework}/index.md
 Read: references/tooling-{tooling}/index.md
-Follow the integration workflow in references/framework-{framework}/index.md.
-Use references/tooling-{tooling}/index.md for all Auth0 tenant configuration steps.
+Follow the framework workflow; use the tooling file for all tenant configuration.
 ```
 
 ### feature:mfa
@@ -333,7 +336,7 @@ Read: references/tooling-{tooling}/index.md
 ### feature:passkeys
 ```
 Read: references/feature-passkeys/index.md
-Then Read the detected SDK's passkey leaf from the hub's "Example code snippets" table (e.g. nextjs → nextjs-auth0.md; react-native/expo → ONLY react-native-auth0.md, which covers react-native-web — never auth0-react.md) — it has the exact API and ceremony; don't implement from framework-{framework}/index.md alone.
+Then Read the detected SDK's passkey leaf from the hub's "Example code snippets" table (e.g. nextjs → nextjs-auth0.md; react-native/expo → ONLY react-native-auth0.md, which covers react-native-web, never auth0-react.md). It has the exact API and ceremony; don't implement from framework-{framework}/index.md alone.
 Read: references/tooling-{tooling}/index.md
 If framework detected: Read references/framework-{framework}/index.md
 ```
@@ -382,7 +385,7 @@ Read: references/tooling-{tooling}/index.md
 Read: references/feature-dpop/index.md
 Read: references/tooling-{tooling}/index.md
 If a SPA framework is detected (vue/react/angular/spa-js): Read references/framework-{framework}/index.md
-DPoP is SPA-only (no SSR: Next.js/Nuxt) — feature-dpop/index.md states the exclusion.
+DPoP is SPA-only (no SSR: Next.js/Nuxt).
 ```
 
 ### feature:custom-token-exchange
@@ -409,7 +412,7 @@ If framework detected: Read references/framework-{framework}/index.md
 ### feature:mcp-on-behalf-of
 ```
 Read: references/feature-mcp-on-behalf-of/index.md
-Then Read the detected SDK's leaf from the hub's SDK table. It has the exact calls, so don't implement from framework-{framework}/index.md alone.
+Then Read the detected SDK's leaf from the hub's SDK table (exact calls; don't implement from framework-{framework}/index.md alone).
 Read: references/tooling-{tooling}/index.md
 If framework detected: Read references/framework-{framework}/index.md
 ```
@@ -433,7 +436,7 @@ If multi-tenant / B2B architecture: Read references/pattern-multi-tenant/index.m
 ### debug
 ```
 Read: references/pattern-common-errors/index.md
-If the framework is `ai-mcp-python`: Read references/pattern-mcp-common-errors/index.md, then Read the SDK's leaf from its hub table.
+If the framework is `ai-mcp-*` or `ai-fastmcp-*`: Read references/pattern-mcp-common-errors/index.md, then Read the SDK's leaf from its hub table.
 If framework detected: Read references/framework-{framework}/index.md
 ```
 
@@ -465,21 +468,20 @@ Read: references/feature-audit/index.md
 Read: references/feature-audit-pricing/index.md
 Read: references/feature-audit-remediation/index.md
 Read: references/tooling-{tooling}/index.md
-If a scan can run, do the audit workflow first, then score and recommend a plan. If not, score capability coverage and recommend anyway. Never quote Enterprise pricing.
+If a scan can run, audit first, then score and recommend a plan. If not, score capability coverage and recommend anyway. Never quote Enterprise pricing.
 ```
 
 ### upgrade-sdk
 ```
 Read: references/framework-{framework}/index.md
 Follow its "Major Version Migration" section (e.g. Auth0.swift v3, Auth0.Android v4).
-This is an Auth0 SDK version bump — NOT a provider migration. Do not load feature-migration/index.md.
+This is an Auth0 SDK version bump, NOT a provider migration. Do not load feature-migration/index.md.
 If no framework is detected: ask which Auth0 SDK the developer is upgrading.
 ```
 
 ### tooling
 ```
 Read: references/tooling-{tooling}/index.md
-No framework file — this is a CLI/tooling-only task (create apps/APIs, script
-tenant setup, automate config in CI). If the developer then wants to integrate
-auth into an app, return to Step 1 with the integrate intent.
+No framework file: this is a CLI/tooling-only task. If the developer then wants
+to integrate auth into an app, return to Step 1 with the integrate intent.
 ```
