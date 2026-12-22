@@ -108,6 +108,10 @@ jobs:
         uv run --with pytest python -m pytest scripts/test_check_routing_evals.py -q
         uv run python scripts/check_routing_evals.py plugins/auth0/skills/auth0
 
+    - name: Snyk findings gate tests
+      run: |
+        uv run --with pytest python -m pytest scripts/test_check_snyk_findings.py scripts/test_e2e_check_snyk_findings.py scripts/test_chaos_check_snyk_findings.py -q
+
     - name: Structural gate (validate-skill.sh)
       run: |
         # Local structural gate: enforces EXPECTED_FRAMEWORKS presence,
