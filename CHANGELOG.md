@@ -1,5 +1,23 @@
 # Change Log
 
+## [v2.11.0](https://github.com/auth0/agent-skills/tree/v2.11.0) (2026-12-22)
+[Full Changelog](https://github.com/auth0/agent-skills/compare/v2.10.0...v2.11.0)
+
+**Added**
+- feat(auth0-ai-fastmcp): add references for protecting FastMCP servers (Python and Node.js) [\#274](https://github.com/auth0/agent-skills/pull/274) ([kishore7snehil](https://github.com/kishore7snehil))
+- feat(auth0-ai-mcp): add references for protecting Python MCP servers [\#273](https://github.com/auth0/agent-skills/pull/273) ([kishore7snehil](https://github.com/kishore7snehil))
+
+**Changed**
+- refactor(auth0): trim the Token Vault references and fix inaccurate SDK guidance [\#304](https://github.com/auth0/agent-skills/pull/304) ([kailash-b](https://github.com/kailash-b))
+- refactor(auth0): trim the Passkeys references and fix inaccurate SDK guidance [\#302](https://github.com/auth0/agent-skills/pull/302) ([kailash-b](https://github.com/kailash-b))
+- refactor(auth0): trim the Organizations references and fix inaccurate SDK guidance [\#301](https://github.com/auth0/agent-skills/pull/301) ([kailash-b](https://github.com/kailash-b))
+- refactor(auth0): trim the MFA references and fix inaccurate SDK guidance [\#300](https://github.com/auth0/agent-skills/pull/300) ([kailash-b](https://github.com/kailash-b))
+- refactor(auth0): trim the Enterprise Connect references and fix inaccurate SDK guidance [\#305](https://github.com/auth0/agent-skills/pull/305) ([kailash-b](https://github.com/kailash-b))
+- refactor(auth0): trim the Custom Token Exchange references and fix inaccurate SDK guidance [\#306](https://github.com/auth0/agent-skills/pull/306) ([kailash-b](https://github.com/kailash-b))
+
+**Security**
+- fix(auth0): reword healthcheck company-context scope to clear Snyk E004 [\#307](https://github.com/auth0/agent-skills/pull/307) ([sanchitmehtagit](https://github.com/sanchitmehtagit))
+
 ## [v2.10.0](https://github.com/auth0/agent-skills/tree/v2.10.0) (2026-12-10)
 [Full Changelog](https://github.com/auth0/agent-skills/compare/v2.9.2...v2.10.0)
 
