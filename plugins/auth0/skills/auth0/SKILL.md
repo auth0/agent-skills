@@ -276,7 +276,7 @@ request. **Stop at the first match.**
 
 ### Variant disambiguation (web app vs API)
 
-Some frameworks have separate web-app and API references. When Tier 1 did not
+Some frameworks have separate web-app and API quickstarts. When Tier 1 did not
 pin the variant, choose **intent-first**:
 
 | Base | Web-app variant | API variant | Choose API when… |
@@ -315,37 +315,49 @@ present and consistent.
 
 ---
 
+## Step 3b: Read the quickstart and plan
+
+| Intent | Load |
+|---|---|
+| every intent except universal-portals, custom-domains, acul, branding, audit, healthcheck, debug:rate-limit, upgrade-sdk | `pattern-quickstart/index.md`, `tooling-auth0-docs/index.md` |
+
+When Step 2 found a framework (except Vercel), read its
+quickstart as `pattern-quickstart` describes; its rules win where they differ.
+Frameworks with no quickstart (see Step 4) use their own
+framework reference. The quickstart supplies
+setup, packages and code; Step 4 supplies feature and tenant steps. If the task changes code or the tenant, print a short plan first, then do it. Ask only for what you can't read, such as the tenant domain.
+
+---
+
 ## Step 4: Load reference files
 
 Read the files listed under the heading that matches your **Intent**.
 
 ### integrate
 ```
-Read: references/framework-{framework}/index.md
 Read: references/tooling-{tooling}/index.md
-Follow the framework workflow; use the tooling file for all tenant configuration.
+If the framework is auth0-api-js, auth0-auth-js, auth0-server-js, node-auth0, ai-mcp-python, ai-mcp-js, ai-fastmcp-python or ai-fastmcp-js (no quickstart): Read references/framework-{framework}/index.md
+Use the tooling file for all tenant configuration.
 ```
 
 ### feature:mfa
 ```
 Read: references/feature-mfa/index.md
-Then Read the detected SDK's MFA leaf from the hub's "Example code snippets" table — it has the exact API and gotchas; don't implement from the hub or framework-{framework}/index.md alone.
+Then Read the detected SDK's MFA leaf from the hub's "Example code snippets" table — it has the exact API and gotchas. If the hub has no row for the SDK, use its language-neutral mechanics. Don't implement from the quickstart alone.
 Read: references/tooling-{tooling}/index.md
 ```
 
 ### feature:passkeys
 ```
 Read: references/feature-passkeys/index.md
-Then Read the detected SDK's passkey leaf from the hub's "Example code snippets" table (e.g. nextjs → nextjs-auth0.md; react-native/expo → ONLY react-native-auth0.md, which covers react-native-web, never auth0-react.md). It has the exact API and ceremony; don't implement from framework-{framework}/index.md alone.
+Then Read the detected SDK's passkey leaf from the hub's "Example code snippets" table (e.g. nextjs → nextjs-auth0.md; react-native/expo → ONLY react-native-auth0.md, which covers react-native-web — never auth0-react.md) — it has the exact API and ceremony; don't implement from the quickstart alone.
 Read: references/tooling-{tooling}/index.md
-If framework detected: Read references/framework-{framework}/index.md
 ```
 
 ### feature:organizations
 ```
 Read: references/feature-organizations/index.md
 Read: references/tooling-{tooling}/index.md
-If framework detected: Read references/framework-{framework}/index.md
 If multi-tenant architecture / B2B SaaS design question: also Read references/pattern-multi-tenant/index.md
 ```
 
@@ -353,7 +365,6 @@ If multi-tenant architecture / B2B SaaS design question: also Read references/pa
 ```
 Read: references/feature-enterprise-connect/index.md
 Read: references/tooling-{tooling}/index.md
-If framework detected: Read references/framework-{framework}/index.md
 ```
 
 ### feature:universal-portals
@@ -384,7 +395,6 @@ Read: references/tooling-{tooling}/index.md
 ```
 Read: references/feature-dpop/index.md
 Read: references/tooling-{tooling}/index.md
-If a SPA framework is detected (vue/react/angular/spa-js): Read references/framework-{framework}/index.md
 DPoP is SPA-only (no SSR: Next.js/Nuxt).
 ```
 
@@ -392,21 +402,18 @@ DPoP is SPA-only (no SSR: Next.js/Nuxt).
 ```
 Read: references/feature-custom-token-exchange/index.md
 Read: references/tooling-{tooling}/index.md
-If framework detected: Read references/framework-{framework}/index.md
 ```
 
 ### feature:personal-agent-protocol
 ```
 Read: references/feature-personal-agent-protocol/index.md
 Read: references/tooling-{tooling}/index.md
-If framework detected: Read references/framework-{framework}/index.md
 ```
 
 ### feature:token-vault
 ```
 Read: references/feature-token-vault/index.md
 Read: references/tooling-{tooling}/index.md
-If framework detected: Read references/framework-{framework}/index.md
 ```
 
 ### feature:mcp-on-behalf-of
@@ -428,7 +435,6 @@ If framework detected: Read references/framework-{framework}/index.md
 ### guidance
 ```
 Read: references/pattern-security/index.md
-If framework detected: Read references/framework-{framework}/index.md (for SDK-specific guidance — token storage, session handling, route protection)
 If token handling / JWT vs opaque / storage: Read references/pattern-token-handling/index.md
 If multi-tenant / B2B architecture: Read references/pattern-multi-tenant/index.md + references/feature-organizations/index.md
 ```
@@ -436,8 +442,7 @@ If multi-tenant / B2B architecture: Read references/pattern-multi-tenant/index.m
 ### debug
 ```
 Read: references/pattern-common-errors/index.md
-If the framework is `ai-mcp-*` or `ai-fastmcp-*`: Read references/pattern-mcp-common-errors/index.md, then Read the SDK's leaf from its hub table.
-If framework detected: Read references/framework-{framework}/index.md
+If the framework is `ai-mcp-python`, `ai-mcp-js`, `ai-fastmcp-python` or `ai-fastmcp-js`: Read references/framework-{framework}/index.md and references/pattern-mcp-common-errors/index.md, then Read the SDK's leaf from its hub table.
 ```
 
 ### debug:rate-limit
@@ -449,7 +454,6 @@ Read: references/pattern-rate-limiting/index.md
 ```
 Read: references/feature-migration/index.md
 Read: references/tooling-{tooling}/index.md
-If framework detected: Read references/framework-{framework}/index.md
 ```
 
 ### audit
@@ -473,8 +477,9 @@ If a scan can run, audit first, then score and recommend a plan. If not, score c
 
 ### upgrade-sdk
 ```
-Read: references/framework-{framework}/index.md
-Follow its "Major Version Migration" section (e.g. Auth0.swift v3, Auth0.Android v4).
+Read: references/tooling-auth0-docs/index.md
+Find the SDK repo, read its *MIGRATION* guide and the target major version's release notes, and follow them.
+If there is none, say so and ask. Fetch the latest SDK version; don't use one from memory.
 This is an Auth0 SDK version bump, NOT a provider migration. Do not load feature-migration/index.md.
 If no framework is detected: ask which Auth0 SDK the developer is upgrading.
 ```

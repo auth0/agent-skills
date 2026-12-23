@@ -125,7 +125,7 @@ The response is `{"ticket":"https://..."}`; return that URL for the developer to
 ## Related capabilities
 
 - `feature-organizations` - organizations, verified domains, members and roles; the organization that HRD resolves is configured there.
-- `framework-{framework}` - the detected SDK's base integration (except `@auth0/auth0-express`, above).
+- The framework's quickstart in the Auth0 docs - the detected SDK's base integration (except `@auth0/auth0-express`, above).
 
 ## References
 

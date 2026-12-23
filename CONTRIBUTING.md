@@ -51,7 +51,9 @@ for why. To add or change coverage:
 Every reference is a directory `<name>/` with an `index.md` (see "Adding a
 reference"); pick the prefix that fits:
 - `feature-<name>/` — a capability spanning frameworks (e.g. mfa, dpop).
-- `framework-<name>/` — a single SDK/framework integration.
+- `framework-<name>/` — an SDK with no Auth0 docs quickstart (e.g. node-auth0).
+  Framework quickstarts are read from the Auth0 docs via `pattern-quickstart`,
+  so a new framework needs router rows, not a reference.
 - `tooling-<name>/` — a provisioning tool (cli, mcp, terraform).
 - `pattern-<name>/` — cross-cutting guidance.
 
@@ -74,8 +76,8 @@ guaranteed.
   (Auth0 SDK package), Tier 2 (non-Auth0 workspace dependency), Tier 3 (prompt
   keyword) — and, if it has a web-vs-API split, a row in "Variant
   disambiguation." The reachability checker derives routable slugs directly from
-  these router tables (the backticked value column), so simply naming your
-  `<slug>` in a table makes `framework-<slug>/index.md` reachable — there is no
+  these router tables (the backticked value column). A framework slug needs no
+  file; a `framework-<slug>/` directory that exists must be routed. There is no
   separate list to update.
 
 ### Adding a reference

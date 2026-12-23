@@ -56,13 +56,10 @@ if ! grep -q "pattern-common-errors" "$SKILL_MD"; then
   exit 1
 fi
 
-# Framework file checks. Every reference is a directory whose index.md the
-# router opens by name, so this loop just asserts index.md exists for each
-# expected framework. This list is a smoke check only; the authoritative
-# "every routed framework has a file and every file is routed" guarantee is
-# enforced by scripts/check_router_reachability.py (run below), which derives
-# slugs from the router itself. Keep this list in sync when adding frameworks.
-EXPECTED_FRAMEWORKS="react nextjs vue angular spa-js nuxt tanstack-start express flask fastify fastify-api java-mvc aspnetcore-auth aspnetcore-api php php-api express-jwt fastapi-api springboot-api go react-native expo ionic-angular ionic-react ionic-vue android swift kmp flutter-native flutter-web flutter-windows laravel laravel-api maui net-android net-ios winforms wpf node-auth0 auth0-auth-js auth0-server-js auth0-api-js react-router"
+# SDK-only references. Every other framework slug is backed by a quickstart in
+# the Auth0 docs (see references/pattern-quickstart); check_router_reachability.py
+# checks that every reference dir that exists is routed.
+EXPECTED_FRAMEWORKS="node-auth0 auth0-auth-js auth0-server-js auth0-api-js"
 for fw in $EXPECTED_FRAMEWORKS; do
   if [ ! -f "$REFS_DIR/framework-$fw/index.md" ]; then
     echo "FAIL: missing references/framework-$fw/index.md"
@@ -101,14 +98,14 @@ if [ "$ORG_LINES" -lt 80 ]; then
   exit 1
 fi
 
-for t in cli mcp terraform vercel; do
+for t in cli mcp terraform vercel auth0-docs; do
   if [ ! -f "$REFS_DIR/tooling-$t/index.md" ]; then
     echo "FAIL: missing references/tooling-$t/index.md"
     exit 1
   fi
 done
 
-for p in security token-handling multi-tenant rate-limiting common-errors; do
+for p in security token-handling multi-tenant rate-limiting common-errors quickstart; do
   if [ ! -f "$REFS_DIR/pattern-$p/index.md" ]; then
     echo "FAIL: missing references/pattern-$p/index.md"
     exit 1
