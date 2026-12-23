@@ -224,8 +224,7 @@ variant is resolved in "Variant disambiguation" below. As in Tier 1, check the
 | `*.csproj` ASP.NET (web app or API) | `aspnetcore` (variant below) |
 
 > **`react` note:** a plain React project maps to `react` for an SPA using the
-> React SDK, or `spa-js` if the app is framework-agnostic vanilla JS. If unclear,
-> ask before reading its quickstart.
+> React SDK, or `spa-js` for framework-agnostic vanilla JS. If unclear, ask.
 
 ### Tier 3 — Framework from the prompt
 
@@ -272,8 +271,8 @@ request. **Stop at the first match.**
 > **React Router note:** map to `react-router` only with a framework-mode signal
 > (v7+ framework mode, `react-router.config.ts`, `@react-router/dev`,
 > `app/routes.ts`, or `@auth0/auth0-react-router`). A plain "React Router"
-> mention — or loaders/actions alone, which data-mode SPAs also use — may be a
-> library-mode SPA, which maps to `react`. If unclear, ask before reading its quickstart.
+> mention, or loaders/actions alone (data-mode SPAs use them too), may be a
+> library-mode SPA: map to `react`. If unclear, ask.
 
 ### Variant disambiguation (web app vs API)
 
@@ -289,8 +288,8 @@ pin the variant, choose **intent-first**:
 | laravel | `laravel` | `laravel-api` | API-only (token guard), no Blade UI |
 | aspnetcore | `aspnetcore-auth` | `aspnetcore-api` | Web API / JWT bearer, no cookie login UI |
 
-If intent is still ambiguous (both a UI and protected endpoints, or unclear),
-**state what you detected and ask the developer** web app vs API before reading its quickstart.
+If still ambiguous (a UI and protected endpoints, or unclear), **state what you
+detected and ask** web app vs API before loading.
 
 ### If nothing matched
 
@@ -320,24 +319,13 @@ present and consistent.
 
 | Intent | Load |
 |---|---|
-| every intent except universal-portals, custom-domains, acul, branding, audit, healthcheck, debug:rate-limit and upgrade-sdk | `pattern-quickstart/index.md`, `tooling-auth0-docs/index.md` |
+| every intent except universal-portals, custom-domains, acul, branding, audit, healthcheck, debug:rate-limit, upgrade-sdk | `pattern-quickstart/index.md`, `tooling-auth0-docs/index.md` |
 
-The `pattern-quickstart` rules apply to every integration, even when no
-quickstart exists. When Step 2 found a framework (skip this for the Vercel
-integration), read its quickstart as `pattern-quickstart` describes, using the
-Auth0 docs reference. If the framework is auth0-api-js, auth0-auth-js,
-auth0-server-js, node-auth0, ai-mcp-python, ai-mcp-js, ai-fastmcp-python or ai-fastmcp-js (no quickstart), read its own reference,
-references/framework-{framework}/index.md, for every intent. Follow the
-quickstart for the package, steps and code; the `pattern-quickstart` rules win
-where they differ. If the task changes code
-or the tenant, print a short plan first: the SDK to install, the tenant changes,
-the code changes, and the checks you will run. Then carry it out. Stop to ask
-only for something you can't read yourself and can't work without, such as the
-tenant domain.
-
-The quickstart supplies setup steps, packages, versions and code. The Step 4
-reference supplies feature details and the tenant steps (through the tooling
-reference).
+When Step 2 found a framework (except Vercel), read its
+quickstart as `pattern-quickstart` describes; its rules win where they differ.
+Frameworks with no quickstart (see Step 4) use their own
+framework reference. The quickstart supplies
+setup, packages and code; Step 4 supplies feature and tenant steps. If the task changes code or the tenant, print a short plan first, then do it. Ask only for what you can't read, such as the tenant domain.
 
 ---
 
@@ -349,14 +337,13 @@ Read the files listed under the heading that matches your **Intent**.
 ```
 Read: references/tooling-{tooling}/index.md
 If the framework is auth0-api-js, auth0-auth-js, auth0-server-js, node-auth0, ai-mcp-python, ai-mcp-js, ai-fastmcp-python or ai-fastmcp-js (no quickstart): Read references/framework-{framework}/index.md
-Follow the quickstart read in Step 3b.
-Use references/tooling-{tooling}/index.md for all Auth0 tenant configuration steps.
+Use the tooling file for all tenant configuration.
 ```
 
 ### feature:mfa
 ```
 Read: references/feature-mfa/index.md
-Then Read the detected SDK's MFA leaf from the hub's "Example code snippets" table — it has the exact API and gotchas. If the hub has no row for the SDK, use the hub's language-neutral mechanics. Don't implement from the quickstart alone.
+Then Read the detected SDK's MFA leaf from the hub's "Example code snippets" table — it has the exact API and gotchas. If the hub has no row for the SDK, use its language-neutral mechanics. Don't implement from the quickstart alone.
 Read: references/tooling-{tooling}/index.md
 ```
 
@@ -408,7 +395,7 @@ Read: references/tooling-{tooling}/index.md
 ```
 Read: references/feature-dpop/index.md
 Read: references/tooling-{tooling}/index.md
-DPoP is SPA-only (no SSR: Next.js/Nuxt) — feature-dpop/index.md states the exclusion.
+DPoP is SPA-only (no SSR: Next.js/Nuxt).
 ```
 
 ### feature:custom-token-exchange
@@ -491,9 +478,9 @@ If a scan can run, audit first, then score and recommend a plan. If not, score c
 ### upgrade-sdk
 ```
 Read: references/tooling-auth0-docs/index.md
-Find the SDK repo (its quickstart in the Auth0 docs, or the package registry page), look in its root and docs/ for a *MIGRATION* guide, read it with the target major version's release notes, and follow them.
-If there is none, say so and ask; don't invent breaking changes from memory. Fetch the latest SDK version; don't use one from memory.
-This is an Auth0 SDK version bump — NOT a provider migration. Do not load feature-migration/index.md.
+Find the SDK repo, read its *MIGRATION* guide and the target major version's release notes, and follow them.
+If there is none, say so and ask. Fetch the latest SDK version; don't use one from memory.
+This is an Auth0 SDK version bump, NOT a provider migration. Do not load feature-migration/index.md.
 If no framework is detected: ask which Auth0 SDK the developer is upgrading.
 ```
 
