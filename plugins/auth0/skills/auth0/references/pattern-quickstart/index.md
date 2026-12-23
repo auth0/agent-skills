@@ -27,7 +27,8 @@ is your only documentation source.
    remember differs from the quickstart's, use the quickstart's. Don't read
    `node_modules` or SDK source to learn the API.
 
-Those two reads are all the docs you read. Don't use docs search, list the docs
+Those two reads are all the docs you read, plus any line ranges needed to get
+past the output cap in the docs reference. Don't use docs search, list the docs
 tree, or open GitHub or other sites. Retry a read only if it fails or finds
 nothing. If a step is missing, say so in your reply, make the simplest choice,
 and carry on.

@@ -25,6 +25,13 @@ A quickstart link such as `/docs/quickstart/backend/fastify` or
 `/docs/quickstart/spa/react/interactive` is a page. Drop any `/interactive`,
 then `cat` the link with `.mdx` added (`/docs/quickstart/backend/fastify.mdx`).
 If that file is missing, try `<link>/index.mdx`; the docs use both layouts.
+
+A tool result is cut at about 30,000 characters and ends with
+`... (output truncated)`. Many quickstarts are longer. When you see that line,
+read the rest in line ranges, such as `sed -n '1,600p'` then `sed -n '601,1200p'`
+on the same file, until a range comes back without it. (`tail -c +N` doesn't
+skip ahead.)
+
 If the Auth0 docs MCP server is connected to your agent, call the tools
 directly. Otherwise call them over HTTP, with no login:
 
