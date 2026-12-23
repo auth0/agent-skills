@@ -49,7 +49,7 @@
       "intent": "integrate",
       "framework": "fastify",
       "tooling": "cli",
-      "expect_refs": ["tooling-cli/index.md"]
+      "expect_refs": ["pattern-quickstart/index.md", "tooling-auth0-docs/index.md", "tooling-cli/index.md"]
     },
     {
       "id": "integrate-fastify-api",
@@ -57,7 +57,7 @@
       "intent": "integrate",
       "framework": "fastify-api",
       "tooling": "cli",
-      "expect_refs": ["tooling-cli/index.md"]
+      "expect_refs": ["pattern-quickstart/index.md", "tooling-auth0-docs/index.md", "tooling-cli/index.md"]
     },
     {
       "id": "integrate-flask-terraform",

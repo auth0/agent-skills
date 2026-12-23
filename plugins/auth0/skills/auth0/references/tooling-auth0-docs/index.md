@@ -4,10 +4,12 @@ How to read pages on `auth0.com/docs`. The caller says which page to read.
 
 ## Read a page
 
-Add `.md` to a docs URL to read the page as Markdown, e.g.
-`https://auth0.com/docs/quickstart/spa/react.md`. If that fails, returns only
-headings (the libraries page does), or the page is empty, read its source with
-the docs tools below.
+Read a quickstart from its `.mdx` source with the docs tools below: the `.md`
+export (`https://auth0.com/docs/quickstart/spa/react.md`) drops code inside some
+components, such as the React quickstart's login and logout snippets. For other
+pages, add `.md` to the docs URL to read it as Markdown. If that fails, returns
+only headings (the libraries page does), or the page is empty, use the docs
+tools.
 
 ## The docs tools
 
@@ -22,11 +24,7 @@ grep -A14 '"name": "React"' /docs/libraries.mdx
 A quickstart link such as `/docs/quickstart/backend/fastify` or
 `/docs/quickstart/spa/react/interactive` is a page. Drop any `/interactive`,
 then `cat` the link with `.mdx` added (`/docs/quickstart/backend/fastify.mdx`).
-If that file is missing, try `<link>/index.mdx`; the docs use both layouts. Over
-HTTP the same page is `https://auth0.com/docs/quickstart/spa/react.md`, but that
-export drops code inside some components (the React quickstart's login and logout
-snippets). If a step shows no code, read the page's `.mdx` source instead.
-
+If that file is missing, try `<link>/index.mdx`; the docs use both layouts.
 If the Auth0 docs MCP server is connected to your agent, call the tools
 directly. Otherwise call them over HTTP, with no login:
 
@@ -41,3 +39,7 @@ EOF
 
 The result is in `result.content[0].text`. If the docs can't be read at all,
 say so in your report and ask the developer. Don't fill gaps from memory.
+
+If you only need to find a page, `auth0 docs search "<query>" --json-compact`
+(Auth0 CLI with the `docs` command) lists matching pages and URLs. It returns
+snippets, not whole pages, so read the page with the tools above.

@@ -5,8 +5,11 @@ is your only documentation source.
 
 ## Read it
 
-1. Find the entry. Run one `grep` on the libraries page, using the Auth0 docs
-   reference: `grep -A14 '"name": "<Name>"' /docs/libraries.mdx`. Match the
+1. Find the entry. These have no libraries entry, so skip the grep and read
+   their quickstart directly: `ionic-angular`, `ionic-react`, `ionic-vue` and
+   `flutter-windows` (`/docs/quickstart/native/<name>.mdx`), and `wpf` and
+   `winforms` (`/docs/quickstart/native/wpf-winforms.mdx`). Otherwise run one `grep` on the libraries page, using the Auth0
+   docs reference: `grep -A14 '"name": "<Name>"' /docs/libraries.mdx`. Match the
    framework and the app type; an app and its API are separate entries (Express,
    Node (Express) API). Take the first entry with a Quickstart link. Docs names
    that differ from ours: `swift` is `iOS / macOS`, `kmp` is

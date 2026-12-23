@@ -204,6 +204,17 @@ def compute_route(section_body: str, case: dict, refs_dir: Path):
     return required, allowed
 
 
+def step3b_refs(skill_md: str, intent: str) -> set:
+    """Refs the Step 3b table loads for `intent` (allowed, not required in expect_refs)."""
+    m = re.search(r"^\| every intent except ([^|]+)\| ([^|]+)\|", skill_md, re.M)
+    if not m:
+        return set()
+    excluded = {x.strip() for x in re.split(r",| and ", m.group(1)) if x.strip()}
+    if intent in excluded:
+        return set()
+    return set(re.findall(r"`([^`]+/index\.md)`", m.group(2)))
+
+
 def check_routing(skill_dir: Path):
     skill_md = (skill_dir / "SKILL.md").read_text()
     sections = step4_sections(skill_md)
@@ -242,6 +253,7 @@ def check_routing(skill_dir: Path):
         # (c) expect_refs matches the route the section computes for this case.
         required, allowed = compute_route(sections[intent], case,
                                           skill_dir / "references")
+        allowed |= step3b_refs(skill_md, intent)
         expect_set = set(expect_refs)
         for ref in sorted(required - expect_set):
             failures.append(
