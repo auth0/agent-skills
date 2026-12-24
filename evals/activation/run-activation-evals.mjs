@@ -5,8 +5,7 @@
 // WHAT THIS MEASURES, AND WHY IT EXISTS
 // -------------------------------------
 // The SKILL.md `description` frontmatter is the ONLY signal an agent uses to
-// decide whether to load this skill. Neither existing eval layer touches it:
-//   • scripts/check_routing_evals.py  parses the SKILL.md BODY (Step 4 table)
+// decide whether to load this skill. The behavioral eval layer doesn't touch it:
 //   • evals/behavioral/               grades code AFTER the skill is loaded
 // So a description edit could tank discoverability with every other check green.
 // This layer closes that hole by comparing two description variants over one

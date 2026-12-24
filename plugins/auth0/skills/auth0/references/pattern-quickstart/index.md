@@ -1,7 +1,9 @@
 # Quickstart
 
-Start every integration from the framework's quickstart in the Auth0 docs. It
-is your only documentation source.
+Start every new integration from the framework's quickstart in the Auth0 docs.
+It is the only documentation source for the integration itself. Features added
+afterwards (MFA, Organizations and so on) read the SDK's skill instead; see
+the router.
 
 ## Read it
 
@@ -27,13 +29,13 @@ is your only documentation source.
    remember differs from the quickstart's, use the quickstart's. Don't read
    `node_modules` or SDK source to learn the API.
 
-Those two reads are all the docs you read, plus any line ranges needed to get
-past the output cap in the docs reference. Don't use docs search, list the docs
-tree, or open GitHub or other sites. Retry a read only if it fails or finds
+For the integration, those two reads are all the docs you read, plus any line
+ranges needed to get past the output cap in the docs reference. Don't use docs
+search, list the docs tree, or open GitHub or other sites. Retry a read only if it fails or finds
 nothing. If a step is missing, say so in your reply, make the simplest choice,
 and carry on.
 
-The Node SDKs and the `ai-mcp-*` and `ai-fastmcp-*` frameworks have no quickstart; Step 3b of the router names their reference.
+The Node SDKs and the `ai-mcp-*` and `ai-fastmcp-*` frameworks have no quickstart; read the bundled `references/framework-<name>/index.md` for them.
 
 Quickstarts show `clientId` and `domain` inline. Don't copy them into source
 files. Put them in `.env`, `app.json`, `strings.xml` or `Auth0.plist`, and read
@@ -97,7 +99,7 @@ Where a quickstart is wrong, deprecated or silent, do this instead:
 - Confirm the active tenant before creating anything. If it's wrong, the user
   runs `auth0 tenants use <domain>`.
 - Get the latest SDK version from the package registry or the SDK's GitHub
-  releases before giving install steps. That is the one lookup allowed outside
+  releases before giving install steps. That lookup is allowed outside
   the quickstart. Don't use a version from memory.
 - Hook into the existing login and logout handlers. Add new UI only if there is
   none.

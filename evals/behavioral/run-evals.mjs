@@ -3,23 +3,19 @@
 // Consolidated behavioral eval runner for the single `auth0` skill.
 //
 // Replaces the ~5 near-identical per-skill run-evals.mjs harnesses that used to
-// live under each individual skill's tests/ folder. There is now ONE skill (a
-// router), so there is ONE runner and one case file per framework/feature under
+// live under each individual skill's tests/ folder. There is now ONE skill, so there is ONE runner and one case file per framework/feature under
 // cases/. Grading logic lives in the shared ./graders.mjs.
 //
 // What it measures, per case: run the case prompt through `claude -p` twice —
-//   • with_skill    — the auth0 plugin is loaded (--plugin-dir), so the ROUTER
-//                     activates, detects the framework, and pulls the matching
-//                     reference files. This exercises the real routing path,
-//                     not a hand-injected SKILL.md.
+//   • with_skill    — the auth0 plugin is loaded (--plugin-dir), so the skill
+//                     activates, finds the SDK, and reads its guidance. This
+//                     exercises the real path, not a hand-injected SKILL.md.
 //   • without_skill — same tools, plugin NOT loaded (baseline agent knowledge).
 // Then grade both workspaces with the case's graders and report the delta. A
 // skill that helps should score materially higher with_skill than without.
 //
 // This needs a live `claude` CLI and (for cases that write tenant config) real
-// Auth0 credentials in the prompt — so it is a MANUALLY-RUN suite, not CI. The
-// offline routing check (scripts/check_routing_evals.py) is the CI-friendly
-// layer; this is the behavioral layer.
+// Auth0 credentials in the prompt — so it is a MANUALLY-RUN suite, not CI.
 //
 // Usage:
 //   node run-evals.mjs                 # run every case with graders
@@ -84,9 +80,9 @@ async function runAgent(taskPrompt, workspaceDir, withSkill) {
   return { stdout, durationMs: Date.now() - start }
 }
 
-// Some routing tiers key on project files. If a case names a scaffold map
-// { "package.json": "...", ... }, write it into both workspaces so Tier 1/2
-// framework detection has something to read. Prompt-only cases rely on Tier 3.
+// SDK detection keys on project files. If a case names a scaffold map
+// { "package.json": "...", ... }, write it into both workspaces so Step 2 has
+// a manifest to read. Prompt-only cases rely on the request.
 function scaffold(caseObj, dir) {
   if (!caseObj.scaffold) return
   for (const [rel, content] of Object.entries(caseObj.scaffold)) {
