@@ -109,15 +109,15 @@ Prefer the narrowest change: scope a setting to the app, not the tenant, when th
 For every change:
 
 1. Show the exact command, and say if it affects every app (MFA policy, branding, tenant settings, custom domains).
-2. Wait for an explicit yes.
-3. Run it, then re-fetch and show what changed.
+2. If the request names this change, run it. Otherwise wait for an explicit yes.
+3. Re-fetch and show what changed.
 
 ## 5. Write code
 
 - Follow the installed SDK's guidance and examples for its version.
 - Don't hand-write a login, token or exchange flow the SDK already provides.
 - Add only what the task needs, plus what the SDK's guidance requires for it. No extra `audience` or features.
-- Never read or print `.env` values or secrets; keep client secrets on the server.
+- Never read or print `.env` values or secrets; list env var names only. Keep client secrets on the server.
 - Single-page and native apps use `token_endpoint_auth_method: none` (CLI: `--auth-method None`); a React app shipped it wrong and failed at first login (Builder.io, May 2026).
 - DPoP is for SPAs, not server-rendered apps such as Next.js or Nuxt.
 - An SDK major-version upgrade follows the SDK's migration guide, not a provider migration.
